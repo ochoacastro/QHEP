@@ -7693,6 +7693,11 @@ body.qhmue .qmu-med .qs-btn svg{width:18px;height:18px;flex:none}
 /* v482: medida y color juntos, y «Por encargo · entrega en N días» */
 .qmu-sel{display:block;width:100%}
 .qmu-sel .qmu-med+.qmu-med{margin-top:0}
+/* v487: mueble sin foto: el dibujo de su subcategoría sobre gris niebla, con «Imagen de referencia» */
+.prod .pic>.nop.qmu-mu{position:relative;display:grid;place-items:center;width:100%;height:100%;opacity:1;font-size:0;background:var(--muc,#f4f5f9)}
+.prod .pic>.nop.qmu-mu::before{display:none}
+.nop.qmu-mu .qmu-ic{width:72%;max-width:180px;height:auto}
+.nop.qmu-mu small{position:absolute;left:6px;bottom:6px;padding:2px 8px;border-radius:999px;background:var(--muf,#fff);color:var(--mue,#5a6377);font-size:11px;font-weight:500;line-height:1.5}
 .qmu-enc{margin:2px 0 4px;color:var(--mua);font-size:13px;font-weight:500;line-height:1.3}
 @media (min-width:700px){.qmu-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.qmu-fl{transition:none}.qmu-s:active{transform:none}}
@@ -7757,6 +7762,9 @@ var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){ret
 var nrm=function(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim()};
 var dib=function(k){return '<svg class="qmu-ic" viewBox="0 0 64 44" aria-hidden="true">'+D.sombra+(D[k]||D.cama)+'</svg>'};
 var subDe={};L.forEach(function(c){c[2].forEach(function(s){subDe[nrm(s[0])]={cat:c[0],sub:s[0]}})});
+/* v487: el dibujo de cada subcategoría sirve de imagen de muestra a los muebles sin foto (v480): window.qhMueDib(clave o subcategoría) */
+var dibDe={};L.forEach(function(c){c[2].forEach(function(s){dibDe[nrm(s[0])]=s[1]})});
+window.qhMueDib=function(k){k=D[k]&&k!=='sombra'?k:dibDe[nrm(k)];return k?dib(k):''};
 var est={tienda:null,abierta:null,filtro:null};/* filtro: {t:'sub'|'cat', n:nombre} */
 function tienda(){try{return view==='store'?S.stores.find(function(x){return x.id===cur}):null}catch(e){return null}}
 function deProd(p){return subDe[nrm(p&&p.ferCat)]||null}
@@ -7813,7 +7821,7 @@ var uniq=function(L){return L.filter(function(x,i){return x&&L.indexOf(x)===i})}
 window.qhMueTallas=function(byId){
  var cards=[].slice.call(document.querySelectorAll('#app .pgrid .prod')),grupos={};
  cards.forEach(function(card){var b=card.querySelector('[data-act="prod"][data-id],[data-act="add"][data-id]'),p=b&&byId[b.getAttribute('data-id')];
-  card.classList.remove('qmu-sz');if(p)enc(card,p);if(!p||!p.ferG||!(p.ferM||p.ferC))return;(grupos[p.ferG]=grupos[p.ferG]||[]).push({card:card,p:p})});
+  card.classList.remove('qmu-sz');if(p){enc(card,p);muestra(card,p)}if(!p||!p.ferG||!(p.ferM||p.ferC))return;(grupos[p.ferG]=grupos[p.ferG]||[]).push({card:card,p:p})});
  Object.keys(grupos).forEach(function(g){var L=grupos[g];if(L.length<2)return;
   L.sort(function(a,b){return pos(a.p.ferM)-pos(b.p.ferM)});
   var elegido=L.filter(function(x){return x.p.id===sel[g]})[0]||L.filter(function(x){return !x.p.out})[0]||L[0];
@@ -7834,6 +7842,10 @@ window.qhMueTallas=function(byId){
 /* v482: «Por encargo · entrega en N días» (ferE) debajo del nombre */
 function enc(card,p){var e=card.querySelector('.qmu-enc'),n=+p.ferE||0,t=n?'Por encargo · entrega en '+n+(n===1?' día':' días'):'';
  if(!n){if(e)e.remove();return}if(!e){e=document.createElement('p');e.className='qmu-enc';var h=card.querySelector('h3');if(h)h.parentNode.insertBefore(e,h.nextSibling);else card.appendChild(e)}if(e.textContent!==t)e.textContent=t}
+/* v487: mueble sin foto: el dibujo que eligió el dueño en el inventario (ferIl) o el de su subcategoría (ferCat), con «Imagen de referencia» */
+function muestra(card,p){var n=card.querySelector('.pic>.nop');if(!n||typeof window.qhMueDib!=='function')return;var k=p.ferIl||p.ferCat||'',h=k?window.qhMueDib(k):'';
+ if(!h){if(n.classList.contains('qmu-mu')){n.classList.remove('qmu-mu');n.removeAttribute('data-k');n.textContent='Sin foto'}return}
+ if(n.getAttribute('data-k')===k)return;n.setAttribute('data-k',k);n.classList.add('qmu-mu');n.innerHTML=h+'<small>Referencia</small>'/* corto: al lado va el corazón de favoritos */}
 var GR={};
 document.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('select[data-qmu-g]');if(!s)return;var g=s.getAttribute('data-qmu-g'),d=s.getAttribute('data-qmu-d'),L=(GR[g]&&GR[g].tabla)||[],v=s.value;
  var act=L.filter(function(x){return x.p.id===sel[g]})[0]||L.filter(function(x){return !x.card.classList.contains('qmu-sz')})[0]||L[0];if(!act)return;

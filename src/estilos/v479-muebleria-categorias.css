@@ -37,6 +37,11 @@ body.qhmue .qmu-med .qs-btn svg{width:18px;height:18px;flex:none}
 /* v482: medida y color juntos, y «Por encargo · entrega en N días» */
 .qmu-sel{display:block;width:100%}
 .qmu-sel .qmu-med+.qmu-med{margin-top:0}
+/* v487: mueble sin foto: el dibujo de su subcategoría sobre gris niebla, con «Imagen de referencia» */
+.prod .pic>.nop.qmu-mu{position:relative;display:grid;place-items:center;width:100%;height:100%;opacity:1;font-size:0;background:var(--muc,#f4f5f9)}
+.prod .pic>.nop.qmu-mu::before{display:none}
+.nop.qmu-mu .qmu-ic{width:72%;max-width:180px;height:auto}
+.nop.qmu-mu small{position:absolute;left:6px;bottom:6px;padding:2px 8px;border-radius:999px;background:var(--muf,#fff);color:var(--mue,#5a6377);font-size:11px;font-weight:500;line-height:1.5}
 .qmu-enc{margin:2px 0 4px;color:var(--mua);font-size:13px;font-weight:500;line-height:1.3}
 @media (min-width:700px){.qmu-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.qmu-fl{transition:none}.qmu-s:active{transform:none}}

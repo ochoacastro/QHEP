@@ -1646,7 +1646,7 @@ const PRUEBAS = {
       'products/mz__t1-p': { id: 't1-p', sid: 'mz', name: 'Tapete Nube (Tapete Pequeño 80 x 150)', price: 190000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', fer: 1, _o: 4, ferCat: 'Tapetes', ferM: 'Tapete Pequeño 80 x 150', ferN: 'Tapete Nube', ferG: 't1' },
       'products/mz__a1-4': { id: 'a1-4', sid: 'mz', name: 'Almohada Visco (Pack | 4 Unidades)', price: 150000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', fer: 1, _o: 5, ferCat: 'Almohadas', ferM: 'Pack | 4 Unidades', ferN: 'Almohada Visco', ferG: 'a1' },
       'products/mz__a1-1': { id: 'a1-1', sid: 'mz', name: 'Almohada Visco (Unidad | 1 Unidad)', price: 45000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', fer: 1, _o: 6, ferCat: 'Almohadas', ferM: 'Unidad | 1 Unidad', ferN: 'Almohada Visco', ferG: 'a1' },
-      'products/mz__c1': { id: 'c1', sid: 'mz', name: 'Comedor Roble', price: 2100000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', fer: 1, _o: 2, ferCat: 'Comedores de 4 puestos', ferN: 'Comedor Roble', ferE: 20 } };
+      'products/mz__c1': { id: 'c1', sid: 'mz', name: 'Comedor Roble', price: 2100000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', fer: 1, _o: 2, ferCat: 'Comedores de 4 puestos', ferN: 'Comedor Roble', ferE: 20, ferIl: 'mesacomedor' } };
     const p = await abrir({ seed, ruta: '?tienda=muebles-z-mz' }); await p.waitForTimeout(700);
     const tarj = () => p.evaluate(() => { const c = [...document.querySelectorAll('.pgrid .prod')].filter(x => getComputedStyle(x).display !== 'none' && x.querySelector('.qmu-sel'))[0];
       return c ? { n: [...document.querySelectorAll('.pgrid .prod')].filter(x => getComputedStyle(x).display !== 'none').length, tit: c.querySelector('h3').textContent.trim(), precio: c.querySelector('.price').textContent.replace(/\s/g, ''),
@@ -1665,6 +1665,11 @@ const PRUEBAS = {
     check('v486: el tapete muestra sus medidas como en la tienda de referencia, de la pequeña a la grande', tp.join('/') === '80 x 150 | Tapete Pequeño/120 x 170 | Tapete Mediano', JSON.stringify(tp));
     const al = await p.evaluate(() => { const c = [...document.querySelectorAll('.pgrid .prod')].filter(x => getComputedStyle(x).display !== 'none' && /Almohada Visco/.test(x.textContent))[0]; return c ? [...c.querySelectorAll('select[data-qmu-d="m"] option')].map(o => o.textContent) : [] });
     check('v486: la almohada muestra «Unidad | 1 Unidad» antes que los paquetes', al.join('/') === 'Unidad | 1 Unidad/Pack | 4 Unidades', JSON.stringify(al));
+    const mu = await p.evaluate(() => [...document.querySelectorAll('.pgrid .prod')].filter(x => getComputedStyle(x).display !== 'none').map(c => { const n = c.querySelector('.pic>.nop'); return { t: c.querySelector('h3').textContent.trim(), k: n && n.getAttribute('data-k'), svg: !!(n && n.querySelector('svg.qmu-ic')), ref: n ? (n.querySelector('small') || {}).textContent : '' } }));
+    const mc = mu.find(x => x.t === 'Comedor Roble') || {}, ms = mu.find(x => x.t === 'Sofá Milán') || {}, ma = mu.find(x => x.t === 'Almohada Visco') || {};
+    check('v487: los muebles sin foto muestran el dibujo de su subcategoría con la etiqueta «Referencia»', ms.svg && ms.k === 'Sofás' && ms.ref === 'Referencia' && ma.svg && ma.k === 'Almohadas', JSON.stringify(mu));
+    check('v487: el dibujo que eligió el dueño (ferIl) manda sobre el de la subcategoría', mc.svg && mc.k === 'mesacomedor', JSON.stringify(mc));
+    if (process.env.FOTO_V487) { await p.evaluate(() => document.querySelector('.pic>.nop.qmu-mu').closest('.prod').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V487 }) }
     const en = await p.evaluate(() => [...document.querySelectorAll('.qmu-enc')].map(x => x.textContent));
     check('v482: el comedor por encargo dice «Por encargo · entrega en 20 días»', en.length === 1 && en[0] === 'Por encargo · entrega en 20 días', JSON.stringify(en));
     check('v481: «Mueblerías» en el grupo «Hogar y decoración» sigue siendo mueblería', await p.evaluate(() => !!document.querySelector('.qhmue-m') && window.qhMuebleCat('Mueblerías')));

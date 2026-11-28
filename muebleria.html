@@ -183,6 +183,12 @@ legend{padding:0;margin-bottom:6px;font-size:14px;font-weight:500}
 .cl span{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 6px 4px 12px;border-radius:999px;background:var(--mist);font-size:14px}
 .cl button{width:30px;height:30px;border:0;border-radius:50%;background:none;cursor:pointer;color:var(--mute)}
 .fotos{display:flex;flex-wrap:wrap;gap:8px}
+/* v487: dibujos de muestra (mueble sin foto) */
+.ph svg.dib,.dibs svg.dib{width:84%;fill:none;stroke:var(--a);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dib .f{fill:var(--paper)}.dib .s{fill:var(--line);stroke:none}
+.dibs{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px}
+.dibs button{display:grid;place-items:center;aspect-ratio:64/48;padding:2px;border:1.5px solid var(--line);border-radius:10px;background:var(--mist);cursor:pointer}
+.dibs button[aria-pressed="true"]{border-color:var(--a);background:var(--sel);box-shadow:0 0 0 2px var(--sel)}
 .fotos .ph{width:80px;position:relative}
 .fotos .ph button{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(10,16,32,.7);color:#fff;cursor:pointer}
 .fotos label.ph{cursor:pointer;border:1.5px dashed var(--line);color:var(--mute);font-size:13px;text-align:center;padding:6px}
@@ -255,6 +261,7 @@ body.ro .w{display:none!important}
   <div class="dh"><h2 id="dFT">Nuevo mueble</h2><button class="btn icb" type="button" data-close aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
     <div class="f"><span>Fotos <em>(hasta 6; la primera es la principal)</em></span><div class="fotos" id="fFotos"></div></div>
+    <div class="f" id="fDibW" hidden><span>Imagen de muestra <em>(se ve en la tienda mientras no subas una foto)</em></span><div class="dibs" id="fDib" role="group" aria-label="Imagen de muestra"></div></div>
     <label class="f"><span>Nombre</span><input class="in" id="fNom" maxlength="90" required placeholder="Ej.: Sofá Milán 3 puestos"></label>
     <div class="g2">
       <label class="f"><span>Categoría</span><select class="in" id="fCat"></select></label>
@@ -382,7 +389,56 @@ const HEX = { gris: '#8a8f99', 'gris claro': '#c5c9d0', 'gris oscuro': '#4a4f58'
 const hexDe = c => HEX[norm(c)] || HEX[norm(c).split(' ')[0]] || '#9aa1ad';
 const swatch = c => c ? `<i class="sw" style="background:${hexDe(c)}" aria-hidden="true"></i>` : '';
 const ILL = '<svg viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 30V20a4 4 0 0 1 4-4h40a4 4 0 0 1 4 4v10"/><path d="M4 24a4 4 0 0 1 8 0v8h40v-8a4 4 0 0 1 8 0v12H4z"/><path d="M10 36v4M54 36v4"/></svg>';
-const foto = (p, alt = '') => p.fotos && p.fotos[0] ? `<img src="${esc(p.fotos[0])}" alt="${esc(alt)}" loading="lazy" decoding="async">` : ILL;
+/* v487: imagen de muestra para los muebles sin foto: los dibujos de las subcategorías del menú de la tienda (copiados de
+   v479-muebleria-categorias.js de Mi Pradera: si cambian allá, cambiarlos aquí). El dueño elige uno en la ficha (p.dib); si no,
+   sale el de su categoría. «Publicar tienda» lo manda como ferIl y la tienda lo muestra con «Imagen de referencia». */
+const { DIB, DIBK, DIBL } = (() => { var F = ' class="f"', S2 = ' class="s"';
+var D={
+ sombra:'<ellipse'+S2+' cx="32" cy="40" rx="24" ry="2.6"/>',
+ colchon:'<path'+F+' d="M10 22l4-8h36l4 8z"/><rect x="9" y="22" width="46" height="9" rx="2"/><path d="M9 26h46"/><path d="M19 17h1M26 17h1M33 17h1M40 17h1M23 20h1M30 20h1M37 20h1M44 20h1"/>',
+ colchon2:'<path'+F+' d="M12 26l4-7h32l4 7z"/><rect x="11" y="26" width="42" height="8" rx="2"/><path d="M22 18c2-8 18-8 20 0"/><path d="M40 15l2 3 3-2"/>',
+ base:'<path'+F+' d="M10 17l3-6h38l3 6z"/><rect x="9" y="17" width="46" height="7" rx="2"/><rect'+F+' x="8" y="24" width="48" height="8" rx="1.5"/><path d="M12 32v4M52 32v4"/>',
+ tapizada:'<rect'+F+' x="14" y="6" width="36" height="14" rx="2"/><path d="M20 10h1M27 10h1M34 10h1M41 10h1M23 15h1M30 15h1M37 15h1"/><rect x="10" y="20" width="44" height="9" rx="2"/><rect'+F+' x="10" y="29" width="44" height="4" rx="1"/><path d="M13 33v4M51 33v4"/>',
+ madera:'<rect x="14" y="6" width="36" height="14" rx="1.5"/><path d="M21 6v14M28 6v14M36 6v14M43 6v14"/><rect'+F+' x="10" y="20" width="44" height="9" rx="2"/><rect x="10" y="29" width="44" height="4" rx="1"/><path d="M13 33v4M51 33v4"/>',
+ nido:'<path d="M9 10v20M55 10v20"/><rect'+F+' x="11" y="12" width="42" height="7" rx="1.5"/><rect x="13" y="22" width="38" height="7" rx="1.5"/><path d="M9 30h46M12 30v5M52 30v5"/>',
+ nochero:'<rect x="21" y="8" width="22" height="12" rx="1.5"/><rect'+F+' x="18" y="20" width="28" height="9" rx="2"/><path d="M20 29v5M44 29v5"/><rect'+F+' x="4" y="20" width="11" height="12" rx="1"/><path d="M4 26h11M8 23h3M8 29h3M6 32v3M13 32v3"/><rect'+F+' x="49" y="20" width="11" height="12" rx="1"/><path d="M49 26h11M53 23h3M53 29h3M51 32v3M58 32v3"/>',
+ cama:'<rect'+F+' x="14" y="5" width="36" height="17" rx="1.5"/><path d="M14 22h36"/><path d="M12 22h40v12H12z"/><path d="M14 26h36M14 29h36M14 32h36"/><path d="M14 34v3M50 34v3"/>',
+ mesanoche:'<path'+F+' d="M28 4h8l3 7H25z"/><path d="M32 11v6M28 17h8"/><rect x="18" y="17" width="28" height="17" rx="1.5"/><path d="M18 25.5h28M32 21h1M32 30h1M21 34v3M43 34v3"/>',
+ camarote:'<path d="M12 4v33M52 4v33"/><rect'+F+' x="14" y="8" width="36" height="6" rx="1.5"/><path d="M12 15h40"/><rect'+F+' x="14" y="25" width="36" height="6" rx="1.5"/><path d="M12 32h40M44 15v17M48 15v17M44 20h4M44 25h4"/>',
+ closet:'<rect'+F+' x="16" y="4" width="32" height="31" rx="1.5"/><path d="M32 4v31M29 18v4M35 18v4M19 35v3M45 35v3"/>',
+ tocador:'<rect'+F+' x="24" y="3" width="16" height="13" rx="6"/><rect x="14" y="17" width="36" height="17" rx="1.5"/><path d="M32 17v17M14 25.5h18M22 21h2M22 30h2M40 24h2M17 34v3M47 34v3"/>',
+ sofa:'<rect x="12" y="8" width="40" height="13" rx="2"/><path'+F+' d="M14 21h36v6H14z"/><path d="M25 8v13M39 8v13"/><rect x="7" y="14" width="7" height="16" rx="2"/><rect x="50" y="14" width="7" height="16" rx="2"/><path d="M14 27h36v3H14M10 30v4M54 30v4"/>',
+ sofacama:'<rect x="12" y="7" width="40" height="11" rx="2"/><path d="M25 7v11M39 7v11"/><rect x="7" y="12" width="7" height="18" rx="2"/><rect x="50" y="12" width="7" height="18" rx="2"/><path'+F+' d="M10 22l4-4h36l4 4z"/><rect x="10" y="22" width="44" height="6" rx="1.5"/><path d="M20 20h1M30 20h1M40 20h1M14 28v6M50 28v6"/>',
+ sofaL:'<rect x="8" y="8" width="44" height="12" rx="2"/><path d="M22 8v12M37 8v12"/><rect x="4" y="13" width="6" height="16" rx="2"/><path'+F+' d="M10 20h32v6H10z"/><rect'+F+' x="40" y="20" width="18" height="12" rx="1.5"/><rect x="56" y="13" width="5" height="19" rx="2"/><path d="M10 26h30v3H10M7 29v5M44 32v4M57 32v4"/>',
+ combosala:'<rect x="6" y="11" width="30" height="11" rx="2"/><path d="M21 11v11"/><rect x="3" y="15" width="5" height="14" rx="2"/><rect x="34" y="15" width="5" height="14" rx="2"/><path'+F+' d="M8 22h26v5H8z"/><path d="M6 29v4M36 29v4"/><rect x="44" y="12" width="14" height="10" rx="2"/><rect x="41" y="16" width="5" height="13" rx="2"/><rect x="56" y="16" width="5" height="13" rx="2"/><path'+F+' d="M46 22h10v5H46z"/><path d="M43 29v4M59 29v4"/>',
+ modular:'<rect x="6" y="8" width="16" height="12" rx="2"/><rect x="24" y="8" width="16" height="12" rx="2"/><rect x="42" y="8" width="16" height="12" rx="2"/><path'+F+' d="M6 20h16v11H6zM24 20h16v11H24zM42 20h16v11H42z"/><path d="M8 31v4M20 31v4M26 31v4M38 31v4M44 31v4M56 31v4"/>',
+ poltrona:'<rect x="12" y="6" width="22" height="15" rx="2"/><rect x="8" y="13" width="6" height="18" rx="2"/><rect x="32" y="13" width="6" height="18" rx="2"/><path'+F+' d="M14 21h18v7H14z"/><path d="M14 28h18v3H14M10 31v4M36 31v4"/><path'+F+' d="M44 23c0-3 14-3 14 0v9c0 3-14 3-14 0z"/><ellipse cx="51" cy="23" rx="7" ry="2"/>',
+ reclinable:'<path d="M14 6l8 16"/><path'+F+' d="M10 8l5-3 9 17-5 3z"/><rect x="18" y="20" width="22" height="12" rx="2"/><path'+F+' d="M40 22l14-3 2 5-14 4z"/><path d="M22 32v4M36 32v4"/>',
+ mesacentro:'<rect'+F+' x="8" y="17" width="48" height="5" rx="1.5"/><path d="M12 22v12M52 22v12M12 29h40"/><rect x="18" y="13" width="10" height="4" rx="1"/><path d="M42 17c0-3 4-3 4 0M44 14v-4"/>',
+ comedor4:'<rect'+F+' x="16" y="4" width="10" height="11" rx="1"/><rect'+F+' x="38" y="4" width="10" height="11" rx="1"/><rect x="8" y="15" width="48" height="4" rx="1"/><path d="M12 19v16M52 19v16M18 19v14M24 19v14M40 19v14M46 19v14"/>',
+ comedor6:'<rect'+F+' x="10" y="4" width="9" height="11" rx="1"/><rect'+F+' x="27.5" y="4" width="9" height="11" rx="1"/><rect'+F+' x="45" y="4" width="9" height="11" rx="1"/><rect x="5" y="15" width="54" height="4" rx="1"/><path d="M8 19v16M56 19v16M12 19v14M18 19v14M29 19v14M35 19v14M47 19v14M53 19v14"/>',
+ mesacomedor:'<path'+F+' d="M25 11c0-5 14-5 14 0z"/><rect x="8" y="13" width="48" height="5" rx="1.5"/><path d="M12 18v17M52 18v17M12 21h40"/>',
+ sillas:'<rect'+F+' x="14" y="3" width="12" height="16" rx="1.5"/><path d="M12 19h16v3H12zM14 22v14M26 22v14"/><rect'+F+' x="38" y="3" width="12" height="16" rx="1.5"/><path d="M36 19h16v3H36zM38 22v14M50 22v14"/>',
+ almohada:'<path'+F+' d="M22 8c10-2 22-2 32 0 1 6 1 12 0 18-10 2-22 2-32 0-1-6-1-12 0-18z"/><path d="M8 14c11-2 25-2 36 0 1 7 1 13 0 20-11 2-25 2-36 0-1-7-1-13 0-20z"/><path d="M11 17l3 3M41 17l-3 3M11 31l3-3M41 31l-3-3"/>',
+ protector:'<path d="M32 4c-3 4-4 6-4 8a4 4 0 0 0 8 0c0-2-1-4-4-8z"/><path'+F+' d="M12 24l4-6h32l4 6z"/><rect x="11" y="24" width="42" height="8" rx="2"/><path d="M20 21h1M28 21h1M36 21h1M44 21h1"/>',
+ sabanas:'<rect'+F+' x="10" y="20" width="44" height="9" rx="3"/><rect x="12" y="11" width="40" height="9" rx="3"/><path d="M14 15h36M14 24h38"/><rect x="30" y="11" width="6" height="18"/>',
+ duvet:'<rect x="16" y="5" width="32" height="9" rx="1.5"/><rect'+F+' x="20" y="7" width="10" height="5" rx="1"/><rect'+F+' x="34" y="7" width="10" height="5" rx="1"/><path'+F+' d="M12 14h40v8H12z"/><path d="M14 17h36M12 22c0 6 4 9 8 9s4-3 6-3 4 3 6 3 4-3 6-3 4 3 6 3 8-3 8-9"/>',
+ plumon:'<rect'+F+' x="10" y="22" width="40" height="8" rx="2"/><rect x="12" y="13" width="38" height="9" rx="3"/><path d="M22 13v9M32 13v9M42 13v9"/><path d="M46 14c3-6 8-9 12-10-1 4-4 9-10 12z"/><path d="M47 15l7-8"/>',
+ cojin:'<rect'+F+' x="30" y="6" width="22" height="22" rx="4"/><rect x="12" y="11" width="24" height="24" rx="4"/><rect x="16" y="15" width="16" height="16" rx="2"/><circle cx="24" cy="23" r=".6"/>',
+ tapete:'<path'+F+' d="M10 30l8-16h28l8 16z"/><path d="M14 28l6-12h24l6 12z"/><path d="M26 22l6-3 6 3-6 3z"/><path d="M12 30v3M18 30v3M24 30v3M30 30v3M36 30v3M42 30v3M48 30v3M52 30v3"/>'
+};
+var L=[
+ ['Colchones','colchon',[['Colchones de una cara','colchon'],['Colchones de dos caras','colchon2']]],
+ ['Combos de colchón','base',[['Colchón y base cama','base'],['Colchón y cama tapizada','tapizada'],['Colchón y cama de madera','madera'],['Colchón y cama nido','nido'],['Colchón y nocheros','nochero']]],
+ ['Alcobas','cama',[['Camas y bases','cama'],['Mesas de noche','mesanoche'],['Camarotes','camarote'],['Clósets','closet'],['Tocadores','tocador']]],
+ ['Salas','sofa',[['Sofás','sofa'],['Sofá camas','sofacama'],['Sofás en L','sofaL'],['Combos de salas','combosala'],['Modulares','modular'],['Sillas, poltronas y puff','poltrona'],['Sillas reclinables','reclinable'],['Mesas de centro','mesacentro']]],
+ ['Comedores','comedor4',[['Comedores de 4 puestos','comedor4'],['Comedores de 6 puestos','comedor6'],['Mesas de comedor','mesacomedor'],['Sillas de comedor','sillas']]],
+ ['Ropa de cama','almohada',[['Almohadas','almohada'],['Protectores','protector'],['Sábanas','sabanas'],['Duvets','duvet'],['Plumones y cobijas','plumon'],['Cojines','cojin'],['Tapetes','tapete']]]
+];
+ const K = {}; L.forEach(c => c[2].forEach(x => { K[x[0]] = x[1]; })); return { DIB: D, DIBK: K, DIBL: L }; })();
+const dibDe = p => p && p.dib && DIB[p.dib] ? p.dib : (DIBK[p && p.categoria] || '');
+const dibSvg = k => `<svg class="dib" viewBox="0 0 64 44" aria-hidden="true">${DIB.sombra}${DIB[k] || DIB.sofa}</svg>`;
+const foto = (p, alt = '') => p.fotos && p.fotos[0] ? `<img src="${esc(p.fotos[0])}" alt="${esc(alt)}" loading="lazy" decoding="async">` : dibDe(p) ? dibSvg(dibDe(p)) : ILL;
 const toast = (t, ms = 2600) => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.k); toast.k = setTimeout(() => { e.hidden = true; }, ms); };
 const PAG = location.pathname.replace(/\.html$/, '');
 const qs = new URLSearchParams(location.search);
@@ -695,7 +751,7 @@ const CAMA = [...GRUPOS[0][1], ...GRUPOS[1][1], 'Camas y bases', 'Camarotes', 'P
 const medHTML = () => { const c = $('#fCat').value, tap = m => /^Tapete /.test(m), alm = m => /^(Unidad|Pack) \| /.test(m), L = MEDIDAS.filter(m => m === 'Medida única' || F.medidas.includes(m) || (c === 'Tapetes' ? tap(m) : (c === 'Almohadas' || c === 'Cojines') ? alm(m) : (!c || CAMA.includes(c)) && !tap(m) && !alm(m))); return L.map(m => `<label><input type="checkbox" value="${esc(m)}">${esc(medTx(m))}</label>`).join(''); };
 function abrirFicha(p) {
   if (!puede) return;
-  F = p ? { id: p.id, nuevo: false, fotos: [...(p.fotos || [])], medidas: [...(p.medidas || [])], colores: [...(p.colores || [])], precios: [...(p.precios || [])], vars: varsDe(p) } : { id: nid('m'), nuevo: true, fotos: [], medidas: [], colores: [], precios: [], vars: [] };
+  F = p ? { id: p.id, nuevo: false, dib: p.dib || '', fotos: [...(p.fotos || [])], medidas: [...(p.medidas || [])], colores: [...(p.colores || [])], precios: [...(p.precios || [])], vars: varsDe(p) } : { id: nid('m'), nuevo: true, dib: '', fotos: [], medidas: [], colores: [], precios: [], vars: [] };
   $('#dFT').textContent = p ? 'Editar mueble' : 'Nuevo mueble';
   $('#fNom').value = p?.nombre || ''; $('#fRef').value = p?.ref || ''; $('#fMat').value = p?.material || ''; $('#fGar').value = +p?.garantia || ''; $('#fDes').value = p?.desc || '';
   $('#fCat').value = GRUPOS.some(g => g[1].includes(p?.categoria)) ? p.categoria : '';
@@ -712,6 +768,9 @@ function pintarFicha() {
   $('#fMedL').innerHTML = otras.map(m => `<span>${esc(m)}<button type="button" data-qmed="${esc(m)}" aria-label="Quitar ${esc(m)}">✕</button></span>`).join('');
   $('#fColL').innerHTML = F.colores.map(c => `<span>${swatch(c)}${esc(c)}<button type="button" data-qcol="${esc(c)}" aria-label="Quitar ${esc(c)}">✕</button></span>`).join('');
   $('#fFotos').innerHTML = F.fotos.map((u, i) => `<div class="ph"><img src="${esc(u)}" alt="Foto ${i + 1}"><button type="button" data-qfoto="${i}" aria-label="Quitar foto ${i + 1}">✕</button></div>`).join('') + (F.fotos.length < 6 ? `<label class="ph">Agregar foto<input type="file" accept="image/*" id="fFile" hidden multiple></label>` : '');
+  /* v487: sin foto, el dueño elige el dibujo de muestra; si no elige, va el de la categoría */
+  $('#fDibW').hidden = F.fotos.length > 0;
+  if (!F.fotos.length) { const act = F.dib || DIBK[$('#fCat').value] || ''; $('#fDib').innerHTML = DIBL.flatMap(c => c[2]).map(x => `<button type="button" data-dib="${esc(x[1])}" aria-pressed="${x[1] === act}" aria-label="Dibujo de ${esc(x[0])}" title="${esc(x[0])}">${dibSvg(x[1])}</button>`).join(''); }
   const ms = [...F.medidas].sort((a, b) => medOrd(a) - medOrd(b));
   $('#fPmW').hidden = ms.length < 2;
   $('#fPm').innerHTML = ms.length < 2 ? '' : `<table><tbody>${ms.map(m => `<tr><th scope="row">${esc(medTx(m))}</th><td><input inputmode="numeric" data-pm="${esc(m)}" value="${(F.precios.find(x => x.m === m) || {}).p ? esc(fm(F.precios.find(x => x.m === m).p)) : ''}" placeholder="$ igual" aria-label="Precio de ${esc(medTx(m))}" style="width:130px"></td></tr>`).join('')}</tbody></table>`;
@@ -735,6 +794,7 @@ $('#dF').addEventListener('click', e => {
   else F.fotos.splice(+q.dataset.qfoto, 1);
   pintarFicha();
 });
+$('#fDib').addEventListener('click', e => { const b = e.target.closest('[data-dib]'); if (!b) return; leerSt(); leerPm(); F.dib = b.dataset.dib; pintarFicha(); });
 $('#fEnc').onchange = () => { $('#fDiasW').hidden = !$('#fEnc').checked; };
 ['fPre', 'fAnt'].forEach(id => $('#' + id).addEventListener('blur', e => { const v = pMoney(e.target.value); e.target.value = v ? fm(v) : ''; }));
 $('#dF').addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.pm !== undefined) { const v = pMoney(e.target.value); e.target.value = v ? fm(v) : ''; } });
@@ -766,7 +826,7 @@ $('#fF').addEventListener('submit', async e => {
   if (!precio && !F.precios.length) { E.textContent = 'Escribe el precio.'; $('#fPre').focus(); return; }
   if (enc && !dias) { E.textContent = 'Escribe en cuántos días se entrega por encargo.'; $('#fDias').focus(); return; }
   const now = new Date().toISOString(), viejo = st.prods.get(F.id);
-  const base = { tipo: 'mue', nombre: nombre.slice(0, 90), ref: $('#fRef').value.trim().slice(0, 30), categoria: $('#fCat').value, material: $('#fMat').value.trim().slice(0, 60), garantia: pInt($('#fGar').value) || 0, desc: $('#fDes').value.trim().slice(0, 600), fotos: F.fotos.slice(0, 6), precio: precio || Math.min(...F.precios.map(x => x.p)), antes: antes > precio ? antes : 0, medidas: F.medidas, colores: F.colores, precios: F.precios.filter(x => F.medidas.includes(x.m)), enc, dias: enc ? dias : 0, oculto: !$('#fVis').checked, actualizado: now };
+  const base = { tipo: 'mue', dib: F.dib && DIB[F.dib] ? F.dib : '', nombre: nombre.slice(0, 90), ref: $('#fRef').value.trim().slice(0, 30), categoria: $('#fCat').value, material: $('#fMat').value.trim().slice(0, 60), garantia: pInt($('#fGar').value) || 0, desc: $('#fDes').value.trim().slice(0, 600), fotos: F.fotos.slice(0, 6), precio: precio || Math.min(...F.precios.map(x => x.p)), antes: antes > precio ? antes : 0, medidas: F.medidas, colores: F.colores, precios: F.precios.filter(x => F.medidas.includes(x.m)), enc, dias: enc ? dias : 0, oculto: !$('#fVis').checked, actualizado: now };
   const prev = viejo ? varsDe(viejo) : F.vars;
   /* las existencias de las combinaciones que siguen se conservan; las nuevas empiezan en 0 */
   base.vars = varsDe({ ...base, vars: prev });
@@ -920,7 +980,7 @@ async function publicar(b) {
         const id = varias ? sid + '__' + p.id + '-' + (slug(v.m + '-' + v.c) || k) : sid + '__' + p.id, pr = precioDe(p, v.m), e = ex.get(id);
         const fotos = (p.fotos || []).filter(u => /^https:\/\//.test(u)).slice(0, 6);
         const desc = [p.desc, p.material && 'Material: ' + p.material, +p.garantia && 'Garantía: ' + p.garantia + (+p.garantia === 1 ? ' mes' : ' meses'), p.ref && 'Referencia: ' + p.ref].filter(Boolean).join('\n');
-        const d = { name: (p.nombre + (v.m ? ' (' + v.m + ')' : '') + (v.c ? ' · ' + v.c : '')).slice(0, 150), price: pr, imgs: fotos, out: !p.enc && v.s <= 0, d: desc.slice(0, 900), fer: 1, ferF: fotos[0] || '', ferCat: p.categoria || '', ferM: v.m || '', ferC: v.c || '', ferN: p.nombre, ferG: varias ? p.id : '', ferE: p.enc ? (+p.dias || 1) : 0, ownerUid: me.uid };
+        const d = { name: (p.nombre + (v.m ? ' (' + v.m + ')' : '') + (v.c ? ' · ' + v.c : '')).slice(0, 150), price: pr, imgs: fotos, out: !p.enc && v.s <= 0, d: desc.slice(0, 900), fer: 1, ferF: fotos[0] || '', ferCat: p.categoria || '', ferM: v.m || '', ferC: v.c || '', ferN: p.nombre, ferG: varias ? p.id : '', ferE: p.enc ? (+p.dias || 1) : 0, ferIl: fotos.length ? '' : dibDe(p), ownerUid: me.uid };
         const ant = +p.antes && p.antes > +p.precio ? Math.round(p.antes * pr / (+p.precio || pr)) : 0; d.old = ant > pr ? ant : 0;
         tareas.push(() => e ? fs.doc('products/' + id).update(d) : fs.doc('products/' + id).set({ id: id.split('__')[1], sid, ...d, ownerKey: tienda.ownerKey || '', _o: now + i }));
         i++; ex.delete(id);

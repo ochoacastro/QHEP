@@ -14,7 +14,7 @@ var uniq=function(L){return L.filter(function(x,i){return x&&L.indexOf(x)===i})}
 window.qhMueTallas=function(byId){
  var cards=[].slice.call(document.querySelectorAll('#app .pgrid .prod')),grupos={};
  cards.forEach(function(card){var b=card.querySelector('[data-act="prod"][data-id],[data-act="add"][data-id]'),p=b&&byId[b.getAttribute('data-id')];
-  card.classList.remove('qmu-sz');if(p)enc(card,p);if(!p||!p.ferG||!(p.ferM||p.ferC))return;(grupos[p.ferG]=grupos[p.ferG]||[]).push({card:card,p:p})});
+  card.classList.remove('qmu-sz');if(p){enc(card,p);muestra(card,p)}if(!p||!p.ferG||!(p.ferM||p.ferC))return;(grupos[p.ferG]=grupos[p.ferG]||[]).push({card:card,p:p})});
  Object.keys(grupos).forEach(function(g){var L=grupos[g];if(L.length<2)return;
   L.sort(function(a,b){return pos(a.p.ferM)-pos(b.p.ferM)});
   var elegido=L.filter(function(x){return x.p.id===sel[g]})[0]||L.filter(function(x){return !x.p.out})[0]||L[0];
@@ -35,6 +35,10 @@ window.qhMueTallas=function(byId){
 /* v482: «Por encargo · entrega en N días» (ferE) debajo del nombre */
 function enc(card,p){var e=card.querySelector('.qmu-enc'),n=+p.ferE||0,t=n?'Por encargo · entrega en '+n+(n===1?' día':' días'):'';
  if(!n){if(e)e.remove();return}if(!e){e=document.createElement('p');e.className='qmu-enc';var h=card.querySelector('h3');if(h)h.parentNode.insertBefore(e,h.nextSibling);else card.appendChild(e)}if(e.textContent!==t)e.textContent=t}
+/* v487: mueble sin foto: el dibujo que eligió el dueño en el inventario (ferIl) o el de su subcategoría (ferCat), con «Imagen de referencia» */
+function muestra(card,p){var n=card.querySelector('.pic>.nop');if(!n||typeof window.qhMueDib!=='function')return;var k=p.ferIl||p.ferCat||'',h=k?window.qhMueDib(k):'';
+ if(!h){if(n.classList.contains('qmu-mu')){n.classList.remove('qmu-mu');n.removeAttribute('data-k');n.textContent='Sin foto'}return}
+ if(n.getAttribute('data-k')===k)return;n.setAttribute('data-k',k);n.classList.add('qmu-mu');n.innerHTML=h+'<small>Referencia</small>'/* corto: al lado va el corazón de favoritos */}
 var GR={};
 document.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('select[data-qmu-g]');if(!s)return;var g=s.getAttribute('data-qmu-g'),d=s.getAttribute('data-qmu-d'),L=(GR[g]&&GR[g].tabla)||[],v=s.value;
  var act=L.filter(function(x){return x.p.id===sel[g]})[0]||L.filter(function(x){return !x.card.classList.contains('qmu-sz')})[0]||L[0];if(!act)return;
