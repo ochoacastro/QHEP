@@ -7,17 +7,13 @@
 (function(){
 var F='class="f"',G='<path d="M14 150H306"/>',SOL='<circle class="s" cx="266" cy="38" r="13"/><path class="n" d="M196 44a12 12 0 0 1 22-6 9 9 0 0 1 14 8h-36z"/>';
 var D={
- local:SOL+'<rect '+F+' x="92" y="70" width="136" height="80" rx="2"/><path '+F+' d="M84 70h152l-6-20H90z"/><path d="M84 70q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0"/><rect '+F+' x="104" y="94" width="60" height="40" rx="2"/><rect '+F+' x="178" y="98" width="34" height="52" rx="2"/><path d="M206 124v4"/>'+G,
- bodega:SOL+'<path '+F+' d="M78 150V82l82-36 82 36v68"/><rect '+F+' x="124" y="96" width="72" height="54" rx="2"/><path d="M124 108h72M124 120h72M124 132h72M124 144h72"/><rect x="92" y="96" width="18" height="12" rx="2"/><rect x="210" y="96" width="18" height="12" rx="2"/>'+G,
- carro:SOL+'<path '+F+' d="M66 134v-16q2-9 13-11l32-3 22-20q6-6 16-6h56q10 0 16 8l16 18 14 2q10 2 10 12v16z"/><path d="M140 102l12-15h28v15zM188 87h22l12 15h-34z"/><circle '+F+' cx="110" cy="136" r="14"/><circle '+F+' cx="222" cy="136" r="14"/><path d="M14 150H96M124 150h84M236 150h70"/>',
- moto:SOL+'<circle '+F+' cx="94" cy="128" r="22"/><circle '+F+' cx="228" cy="128" r="22"/><path d="M94 128l36-26h48l50 26M178 102l18-24h18M130 102l-10-10H100"/><rect '+F+' x="136" y="108" width="34" height="18" rx="4"/><path '+F+' d="M128 98h46c0-10-11-14-23-14s-23 4-23 14z"/><path d="M14 150h306"/>',
- bici:SOL+'<circle '+F+' cx="100" cy="124" r="25"/><circle '+F+' cx="222" cy="124" r="25"/><path d="M100 124l40-38h56l26 38M140 86l24 38 32-38M164 124h-64M196 86l-6-14h16M140 86l-4-10M128 76h18"/><path d="M14 150h306"/>'
+ local:SOL+'<rect '+F+' x="92" y="70" width="136" height="80" rx="2"/><path '+F+' d="M84 70h152l-6-20H90z"/><path d="M84 70q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0"/><rect '+F+' x="104" y="94" width="60" height="40" rx="2"/><rect '+F+' x="178" y="98" width="34" height="52" rx="2"/><path d="M206 124v4"/>'+G
 };
 /* v488: casa, apartamento, habitación, finca y lote usan las imágenes de muestra que mandó la dueña (img/muestra/, ya traen su nombre) */
-var IMG={casa:'casa',apto:'apartamento',hab:'habitacion',finca:'finca',lote:'lote'};
+var IMG={casa:'casa',apto:'apartamento',aptoest:'apartaestudio',oficina:'oficina',hab:'habitacion',bodega:'bodega',finca:'finca',lote:'lote',carro:'carro',camioneta:'camioneta',moto:'moto',bici:'bicicleta'};/* v489: + oficina, apartaestudio, bodega y los vehículos */
 function clave(a){var f=(a&&a.f)||{},t=String(f.ptype||f.vtype||'');
- if(a&&a.type==='veh')return /moto/i.test(t)?'moto':/bici/i.test(t)?'bici':'carro';
- if(/apart|oficina/i.test(t))return 'apto';if(/habitaci/i.test(t))return 'hab';if(/local/i.test(t))return 'local';if(/bodega/i.test(t))return 'bodega';
+ if(a&&a.type==='veh')return /moto/i.test(t)?'moto':/bici/i.test(t)?'bici':/camioneta|campero/i.test(t)?'camioneta':'carro';
+ if(/apartaestudio/i.test(t))return 'aptoest';if(/oficina/i.test(t))return 'oficina';if(/apart/i.test(t))return 'apto';if(/habitaci/i.test(t))return 'hab';if(/local/i.test(t))return 'local';if(/bodega/i.test(t))return 'bodega';
  if(/finca/i.test(t))return 'finca';if(/lote/i.test(t))return 'lote';return 'casa'}
 function anuncio(n){var b=n.closest('[data-act="openAd"][data-id]'),id=b?b.getAttribute('data-id'):(typeof curAd!=='undefined'?curAd:'');
  try{return (S.ads||[]).find(function(x){return x.id===id})||null}catch(e){return null}}

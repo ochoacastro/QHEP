@@ -1681,7 +1681,7 @@ const PRUEBAS = {
     const seed = { 'ads/i1': ad('i1', 'arr', 'Casa de 2 habitaciones', { ptype: 'Casa', beds: 2, baths: 1 }), 'ads/i2': ad('i2', 'arr', 'Apartamento central', { ptype: 'Apartamento' }),
       'ads/i3': ad('i3', 'arr', 'Habitación amoblada', { ptype: 'Habitación' }), 'ads/i4': ad('i4', 'arr', 'Local en esquina', { ptype: 'Local' }),
       'ads/i5': ad('i5', 'arr', 'Con foto', { ptype: 'Casa' }, { imgs: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='] }),
-      'ads/v1': ad('v1', 'veh', 'Moto 2020', { vtype: 'Moto' }), 'ads/c1': ad('c1', 'casa', 'Finca en venta', { ptype: 'Finca' }), 'ads/c2': ad('c2', 'casa', 'Lote esquinero', { ptype: 'Lote' }) };
+      'ads/v1': ad('v1', 'veh', 'Moto 2020', { vtype: 'Moto' }), 'ads/c1': ad('c1', 'casa', 'Finca en venta', { ptype: 'Finca' }), 'ads/c2': ad('c2', 'casa', 'Lote esquinero', { ptype: 'Lote' }), 'ads/i6': ad('i6', 'arr', 'Apartaestudio', { ptype: 'Apartaestudio' }), 'ads/i7': ad('i7', 'arr', 'Oficina', { ptype: 'Oficina' }), 'ads/i8': ad('i8', 'arr', 'Bodega', { ptype: 'Bodega' }), 'ads/v2': ad('v2', 'veh', 'Camioneta 4x4', { vtype: 'Camioneta o campero' }), 'ads/v3': ad('v3', 'veh', 'Carro', { vtype: 'Carro' }), 'ads/v4': ad('v4', 'veh', 'Bici', { vtype: 'Bicicleta' }) };
     const p = await abrir({ seed });
     await p.evaluate(() => { closeModal(1); view = 'arr'; render() }); await p.waitForTimeout(600);
     await p.waitForFunction(() => [...document.querySelectorAll('.adpic>.nop img')].every(x => x.complete), null, { timeout: 8000 }).catch(() => {});
@@ -1690,6 +1690,7 @@ const PRUEBAS = {
     check('v488: casa, apartamento y habitación sin foto muestran las imágenes de muestra de la dueña, no «Sin foto»', g('i1').src === '/img/muestra/casa.webp' && g('i2').src === '/img/muestra/apartamento.webp' && g('i3').src === '/img/muestra/habitacion.webp' && ['i1', 'i2', 'i3'].every(id => g(id).ok && g(id).h > 60 && !g(id).dib) && !/Sin foto\b/.test(await p.evaluate(() => document.querySelector('.adpic').innerText)), JSON.stringify(L));
     check('v485: el local (sin imagen de la dueña) sigue con su dibujo y «Imagen de referencia»', g('i4').dib && g('i4').ref === 'Imagen de referencia' && !g('i4').src, JSON.stringify(g('i4')));
     check('v485: el anuncio con foto sigue con su foto', g('i5').img && !g('i5').dib && !g('i5').src);
+    check('v489: apartaestudio, oficina y bodega tienen su propia imagen de muestra', g('i6').src === '/img/muestra/apartaestudio.webp' && g('i7').src === '/img/muestra/oficina.webp' && g('i8').src === '/img/muestra/bodega.webp', JSON.stringify([g('i6'), g('i7'), g('i8')]));
     if (process.env.FOTO_V485) { await p.evaluate(() => document.querySelector('[data-act="openAd"]').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V485 }) }
     await p.evaluate(() => { curAd = 'i1'; view = 'ad'; render() }); await p.waitForTimeout(500);
     const v = await p.evaluate(() => { const n = document.querySelector('.adview .adpic>.nop'), im = n && n.querySelector('img'); return { src: im && im.getAttribute('src'), alt: n && n.getAttribute('aria-label') } });
@@ -1698,7 +1699,8 @@ const PRUEBAS = {
     await p.evaluate(() => { view = 'casa'; render() }); await p.waitForTimeout(600);
     check('v488: la finca y el lote en venta muestran sus imágenes de muestra', await p.evaluate(() => { const s = id => (document.querySelector('[data-act="openAd"][data-id="' + id + '"] .adpic>.nop img') || {}).getAttribute ? document.querySelector('[data-act="openAd"][data-id="' + id + '"] .adpic>.nop img').getAttribute('src') : ''; return s('c1') === '/img/muestra/finca.webp' && s('c2') === '/img/muestra/lote.webp' }));
     await p.evaluate(() => { view = 'veh'; render() }); await p.waitForTimeout(500);
-    check('v485: un vehículo sin foto también tiene su dibujo', await p.evaluate(() => !!document.querySelector('[data-act="openAd"][data-id="v1"] .adpic>.nop svg')));
+    const src = id => p.evaluate(id => { const i = document.querySelector('[data-act="openAd"][data-id="' + id + '"] .adpic>.nop img'); return i ? i.getAttribute('src') : '' }, id);
+    check('v489: moto, camioneta, carro y bicicleta sin foto muestran sus imágenes de muestra', await src('v1') === '/img/muestra/moto.webp' && await src('v2') === '/img/muestra/camioneta.webp' && await src('v3') === '/img/muestra/carro.webp' && await src('v4') === '/img/muestra/bicicleta.webp');
     sinErrores(p, 'Anuncio sin foto'); await p.cerrar();
   },
 };
