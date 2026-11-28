@@ -12,4 +12,7 @@ html.dark .nop.v485 svg .f{fill:color-mix(in srgb,currentColor 18%,#10141d)}
 html.dark .nop.v485 svg .n{fill:#1b2130}
 .nop.v485 small{position:absolute;left:8px;bottom:6px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.85);color:#3a4250;font-size:11px;font-weight:500;line-height:1.5;letter-spacing:0}
 html.dark .nop.v485 small{background:rgba(16,20,29,.8);color:#c9d0dc}
+/* v488: imágenes de muestra de la dueña (casa, apartamento, habitación, finca, lote): tarjeta blanca entera, sin recortar su texto */
+.adpic.v485p.v485i{background:#fff!important}
+.nop.v485 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
 .nop.v485 .v485t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
