@@ -7975,6 +7975,20 @@ function mostrar(){var s=tienda();if(!s||!esAlq(s)||(view!=='store'&&view!=='pro
   var pm=box.querySelector('.v490p');if(p.promo){if(!pm){pr.insertAdjacentHTML('afterend','<p class="v490p"></p>');pm=box.querySelector('.v490p')}if(pm.textContent!=='Promo: '+p.promo)pm.textContent='Promo: '+p.promo}else if(pm)pm.remove()};
  if(view==='store')document.querySelectorAll('#app .prod').forEach(function(c){var b=c.querySelector('[data-act="prod"][data-id],[data-act="add"][data-id]');put(c,b&&by[b.getAttribute('data-id')])});
  else{var p=null;try{p=by[curP]}catch(e){}put(document.getElementById('app'),p)}}
+/* mensaje de WhatsApp del pedido: «• 1 x Andamio ($ 15.000 por día)», la promoción debajo y «Total: … por día» si todo va por lo mismo.
+   No cambia el pedido (15-norm.js): toma el mensaje justo antes de abrir WhatsApp y le pone la unidad a las líneas de esa tienda. */
+var M=function(v){try{return money(v)}catch(e){return '$ '+Math.round(v).toLocaleString('es-CO')}};
+var RX=function(t){return String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')};
+function conUnidad(url){var i=url.indexOf('?text=');if(i<0)return url;var tx;try{tx=decodeURIComponent(url.slice(i+6))}catch(e){return url}
+ var s=null;try{s=S.stores.find(function(x){return esAlq(x)&&tx.indexOf('Hola '+x.name+',')===0})}catch(e){}if(!s)return url;
+ var us={},cambio=false;tx=tx.split('\n').map(function(l){var m=/^• (\d+) x (.+) \(([^()]*)\)$/.exec(l);if(!m)return l;
+  var p=s.products.filter(function(q){return m[2]===q.name||m[2].indexOf(q.name+' - ')===0}).sort(function(a,b){return b.name.length-a.name.length})[0];
+  if(!p||!(p.price>0))return l;var u=CORTO[p.pu||'dia'],q=+m[1];us[u]=1;cambio=true;
+  var pr=q>1?m[3]+' · '+M(p.price)+' cada uno por '+u:m[3]+' por '+u;return '• '+m[1]+' x '+m[2]+' ('+pr+')'+(p.promo?'\n   Promo: '+p.promo:'')}).join('\n');
+ if(!cambio)return url;var ks=Object.keys(us);if(ks.length===1)tx=tx.replace(/^(Total: [^\n]*?)$/m,function(a){return /por /.test(a)?a:a+' por '+ks[0]});
+ return url.slice(0,i+6)+encodeURIComponent(tx)}
+var abrir=window.open;window.open=function(u){if(typeof u==='string'&&/^https:\/\/wa\.me\//.test(u))try{arguments[0]=conUnidad(u)}catch(e){}return abrir.apply(this,arguments)};
+window.qhAlqMsg=conUnidad;/* para las pruebas */
 var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{poner();mostrar()}catch(e){}})}
 new MutationObserver(luego).observe(document.documentElement,{childList:true,subtree:true});
 })();

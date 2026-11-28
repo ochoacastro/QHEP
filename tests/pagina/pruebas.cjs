@@ -1735,6 +1735,10 @@ const PRUEBAS = {
     check('v490: al editar salen los campos con «Por día» elegido', await p.evaluate(() => document.getElementById('m-pu') && document.getElementById('m-pu').value === 'dia'));
     await p.evaluate(() => { document.getElementById('m-pu').value = 'semana'; document.getElementById('m-promo').value = 'Mes completo con 15 % menos'; document.querySelector('[data-act="saveEdit"]').click() }); await p.waitForTimeout(800);
     check('v490: al editar se guarda «por semana» y la promoción', await p.evaluate(() => { const q = S.stores.find(x => x.id === 'al').products.find(x => x.id === 'a2'); return q.pu === 'semana' && q.promo === 'Mes completo con 15 % menos' && /\/ semana/.test(document.querySelector('#app').innerText) }));
+    const wa = await p.evaluate(() => { const t = 'Hola Alquileres Ana, vi su tienda en Mi Pradera y quiero pedir:\n• 1 x Andamio tubular ($ 15.000)\n   Código: X\n• 2 x Lavadora 18 kg ($ 16.000)\n   Código: Y\nTotal: $ 31.000', u = 'https://wa.me/573001234567?text=' + encodeURIComponent(t); return decodeURIComponent(qhAlqMsg(u).split('?text=')[1]) });
+    check('v490: el mensaje de WhatsApp dice «por día» o «por semana», cada promoción, y el total sin unidad si se mezclan', /• 1 x Andamio tubular \(\$ 15\.000 por día\)\n   Promo: 5 días por \$60\.000/.test(wa) && /• 2 x Lavadora 18 kg \(\$ 16\.000 · \$\s?8\.000 cada uno por semana\)/.test(wa) && /Promo: Mes completo con 15 % menos/.test(wa) && /Total: \$ 31\.000$/.test(wa), wa);
+    const wb = await p.evaluate(() => { const t = 'Hola Restaurante Z, vi su tienda en Mi Pradera y quiero pedir:\n• 1 x Almuerzo ($ 15.000)\nTotal: $ 15.000', u = 'https://wa.me/573001234567?text=' + encodeURIComponent(t); return qhAlqMsg(u) === u });
+    check('v490: el mensaje de una tienda que no es de alquiler no cambia', wb);
     await p.evaluate(() => { closeModal(1); cur = 'rz'; render() }); await p.waitForTimeout(400);
     check('v490: en una tienda que no es de alquiler no cambia nada', await p.evaluate(() => !document.querySelector('.v490u') && !document.querySelector('.v490p')));
     sinErrores(p, 'Alquileres'); await p.cerrar();
