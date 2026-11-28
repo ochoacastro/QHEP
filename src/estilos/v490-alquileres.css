@@ -1,0 +1,19 @@
+/* v490: alquileres: «Precio por» y «Promoción» en el formulario; precio «/ día» y la promoción en la tarjeta (v490-alquileres.js) */
+.v490f{display:contents}
+.price .v490u{font-size:.62em;font-weight:500;opacity:.8;white-space:nowrap}
+.v490p{margin:4px 0 6px;padding:3px 10px;display:inline-block;max-width:100%;border-radius:999px;background:#FFF1D6;color:#8A4B00;font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+html.dark .v490p{background:#3a2a10;color:#f6c77a}
+/* v491: precios por periodo en el formulario; periodo, cuántos y total en la tarjeta */
+.v490t{margin:10px 0 4px;font-weight:600}
+.v490t small{font-weight:400;opacity:.75}
+.v490g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:6px}
+.v490c{display:grid;gap:4px;margin:0;font-size:14px}
+.v490c input{width:100%;min-width:0}
+.v491{display:grid;gap:6px;margin:6px 0 8px}
+.v491l{display:grid;gap:3px;margin:0;font-size:13px;font-weight:500}
+.v491l select,.v491l input{width:100%;min-height:42px;padding:8px 10px;border:1.5px solid var(--line,#d8dce5);border-radius:10px;background:var(--card,#fff);font:inherit;font-size:15px}
+.v491t{margin:0;font-size:14px;font-weight:700}
+.v491,.v491l{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.v491 .qs-btn{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important;text-align:left;font-size:14px!important}
+.v491 .qs-btn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.v491t{overflow-wrap:anywhere}

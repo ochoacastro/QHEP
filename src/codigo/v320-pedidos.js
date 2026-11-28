@@ -37,7 +37,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.onote){sel(t.dataset.onote).note=t.value}});
 /* ---- enviar pedido por la aplicación ---- */
 function lines(s){var L=[],t=0;Object.entries(S.cart).forEach(function(kv){var k=kv[0],q=kv[1];if(k.indexOf(s.id+'|')!==0)return;var p=(s.products||[]).find(function(x){return x.id===k.split('|')[1]});if(!p)return;
-  var c=k.split('|')[3]||'',code='';try{code=c?vId(p,c):pCode(p)}catch(e){}var v='';try{v=vTx(k)}catch(e){}t+=(Number(p.price)||0)*q;L.push({pid:p.id,n:String(p.name).slice(0,80),q:q,p:Number(p.price)||0,v:String(v||'').slice(0,60),c:String(code||'').slice(0,20)})});return {L:L,t:t}}
+  var c=k.split('|')[3]||'',code='';try{code=c?vId(p,c):pCode(p)}catch(e){}var v='';try{v=vTx(k)}catch(e){}var pp=Number(window.qhPr?qhPr(p,k):p.price)||0;/* v491 */t+=pp*q;L.push({pid:p.id,n:String(p.name).slice(0,80),q:q,p:pp,v:String(v||'').slice(0,60),c:String(code||'').slice(0,20)})});return {L:L,t:t}}
 async function send(s){var u=me();if(!S.user||!u){try{need(function(){setTimeout(function(){send(s)},400)})}catch(e){}return}
  if(u.uid===s.ownerUid)return toast('Esta es tu tienda: para probar un pedido entra con otra cuenta.');
  var x=lines(s);if(!x.L.length)return;var o=sel(s.id);

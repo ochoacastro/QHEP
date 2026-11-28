@@ -1435,6 +1435,8 @@ const PRUEBAS = {
     // v481: «Hogar y construcción» ahora se llama «Construcción» y «Hogar y decoración» es un grupo aparte
     const gr = await p.evaluate(() => [...document.querySelectorAll('.stca details.stg')].map(d => d.dataset.stg));
     check('v481: el panel tiene los grupos «Hogar y decoración» y «Construcción», y ya no «Hogar y construcción»', gr.includes('Hogar y decoración') && gr.includes('Construcción') && !gr.includes('Hogar y construcción'), JSON.stringify(gr));
+    check('v490: hay un grupo aparte «Alquileres» con «Alquiler de artículos», y ya no está en «Fiestas y regalos»', gr.includes('Alquileres') && await p.evaluate(() => catGroupOf('Alquiler de artículos') === 'Alquileres' && catGroupOf('Alquiler andamios') === 'Alquileres' && catGroupOf('Alquiler lavadoras') === 'Alquileres' && catGroupOf('Equipos para eventos') === 'Alquileres' && catGroupOf('Fiestas y eventos') === 'Fiestas y regalos'));
+    check('v490: en el Muro, «Alquileres» tiene «Andamios», «Lavadoras y electrodomésticos» y «Artículos para eventos» (sillas, mesas, carpas, sonido)', await p.evaluate(() => { const c = CM_CATS.find(x => x[0] === 'alq'); return !!c && c[4].includes('Andamios') && c[4].includes('Lavadoras y electrodomésticos') && c[4].includes('Artículos para eventos') && /sillas, mesas, carpas, sonido/.test(c[3]) }));
     check('v481: Ferreterías y Cacharrerías están en Construcción; la subcategoría Hogar y decoración, en su grupo', await p.evaluate(() => catGroupOf('Ferreterías') === 'Construcción' && catGroupOf('Cacharrerías y misceláneas') === 'Construcción' && catGroupOf('Hogar y decoración') === 'Hogar y decoración'));
     await mover('Restaurantes', 'Construcción'); await p.waitForFunction(() => !document.querySelector('.stca .stbm'), null, { timeout: 8000 });
     check('v476: también mueve una de fábrica y sus tiendas la siguen', await p.evaluate(() => { S.stores.find(s => s.id === 's1').cat = 'Restaurantes'; return catGroupOf('Restaurantes') === 'Construcción' && S.site.catGrp.Restaurantes === 'Construcción' }));
@@ -1676,28 +1678,85 @@ const PRUEBAS = {
     if (process.env.FOTO_V482) { await p.evaluate(() => document.querySelector('.qmu-sel').closest('.prod').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V482 }) }
     sinErrores(p, 'Mueblería: medida y color'); await p.cerrar();
   },
-  async anuncioSinFoto() { // v485: los anuncios sin foto muestran un dibujo de muestra según el tipo, con «Imagen de referencia»
+  async anuncioSinFoto() { // v485/v488: los anuncios sin foto muestran la imagen de muestra de la dueña (casa, apartamento, habitación, finca, lote) o un dibujo según el tipo
     const ad = (id, type, title, f, x) => Object.assign({ id, type, title, price: 450000, zone: 'Centro', desc: '', imgs: [], f, ts: Date.now(), ownerKey: 'kZ', owner: 'Ana' }, x);
     const seed = { 'ads/i1': ad('i1', 'arr', 'Casa de 2 habitaciones', { ptype: 'Casa', beds: 2, baths: 1 }), 'ads/i2': ad('i2', 'arr', 'Apartamento central', { ptype: 'Apartamento' }),
       'ads/i3': ad('i3', 'arr', 'Habitación amoblada', { ptype: 'Habitación' }), 'ads/i4': ad('i4', 'arr', 'Local en esquina', { ptype: 'Local' }),
       'ads/i5': ad('i5', 'arr', 'Con foto', { ptype: 'Casa' }, { imgs: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='] }),
-      'ads/v1': ad('v1', 'veh', 'Moto 2020', { vtype: 'Moto' }) };
+      'ads/v1': ad('v1', 'veh', 'Moto 2020', { vtype: 'Moto' }), 'ads/c1': ad('c1', 'casa', 'Finca en venta', { ptype: 'Finca' }), 'ads/c2': ad('c2', 'casa', 'Lote esquinero', { ptype: 'Lote' }), 'ads/i6': ad('i6', 'arr', 'Apartaestudio', { ptype: 'Apartaestudio' }), 'ads/i7': ad('i7', 'arr', 'Oficina', { ptype: 'Oficina' }), 'ads/i8': ad('i8', 'arr', 'Bodega', { ptype: 'Bodega' }), 'ads/v2': ad('v2', 'veh', 'Camioneta 4x4', { vtype: 'Camioneta o campero' }), 'ads/v3': ad('v3', 'veh', 'Carro', { vtype: 'Carro' }), 'ads/v4': ad('v4', 'veh', 'Bici', { vtype: 'Bicicleta' }) };
     const p = await abrir({ seed });
     await p.evaluate(() => { closeModal(1); view = 'arr'; render() }); await p.waitForTimeout(600);
-    const L = await p.evaluate(() => [...document.querySelectorAll('[data-act="openAd"]')].map(b => { const n = b.querySelector('.adpic>.nop'), sv = n && n.querySelector('svg'); return { id: b.dataset.id, dib: !!sv, ref: n ? (n.querySelector('small') || {}).textContent : '', img: !!b.querySelector('.adpic>img'), h: sv ? sv.getBoundingClientRect().height : 0 } }));
+    await p.waitForFunction(() => [...document.querySelectorAll('.adpic>.nop img')].every(x => x.complete), null, { timeout: 8000 }).catch(() => {});
+    const L = await p.evaluate(() => [...document.querySelectorAll('[data-act="openAd"]')].map(b => { const n = b.querySelector('.adpic>.nop'), sv = n && n.querySelector('svg'), im = n && n.querySelector('img'); return { id: b.dataset.id, dib: !!sv, src: im ? im.getAttribute('src') : '', ok: !!(im && im.naturalWidth > 0), ref: n ? (n.querySelector('small') || {}).textContent : '', img: !!b.querySelector('.adpic>img'), h: (sv || im) ? (sv || im).getBoundingClientRect().height : 0 } }));
     const g = id => L.find(x => x.id === id) || {};
-    check('v485: los arriendos sin foto muestran un dibujo con «Imagen de referencia», no «Sin foto»', ['i1', 'i2', 'i3', 'i4'].every(id => g(id).dib && g(id).ref === 'Imagen de referencia' && g(id).h > 60) && !/Sin foto\b/.test(await p.evaluate(() => document.querySelector('.adpic').innerText)), JSON.stringify(L));
-    check('v485: el anuncio con foto sigue con su foto', g('i5').img && !g('i5').dib);
-    const dif = await p.evaluate(() => { const s = id => document.querySelector('[data-act="openAd"][data-id="' + id + '"] svg').innerHTML; return new Set(['i1', 'i2', 'i3', 'i4'].map(s)).size });
-    check('v485: casa, apartamento, habitación y local tienen dibujos distintos', dif === 4, String(dif));
+    check('v488: casa, apartamento y habitación sin foto muestran las imágenes de muestra de la dueña, no «Sin foto»', g('i1').src === '/img/muestra/casa.webp' && g('i2').src === '/img/muestra/apartamento.webp' && g('i3').src === '/img/muestra/habitacion.webp' && ['i1', 'i2', 'i3'].every(id => g(id).ok && g(id).h > 60 && !g(id).dib) && !/Sin foto\b/.test(await p.evaluate(() => document.querySelector('.adpic').innerText)), JSON.stringify(L));
+    check('v485: el local (sin imagen de la dueña) sigue con su dibujo y «Imagen de referencia»', g('i4').dib && g('i4').ref === 'Imagen de referencia' && !g('i4').src, JSON.stringify(g('i4')));
+    check('v485: el anuncio con foto sigue con su foto', g('i5').img && !g('i5').dib && !g('i5').src);
+    check('v489: apartaestudio, oficina y bodega tienen su propia imagen de muestra', g('i6').src === '/img/muestra/apartaestudio.webp' && g('i7').src === '/img/muestra/oficina.webp' && g('i8').src === '/img/muestra/bodega.webp', JSON.stringify([g('i6'), g('i7'), g('i8')]));
     if (process.env.FOTO_V485) { await p.evaluate(() => document.querySelector('[data-act="openAd"]').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V485 }) }
     await p.evaluate(() => { curAd = 'i1'; view = 'ad'; render() }); await p.waitForTimeout(500);
-    const v = await p.evaluate(() => { const n = document.querySelector('.adview .adpic>.nop'); return { dib: !!(n && n.querySelector('svg')), alt: n && n.getAttribute('aria-label') } });
-    check('v485: el anuncio abierto también muestra el dibujo', v.dib && /imagen de referencia/.test(v.alt), JSON.stringify(v));
+    const v = await p.evaluate(() => { const n = document.querySelector('.adview .adpic>.nop'), im = n && n.querySelector('img'); return { src: im && im.getAttribute('src'), alt: n && n.getAttribute('aria-label') } });
+    check('v488: el anuncio abierto también muestra la imagen de muestra', v.src === '/img/muestra/casa.webp' && /imagen de referencia/.test(v.alt), JSON.stringify(v));
     if (process.env.FOTO_V485B) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V485B }) }
+    await p.evaluate(() => { view = 'casa'; render() }); await p.waitForTimeout(600);
+    check('v488: la finca y el lote en venta muestran sus imágenes de muestra', await p.evaluate(() => { const s = id => (document.querySelector('[data-act="openAd"][data-id="' + id + '"] .adpic>.nop img') || {}).getAttribute ? document.querySelector('[data-act="openAd"][data-id="' + id + '"] .adpic>.nop img').getAttribute('src') : ''; return s('c1') === '/img/muestra/finca.webp' && s('c2') === '/img/muestra/lote.webp' }));
     await p.evaluate(() => { view = 'veh'; render() }); await p.waitForTimeout(500);
-    check('v485: un vehículo sin foto también tiene su dibujo', await p.evaluate(() => !!document.querySelector('[data-act="openAd"][data-id="v1"] .adpic>.nop svg')));
+    const src = id => p.evaluate(id => { const i = document.querySelector('[data-act="openAd"][data-id="' + id + '"] .adpic>.nop img'); return i ? i.getAttribute('src') : '' }, id);
+    check('v489: moto, camioneta, carro y bicicleta sin foto muestran sus imágenes de muestra', await src('v1') === '/img/muestra/moto.webp' && await src('v2') === '/img/muestra/camioneta.webp' && await src('v3') === '/img/muestra/carro.webp' && await src('v4') === '/img/muestra/bicicleta.webp');
     sinErrores(p, 'Anuncio sin foto'); await p.cerrar();
+  },
+  async alquileres() { // v490/v491: grupo «Alquileres»: el dueño pone el precio de cada periodo y el cliente elige periodo y cuántos
+    const now = Date.now();
+    const seed = { 'plans/kA': { k: 'kA', name: 'Ana', email: 'ana@x.co', plan: 'free' },
+      'stores/al': { id: 'al', name: 'Alquileres Ana', cat: 'Alquiler de artículos', wa: '3001234567', ownerKey: 'kA', ownerUid: 'uA', pexp: now + 30 * 864e5, products: [], _o: 1 },
+      'products/al__a1': { id: 'a1', sid: 'al', name: 'Andamio tubular', price: 15000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', _o: 1, pu: 'dia', pt: { hora: 4000, dia: 15000, finde: 40000 }, promo: '5 días por $60.000' },
+      'products/al__a2': { id: 'a2', sid: 'al', name: 'Lavadora 18 kg', price: 8000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', _o: 2 },
+      'stores/rz': { id: 'rz', name: 'Restaurante Z', cat: 'Restaurantes', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', pexp: now + 30 * 864e5, products: [], _o: 2 },
+      'products/rz__q1': { id: 'q1', sid: 'rz', name: 'Almuerzo', price: 15000, imgs: [], ownerKey: 'kB', ownerUid: 'uB', _o: 1 } };
+    const p = await abrir({ admin: true, seed });
+    await p.evaluate(() => { closeModal(1); view = 'store'; cur = 'al'; render() }); await p.waitForTimeout(600);
+    const card = nm => p.evaluate(nm => { const x = [...document.querySelectorAll('#app .prod')].find(c => c.querySelector('h3').textContent.includes(nm)); if (!x) return null; const sel = x.querySelector('select[data-v491u]');
+      return { precio: x.querySelector('.price').textContent.replace(/\s/g, ' ').trim(), ops: sel ? [...sel.options].map(o => o.textContent) : [], u: sel && sel.value, cuantos: (x.querySelector('.v491l input') || {}).value, lab: ((x.querySelector('input[data-v491n]') || { closest: () => null }).closest('label') || { querySelector: () => ({}) }).querySelector('span').textContent, total: (x.querySelector('.v491t') || {}).textContent, promo: (x.querySelector('.v490p') || {}).textContent } }, nm);
+    const a = await card('Andamio');
+    check('v491: el cliente ve los periodos que puso el dueño, con su precio, y el del día elegido', a && a.ops.length === 3 && /^Por hora/.test(a.ops[0]) && /^Por día/.test(a.ops[1]) && /^Fin de semana/.test(a.ops[2]) && a.u === 'dia' && /15\.000 \/ día/.test(a.precio), JSON.stringify(a));
+    check('v491: pide cuántos días, muestra el total y la promoción', a && a.lab === '¿Cuántos días?' && a.cuantos === '1' && /Total: \$\s?15\.000 \(1 día\)/.test(a.total) && a.promo === 'Promo: 5 días por $60.000', JSON.stringify(a));
+    const l = await card('Lavadora');
+    check('v491: un producto con un solo precio (de antes) se alquila por día, sin elegir periodo', l && !l.ops.length && l.lab === '¿Cuántos días?' && /8\.000 \/ día/.test(l.precio), JSON.stringify(l));
+    await p.evaluate(() => { const c = [...document.querySelectorAll('#app .prod')].find(c => /Andamio/.test(c.textContent)), s = c.querySelector('select[data-v491u]'); s.value = 'finde'; s.dispatchEvent(new Event('change', { bubbles: true })) }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const c = [...document.querySelectorAll('#app .prod')].find(c => /Andamio/.test(c.textContent)), n = c.querySelector('input[data-v491n]'); n.value = '2'; n.dispatchEvent(new Event('input', { bubbles: true })) }); await p.waitForTimeout(300);
+    const a2 = await card('Andamio');
+    check('v491: al elegir «Fin de semana» y 2, cambian el precio, la pregunta y el total', a2 && a2.u === 'finde' && /40\.000 \/ fin de semana/.test(a2.precio) && a2.lab === '¿Cuántos fines de semana?' && /Total: \$\s?80\.000 \(2 fines de semana\)/.test(a2.total), JSON.stringify(a2));
+    if (process.env.FOTO_V491) { await p.evaluate(() => document.querySelector('#app .prod').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V491 }) }
+    await p.evaluate(() => { S.cart = {}; const c = [...document.querySelectorAll('#app .prod')].find(c => /Andamio/.test(c.textContent)); c.querySelector('[data-act="add"]').click() }); await p.waitForTimeout(300);
+    const cart = await p.evaluate(() => ({ c: S.cart, pr: qhPr(S.stores.find(x => x.id === 'al').products.find(x => x.id === 'a1'), 'al|a1|alq:finde|'), tx: vTx('al|a1|alq:finde|') }));
+    check('v491: «Agregar al carrito» guarda el periodo y la cantidad, y el precio es el del fin de semana', cart.c['al|a1|alq:finde|'] === 2 && cart.pr === 40000 && cart.tx === 'Fin de semana', JSON.stringify(cart));
+    const ct = await p.evaluate(() => { openCart(); return document.getElementById('drawer').innerText });
+    check('v491: el carrito muestra «Fin de semana» y el total de 2 fines de semana ($ 80.000)', /Fin de semana/.test(ct) && /80\.000/.test(ct) && !/Talla/.test(ct), ct.slice(0, 300));
+    await p.evaluate(() => { try { closeCart && closeCart() } catch (e) {} document.getElementById('drawer').classList.remove('open') });
+    const wa = await p.evaluate(() => { const t = 'Hola Alquileres Ana, vi su tienda en Mi Pradera y quiero pedir:\n• 2 x Andamio tubular - Fin de semana ($ 80.000)\n   Código: X\n• 3 x Lavadora 18 kg ($ 24.000)\n   Código: Y\nTotal: $ 104.000', u = 'https://wa.me/573001234567?text=' + encodeURIComponent(t); return decodeURIComponent(qhAlqMsg(u).split('?text=')[1]) });
+    check('v491: el mensaje de WhatsApp lleva periodo, cantidad, precio de cada uno, total y promoción', /• Andamio tubular: 2 fines de semana x \$\s?40\.000 = \$ 80\.000\n   Promo: 5 días por \$60\.000/.test(wa) && /• Lavadora 18 kg: 3 días x \$\s?8\.000 = \$ 24\.000/.test(wa) && /Total: \$ 104\.000$/.test(wa), wa);
+    const wb = await p.evaluate(() => { const t = 'Hola Restaurante Z, vi su tienda en Mi Pradera y quiero pedir:\n• 1 x Almuerzo ($ 15.000)\nTotal: $ 15.000', u = 'https://wa.me/573001234567?text=' + encodeURIComponent(t); return qhAlqMsg(u) === u });
+    check('v490: el mensaje de una tienda que no es de alquiler no cambia', wb);
+    // como en adminEditaTienda (v441): el administrador entra a editar la tienda de la dueña
+    await p.evaluate(() => { at = 'usr'; view = 'admin'; render() }); await p.waitForTimeout(500);
+    if (!(await p.evaluate(() => !!document.querySelector('[data-admedit="al"]')))) await p.evaluate(() => document.querySelector('#app').insertAdjacentHTML('beforeend', admShops('kA')));
+    await p.evaluate(() => document.querySelector('[data-admedit="al"]').click()); await p.waitForTimeout(500);
+    await p.evaluate(() => prodForm()); await p.waitForTimeout(400);
+    check('v491: el formulario pide un precio por periodo (hora, día, fin de semana, semana, mes, evento) y la promoción, sin el «Precio» de siempre', await p.evaluate(() => ['hora', 'dia', 'finde', 'semana', 'mes', 'evento'].every(u => !!document.getElementById('p-pt-' + u)) && !!document.getElementById('p-promo') && document.getElementById('p-price').hidden));
+    await p.evaluate(() => { if (window.qhPasos) qhPasos.ver('#p-name'); document.getElementById('p-name').value = 'Pulidora'; document.querySelector('[data-act="saveProd"]').click() }); await p.waitForTimeout(300);
+    check('v491: sin ningún precio no guarda y lo dice', await p.evaluate(() => /al menos un precio/.test(document.getElementById('err').textContent) && !S.stores.find(x => x.id === 'al').products.some(x => x.name === 'Pulidora')));
+    await p.evaluate(() => { document.getElementById('p-pt-hora').value = '5.000'; document.getElementById('p-pt-dia').value = '25.000'; document.getElementById('p-pt-semana').value = '120.000'; document.getElementById('p-promo').value = '8 horas por $30.000'; document.querySelector('[data-act="saveProd"]').click() });
+    await p.waitForFunction(() => { const s = S.stores.find(x => x.id === 'al'); const q = s && s.products.find(x => x.name === 'Pulidora'); return q && q.pt }, null, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    const nv = await p.evaluate(async () => { const s = S.stores.find(x => x.id === 'al'), q = s.products.find(x => x.name === 'Pulidora'), d = q ? (await firebase.firestore().collection('products').doc('al__' + q.id).get()).data() : null; return { q: q && { pt: q.pt, pu: q.pu, price: q.price, promo: q.promo }, d: d && { pt: d.pt, price: d.price } } });
+    check('v491: el producto nuevo guarda sus precios por periodo, el del día como «Precio» y la promoción, también en la base de datos', nv.q && nv.q.pt.hora === 5000 && nv.q.pt.dia === 25000 && nv.q.pt.semana === 120000 && !nv.q.pt.mes && nv.q.pu === 'dia' && nv.q.price === 25000 && nv.q.promo === '8 horas por $30.000' && nv.d && nv.d.pt && nv.d.pt.semana === 120000 && nv.d.price === 25000, JSON.stringify(nv));
+    await p.evaluate(() => { closeModal(1); editForm('a1') }); await p.waitForTimeout(400);
+    check('v491: al editar salen los precios que ya tenía', await p.evaluate(() => /15\.000/.test(document.getElementById('m-pt-dia').value) && /40\.000/.test(document.getElementById('m-pt-finde').value) && !document.getElementById('m-pt-mes').value));
+    await p.evaluate(() => { document.getElementById('m-pt-mes').value = '300.000'; document.querySelector('[data-act="saveEdit"]').click() }); await p.waitForTimeout(800);
+    check('v491: al editar se agrega el precio por mes', await p.evaluate(() => { const q = S.stores.find(x => x.id === 'al').products.find(x => x.id === 'a1'); return q.pt.mes === 300000 && q.pt.dia === 15000 && q.price === 15000 }));
+    await p.evaluate(() => { closeModal(1); cur = 'rz'; view = 'store'; render() }); await p.waitForTimeout(400);
+    check('v490: en una tienda que no es de alquiler no cambia nada', await p.evaluate(() => !document.querySelector('.v490u') && !document.querySelector('.v491') && !document.querySelector('.v490p')));
+    sinErrores(p, 'Alquileres'); await p.cerrar();
   },
 };
 

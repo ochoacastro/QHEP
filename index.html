@@ -2729,7 +2729,8 @@ var CAT_GRP=[
  ['Papelería y libros',[['Papelerías y librerías','📚','#6D28D9']]],
  ['Mascotas y agro',[['Mascotas y veterinarias','🐶','#A0551A'],['Acuarios y peces','🐟','#0369A1'],['Agro y jardinería','🌱','#15803D']]],/* v283: Acuarios y peces */
  ['Niños',[['Bebés y niños','🍼','#DB2777'],['Juguetes y videojuegos','🧸','#C2410C']]],
- ['Fiestas y regalos',[['Fiestas y eventos','🎉','#9F1239'],['Flores y regalos','💐','#BE185D'],['Alquiler de artículos','🎪','#0E7490']]],
+ ['Fiestas y regalos',[['Fiestas y eventos','🎉','#9F1239'],['Flores y regalos','💐','#BE185D']]],
+ ['Alquileres',[['Alquiler de artículos','🎪','#0E7490'],['Alquiler andamios','🏗️','#B45309'],['Alquiler lavadoras','🧺','#0369A1'],['Equipos para eventos','🎤','#7C3AED']]],/* v490: grupo aparte para los negocios de alquiler (andamios, lavadoras, equipos para eventos: sillas, mesas, carpas y sonido) */
  ['Deportes',[['Productos deportivos','⚽','#15803D'],['Productos de gimnasio','🏋️','#0F766E'],['Ropa deportiva','👟','#1D4ED8']]],/* v283: Deportes con 3 subcategorías */
  ['Vehículos',[['Repuestos y accesorios para vehículos','🚗','#1E4FBF']]],
  ['Otros',[['Otros','🛍️','#64748B']]]];
@@ -4871,7 +4872,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.onote){sel(t.dataset.onote).note=t.value}});
 /* ---- enviar pedido por la aplicación ---- */
 function lines(s){var L=[],t=0;Object.entries(S.cart).forEach(function(kv){var k=kv[0],q=kv[1];if(k.indexOf(s.id+'|')!==0)return;var p=(s.products||[]).find(function(x){return x.id===k.split('|')[1]});if(!p)return;
-  var c=k.split('|')[3]||'',code='';try{code=c?vId(p,c):pCode(p)}catch(e){}var v='';try{v=vTx(k)}catch(e){}t+=(Number(p.price)||0)*q;L.push({pid:p.id,n:String(p.name).slice(0,80),q:q,p:Number(p.price)||0,v:String(v||'').slice(0,60),c:String(code||'').slice(0,20)})});return {L:L,t:t}}
+  var c=k.split('|')[3]||'',code='';try{code=c?vId(p,c):pCode(p)}catch(e){}var v='';try{v=vTx(k)}catch(e){}var pp=Number(window.qhPr?qhPr(p,k):p.price)||0;/* v491 */t+=pp*q;L.push({pid:p.id,n:String(p.name).slice(0,80),q:q,p:pp,v:String(v||'').slice(0,60),c:String(code||'').slice(0,20)})});return {L:L,t:t}}
 async function send(s){var u=me();if(!S.user||!u){try{need(function(){setTimeout(function(){send(s)},400)})}catch(e){}return}
  if(u.uid===s.ownerUid)return toast('Esta es tu tienda: para probar un pedido entra con otra cuenta.');
  var x=lines(s);if(!x.L.length)return;var o=sel(s.id);
@@ -7896,6 +7897,9 @@ html.dark .nop.v485 svg .f{fill:color-mix(in srgb,currentColor 18%,#10141d)}
 html.dark .nop.v485 svg .n{fill:#1b2130}
 .nop.v485 small{position:absolute;left:8px;bottom:6px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.85);color:#3a4250;font-size:11px;font-weight:500;line-height:1.5;letter-spacing:0}
 html.dark .nop.v485 small{background:rgba(16,20,29,.8);color:#c9d0dc}
+/* v488: imágenes de muestra de la dueña (casa, apartamento, habitación, finca, lote): tarjeta blanca entera, sin recortar su texto */
+.adpic.v485p.v485i{background:#fff!important}
+.nop.v485 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
 .nop.v485 .v485t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 <script id="v485-anuncio-sin-foto">/* v485: IMAGEN DE MUESTRA PARA ANUNCIOS SIN FOTO. Un arriendo, una venta de inmueble o un vehículo sin fotos mostraba «Sin foto» sobre
@@ -7907,30 +7911,132 @@ html.dark .nop.v485 small{background:rgba(16,20,29,.8);color:#c9d0dc}
 (function(){
 var F='class="f"',G='<path d="M14 150H306"/>',SOL='<circle class="s" cx="266" cy="38" r="13"/><path class="n" d="M196 44a12 12 0 0 1 22-6 9 9 0 0 1 14 8h-36z"/>';
 var D={
- casa:SOL+'<path '+F+' d="M112 150V84h96v66z"/><path '+F+' d="M100 88l60-46 60 46"/><path d="M188 66V48h12v27"/><rect '+F+' x="150" y="112" width="20" height="38" rx="2"/><rect x="124" y="96" width="18" height="16" rx="2"/><rect x="178" y="96" width="18" height="16" rx="2"/><path d="M133 96v16M124 104h18M187 96v16M178 104h18"/><circle '+F+' cx="64" cy="104" r="22"/><path d="M64 126v24"/>'+G,
- apto:SOL+'<rect '+F+' x="118" y="40" width="78" height="110" rx="3"/>'+[0,1,2].map(function(i){return [0,1,2,3,4].map(function(j){return '<rect x="'+(130+i*20)+'" y="'+(52+j*16)+'" width="10" height="9" rx="1.5"/>'}).join('')}).join('')+'<rect '+F+' x="150" y="134" width="16" height="16" rx="2"/><rect '+F+' x="206" y="84" width="46" height="66" rx="3"/><path d="M216 98h8M234 98h8M216 114h8M234 114h8M216 130h8M234 130h8"/><circle '+F+' cx="80" cy="112" r="18"/><path d="M80 130v20"/>'+G,
- hab:'<rect '+F+' x="190" y="40" width="54" height="42" rx="3"/><path d="M217 40v42M190 61h54"/><rect '+F+' x="62" y="86" width="22" height="58" rx="4"/><rect '+F+' x="82" y="108" width="140" height="22" rx="6"/><rect x="90" y="98" width="30" height="10" rx="4"/><path d="M136 108c10-8 40-8 86 0"/><path d="M90 130v16M214 130v16"/><rect '+F+' x="238" y="112" width="32" height="34" rx="3"/><path d="M254 112v-14M244 98h20l-4-12h-12z"/>'+G,
- local:SOL+'<rect '+F+' x="92" y="70" width="136" height="80" rx="2"/><path '+F+' d="M84 70h152l-6-20H90z"/><path d="M84 70q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0"/><rect '+F+' x="104" y="94" width="60" height="40" rx="2"/><rect '+F+' x="178" y="98" width="34" height="52" rx="2"/><path d="M206 124v4"/>'+G,
- bodega:SOL+'<path '+F+' d="M78 150V82l82-36 82 36v68"/><rect '+F+' x="124" y="96" width="72" height="54" rx="2"/><path d="M124 108h72M124 120h72M124 132h72M124 144h72"/><rect x="92" y="96" width="18" height="12" rx="2"/><rect x="210" y="96" width="18" height="12" rx="2"/>'+G,
- finca:SOL+'<path '+F+' d="M0 150c40-30 90-36 150-18s110 6 170-20v38z"/><path '+F+' d="M170 116v-24h46v24"/><path '+F+' d="M164 96l29-22 29 22"/><rect x="186" y="104" width="12" height="16" rx="1.5"/><circle '+F+' cx="70" cy="98" r="18"/><path d="M70 116v20"/><path d="M232 150v-18M252 150v-18M272 150v-18M292 150v-18M226 140h72"/>'+G,
- lote:SOL+'<path '+F+' d="M40 150l24-34h192l24 34z"/><path d="M64 116v-12M100 116v-12M136 116v-12M172 116v-12M208 116v-12M244 116v-12M256 116v-12M64 108h192"/><path d="M160 116v-50"/><rect '+F+' x="132" y="50" width="56" height="26" rx="3"/><path d="M144 63h32"/>'+G,
- carro:SOL+'<path '+F+' d="M66 134v-16q2-9 13-11l32-3 22-20q6-6 16-6h56q10 0 16 8l16 18 14 2q10 2 10 12v16z"/><path d="M140 102l12-15h28v15zM188 87h22l12 15h-34z"/><circle '+F+' cx="110" cy="136" r="14"/><circle '+F+' cx="222" cy="136" r="14"/><path d="M14 150H96M124 150h84M236 150h70"/>',
- moto:SOL+'<circle '+F+' cx="94" cy="128" r="22"/><circle '+F+' cx="228" cy="128" r="22"/><path d="M94 128l36-26h48l50 26M178 102l18-24h18M130 102l-10-10H100"/><rect '+F+' x="136" y="108" width="34" height="18" rx="4"/><path '+F+' d="M128 98h46c0-10-11-14-23-14s-23 4-23 14z"/><path d="M14 150h306"/>',
- bici:SOL+'<circle '+F+' cx="100" cy="124" r="25"/><circle '+F+' cx="222" cy="124" r="25"/><path d="M100 124l40-38h56l26 38M140 86l24 38 32-38M164 124h-64M196 86l-6-14h16M140 86l-4-10M128 76h18"/><path d="M14 150h306"/>'
+ local:SOL+'<rect '+F+' x="92" y="70" width="136" height="80" rx="2"/><path '+F+' d="M84 70h152l-6-20H90z"/><path d="M84 70q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0q9.5 12 19 0"/><rect '+F+' x="104" y="94" width="60" height="40" rx="2"/><rect '+F+' x="178" y="98" width="34" height="52" rx="2"/><path d="M206 124v4"/>'+G
 };
+/* v488: casa, apartamento, habitación, finca y lote usan las imágenes de muestra que mandó la dueña (img/muestra/, ya traen su nombre) */
+var IMG={casa:'casa',apto:'apartamento',aptoest:'apartaestudio',oficina:'oficina',hab:'habitacion',bodega:'bodega',finca:'finca',lote:'lote',carro:'carro',camioneta:'camioneta',moto:'moto',bici:'bicicleta'};/* v489: + oficina, apartaestudio, bodega y los vehículos */
 function clave(a){var f=(a&&a.f)||{},t=String(f.ptype||f.vtype||'');
- if(a&&a.type==='veh')return /moto/i.test(t)?'moto':/bici/i.test(t)?'bici':'carro';
- if(/apart|oficina/i.test(t))return 'apto';if(/habitaci/i.test(t))return 'hab';if(/local/i.test(t))return 'local';if(/bodega/i.test(t))return 'bodega';
+ if(a&&a.type==='veh')return /moto/i.test(t)?'moto':/bici/i.test(t)?'bici':/camioneta|campero/i.test(t)?'camioneta':'carro';
+ if(/apartaestudio/i.test(t))return 'aptoest';if(/oficina/i.test(t))return 'oficina';if(/apart/i.test(t))return 'apto';if(/habitaci/i.test(t))return 'hab';if(/local/i.test(t))return 'local';if(/bodega/i.test(t))return 'bodega';
  if(/finca/i.test(t))return 'finca';if(/lote/i.test(t))return 'lote';return 'casa'}
 function anuncio(n){var b=n.closest('[data-act="openAd"][data-id]'),id=b?b.getAttribute('data-id'):(typeof curAd!=='undefined'?curAd:'');
  try{return (S.ads||[]).find(function(x){return x.id===id})||null}catch(e){return null}}
 function poner(){var L=document.querySelectorAll('.adpic>.nop:not(.v485)');for(var i=0;i<L.length;i++){var n=L[i],a=anuncio(n);if(!a)continue;
- n.classList.add('v485');n.parentNode.classList.add('v485p');
- n.innerHTML='<svg viewBox="8 22 304 132" aria-hidden="true" preserveAspectRatio="xMidYMid meet">'+D[clave(a)]+'</svg><small>Imagen de referencia</small><b class="v485t">Sin fotos</b>';
+ var k=clave(a);n.classList.add('v485');n.parentNode.classList.add('v485p');
+ if(IMG[k]){n.parentNode.classList.add('v485i');n.innerHTML='<img src="/img/muestra/'+IMG[k]+'.webp" alt="" loading="lazy" decoding="async"><b class="v485t">Sin fotos</b>'}
+ else n.innerHTML='<svg viewBox="8 22 304 132" aria-hidden="true" preserveAspectRatio="xMidYMid meet">'+D[k]+'</svg><small>Imagen de referencia</small><b class="v485t">Sin fotos</b>';
  n.setAttribute('role','img');n.setAttribute('aria-label','Anuncio sin fotos: imagen de referencia')}}
 var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{poner()}catch(e){}})}
 new MutationObserver(luego).observe(document.documentElement,{childList:true,subtree:true});
 if(document.readyState!=='loading')luego();else document.addEventListener('DOMContentLoaded',luego);
+})();
+</script>
+<style id="v490-alquileres-css">/* v490: alquileres: «Precio por» y «Promoción» en el formulario; precio «/ día» y la promoción en la tarjeta (v490-alquileres.js) */
+.v490f{display:contents}
+.price .v490u{font-size:.62em;font-weight:500;opacity:.8;white-space:nowrap}
+.v490p{margin:4px 0 6px;padding:3px 10px;display:inline-block;max-width:100%;border-radius:999px;background:#FFF1D6;color:#8A4B00;font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+html.dark .v490p{background:#3a2a10;color:#f6c77a}
+/* v491: precios por periodo en el formulario; periodo, cuántos y total en la tarjeta */
+.v490t{margin:10px 0 4px;font-weight:600}
+.v490t small{font-weight:400;opacity:.75}
+.v490g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:6px}
+.v490c{display:grid;gap:4px;margin:0;font-size:14px}
+.v490c input{width:100%;min-width:0}
+.v491{display:grid;gap:6px;margin:6px 0 8px}
+.v491l{display:grid;gap:3px;margin:0;font-size:13px;font-weight:500}
+.v491l select,.v491l input{width:100%;min-height:42px;padding:8px 10px;border:1.5px solid var(--line,#d8dce5);border-radius:10px;background:var(--card,#fff);font:inherit;font-size:15px}
+.v491t{margin:0;font-size:14px;font-weight:700}
+.v491,.v491l{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.v491 .qs-btn{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important;text-align:left;font-size:14px!important}
+.v491 .qs-btn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.v491t{overflow-wrap:anywhere}
+</style>
+<script id="v490-alquileres">/* v490/v491: ALQUILERES. Las tiendas del grupo «Alquileres» (v215: Alquiler de artículos, andamios, lavadoras, equipos para eventos y
+   las que el administrador cree o mueva a ese grupo) cobran por tiempo y tienen promociones. En el formulario del producto (nuevo y
+   editar) salen un precio por cada periodo que ofrece el dueño (hora, día, fin de semana, semana, mes, evento) y «Promoción (opcional)».
+   En la tarjeta y en la página del producto el cliente elige el periodo y cuántos (horas, días…), ve el total y lo agrega al carrito;
+   el pedido y el mensaje de WhatsApp llevan el periodo, la cantidad, el precio de cada uno y la promoción.
+   No cambia prodForm, editForm ni el guardado: pone los campos en la ventana y, al tocar «Guardar», copia los valores al producto
+   (el nuevo se reconoce porque es el último que se agrega a la tienda) y vuelve a guardar. Si algo falla, quita este archivo y su CSS. */
+(function(){
+/* v491: el dueño pone el precio de cada periodo (hora, día, fin de semana, semana, mes, evento: campo pt del producto) y el cliente elige
+   el periodo y cuántas horas, días… quiere. En el carrito la clave lleva el periodo (tienda|producto|alq:dia|) y la cantidad es el
+   número de periodos; window.qhPr da el precio de ese periodo (lo usan el carrito, el pedido y el mensaje de WhatsApp). */
+var UN=[['hora','Por hora','hora','horas'],['dia','Por día','día','días'],['finde','Fin de semana','fin de semana','fines de semana'],['semana','Por semana','semana','semanas'],['mes','Por mes','mes','meses'],['evento','Por evento','evento','eventos']];
+var U={};UN.forEach(function(u){U[u[0]]={t:u[1],s:u[2],pl:u[3]}});
+var CORTO={};UN.forEach(function(u){CORTO[u[0]]=u[2]});
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var M=function(v){try{return money(v)}catch(e){return '$ '+Math.round(v).toLocaleString('es-CO')}};
+var dig=function(v){return Number(String(v||'').replace(/\D/g,'').slice(0,12))||0};
+function tienda(){try{return S.stores.find(function(x){return x.id===cur})||null}catch(e){return null}}
+function esAlq(s){try{var c=String(s&&s.cat||'');if(typeof CAT_MAP!=='undefined'&&CAT_MAP[c])c=CAT_MAP[c];return catGroupOf(c)==='Alquileres'}catch(e){return false}}
+window.qhAlqCat=function(c){return esAlq({cat:c})};
+/* precios del producto por periodo, en el orden de UN; los productos de antes (un solo precio y su unidad pu) dan uno solo */
+function tabla(p){var o={};if(p&&p.pt&&typeof p.pt==='object')UN.forEach(function(u){var v=+p.pt[u[0]];if(v>0)o[u[0]]=v});
+ if(!Object.keys(o).length&&p&&p.price>0)o[U[p.pu]?p.pu:'dia']=p.price;return o}
+function porDef(t){return t.dia?'dia':Object.keys(t)[0]||''}
+window.qhPr=function(p,k){var z=String(k||'').split('|')[2]||'';if(p&&z.indexOf('alq:')===0){var t=tabla(p);if(t[z.slice(4)])return t[z.slice(4)]}return p?p.price:0};
+window.qhAlqTx=function(z){var u=U[String(z).slice(4)];return u?u.t:z};
+/* campos en la ventana del producto: un precio por periodo (se llenan los que se ofrecen) y la promoción; el «Precio» de siempre se oculta */
+function campos(x,p){var t=tabla(p);return '<div class="v490f" data-v490="'+x+'"><p class="v490t">Precios del alquiler <small>(llena solo los que ofreces)</small></p><div class="v490g">'+
+ UN.map(function(u){return '<label class="v490c"><span>'+u[1]+'</span><input id="'+x+'-pt-'+u[0]+'" type="text" data-money inputmode="numeric" maxlength="13" placeholder="$ 0" value="'+(t[u[0]]?E(M(t[u[0]])):'')+'"></label>'}).join('')+'</div>'+
+ '<label for="'+x+'-promo">Promoción (opcional)</label><input id="'+x+'-promo" type="text" maxlength="60" value="'+E(p&&p.promo||'')+'" placeholder="Ej: 3 días por $100.000 · Fin de semana 20 % menos"></div>'}
+function poner(){var s=tienda();if(!s||!esAlq(s))return;
+ [['p','saveProd'],['m','saveEdit']].forEach(function(z){var pr=document.getElementById(z[0]+'-price');if(!pr||document.querySelector('[data-v490="'+z[0]+'"]')||!document.querySelector('[data-act="'+z[1]+'"]'))return;
+  var p=null;if(z[0]==='m'){try{p=s.products.find(function(q){return q.id===ed.id})||null}catch(e){}}
+  pr.insertAdjacentHTML('afterend',campos(z[0],p));pr.hidden=true;var l=document.querySelector('label[for="'+z[0]+'-price"]');if(l)l.hidden=true})}
+/* al guardar: se exige al menos un precio; el «Precio» de siempre toma el del día (o el primero) y el producto recibe pt, pu y promo
+   (el que se edita, enseguida; el nuevo, cuando aparece en la tienda) */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="saveProd"],[data-act="saveEdit"]');if(!b)return;
+ var x=b.getAttribute('data-act')==='saveProd'?'p':'m',w=document.querySelector('[data-v490="'+x+'"]'),s=tienda();if(!w||!s)return;
+ var pt={};UN.forEach(function(u){var v=dig((document.getElementById(x+'-pt-'+u[0])||{}).value);if(v>0)pt[u[0]]=v});
+ if(!Object.keys(pt).length){e.stopPropagation();e.preventDefault();var er=document.getElementById('err');if(er)er.textContent='Escribe al menos un precio: por hora, por día, fin de semana, semana, mes o evento.';var f=document.getElementById(x+'-pt-dia');if(f)f.focus();return}
+ var pu=porDef(pt),v={pt:pt,pu:pu,promo:((document.getElementById(x+'-promo')||{}).value||'').trim().slice(0,60)},pr=document.getElementById(x+'-price');if(pr)pr.value=String(pt[pu]);
+ var pon=function(q){q.pt=v.pt;q.pu=v.pu;q.promo=v.promo};
+ if(x==='m'){var p=null;try{p=s.products.find(function(q){return q.id===ed.id})}catch(e){}if(p)pon(p);return}
+ var ids={},t0=Date.now();s.products.forEach(function(q){ids[q.id]=1});
+ (function mira(){var st=tienda(),q=st&&st.products.filter(function(q){return !ids[q.id]})[0];/* la tienda puede rehacerse con la copia del servidor: se busca de nuevo */
+  if(q){if(JSON.stringify(q.pt)!==JSON.stringify(v.pt)||q.pu!==v.pu||q.promo!==v.promo){pon(q);try{save();render(true)}catch(e){}}if(Date.now()-t0<3000)setTimeout(mira,250);return}
+  if(Date.now()-t0<8000)setTimeout(mira,120)})()},true);
+/* tarjeta y página del producto: periodo, cuántos y total; la promoción debajo */
+var SEL={};
+function elegido(p){var t=tabla(p),ks=Object.keys(t),o=SEL[p.id]||{};var u=t[o.u]?o.u:porDef(t);return {t:t,ks:ks,u:u,n:Math.max(1,Math.min(999,+o.n||1))}}
+function mostrar(){var s=tienda();if(!s||!esAlq(s)||(view!=='store'&&view!=='prod'))return;var by={};s.products.forEach(function(p){by[p.id]=p});
+ var put=function(box,p){if(!box||!p)return;var pr=box.querySelector('.price');if(!pr)return;var c=elegido(p);
+  var pm=box.querySelector('.v490p');if(p.promo){if(!pm){pr.insertAdjacentHTML('afterend','<p class="v490p"></p>');pm=box.querySelector('.v490p')}if(pm.textContent!=='Promo: '+p.promo)pm.textContent='Promo: '+p.promo}else if(pm)pm.remove();
+  if(!c.ks.length)return;
+  var hp=E(M(c.t[c.u]))+' <small class="v490u">/ '+U[c.u].s+'</small>';if(pr.getAttribute('data-v491')!==hp){pr.innerHTML=hp;pr.setAttribute('data-v491',hp)}
+  var w=box.querySelector('.v491'),h=(c.ks.length>1?'<label class="v491l"><span>Periodo</span><select data-v491u="'+E(p.id)+'" aria-label="Periodo de alquiler de '+E(p.name)+'">'+c.ks.map(function(k){return '<option value="'+k+'"'+(k===c.u?' selected':'')+'>'+E(U[k].t)+' · '+E(M(c.t[k]))+'</option>'}).join('')+'</select></label>':'')+
+   '<label class="v491l"><span>¿Cuántos '+E(U[c.u].pl)+'?</span><input type="number" min="1" max="999" inputmode="numeric" data-v491n="'+E(p.id)+'" value="'+c.n+'" aria-label="Cuántos '+E(U[c.u].pl)+'"></label>';
+  if(!w){w=document.createElement('div');w.className='v491';(box.querySelector('.v490p')||pr).insertAdjacentElement('afterend',w)}
+  if(w.getAttribute('data-h')!==h){w.innerHTML=h+'<p class="v491t"></p>';w.setAttribute('data-h',h)}
+  var tt=w.querySelector('.v491t'),tx='Total: '+M(c.t[c.u]*c.n)+' ('+c.n+' '+(c.n===1?U[c.u].s:U[c.u].pl)+')';if(tt&&tt.textContent!==tx)tt.textContent=tx};
+ if(view==='store')document.querySelectorAll('#app .prod').forEach(function(c){var b=c.querySelector('[data-act="prod"][data-id],[data-act="add"][data-id]');put(c,b&&by[b.getAttribute('data-id')])});
+ else{var p=null;try{p=by[curP]}catch(e){}put(document.getElementById('app'),p)}}
+document.addEventListener('change',function(e){var t=e.target;if(!t||!t.getAttribute)return;var id=t.getAttribute('data-v491u');if(id){(SEL[id]=SEL[id]||{}).u=t.value;luego()}});
+document.addEventListener('input',function(e){var t=e.target;if(!t||!t.getAttribute)return;var id=t.getAttribute('data-v491n');if(id){(SEL[id]=SEL[id]||{}).n=Math.max(1,Math.min(999,parseInt(t.value,10)||1));luego()}});
+/* «Agregar al carrito» de un producto de alquiler: el periodo va en la clave y la cantidad es cuántos periodos */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="add"][data-id],[data-act="addP"],[data-act="buyP"]');if(!b)return;
+ var s=null,a=b.getAttribute('data-act');try{s=S.stores.find(function(x){return x.id===((a==='add'&&b.dataset.sid)||cur)})}catch(x){}if(!s||!esAlq(s))return;
+ var pid=a==='add'?b.getAttribute('data-id'):(typeof curP!=='undefined'?curP:''),p=s.products.find(function(q){return q.id===pid});if(!p||p.out||p.stock===0)return;
+ var c=elegido(p);if(!c.ks.length)return;e.stopPropagation();e.preventDefault();
+ var k=s.id+'|'+p.id+'|alq:'+c.u+'|';S.cart[k]=Math.min((S.cart[k]||0)+c.n,999);try{save();document.getElementById('cc').textContent=Object.values(S.cart).reduce(function(x,y){return x+y},0)}catch(x){}
+ try{toast('Agregado: '+c.n+' '+(c.n===1?U[c.u].s:U[c.u].pl)+' de '+p.name)}catch(x){}if(a==='buyP'&&typeof openCart==='function')try{openCart()}catch(x){}},true);
+/* mensaje de WhatsApp del pedido o la cotización: «• Andamio: 3 días x $ 15.000 = $ 45.000» y la promoción debajo.
+   No cambia el pedido (15-norm.js): toma el mensaje justo antes de abrir WhatsApp y reescribe las líneas de esa tienda. */
+var LBL=UN.map(function(u){return u[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('|');
+function conUnidad(url){var i=url.indexOf('?text=');if(i<0)return url;var tx;try{tx=decodeURIComponent(url.slice(i+6))}catch(e){return url}
+ var s=null;try{s=S.stores.find(function(x){return esAlq(x)&&tx.indexOf('Hola '+x.name+',')===0})}catch(e){}if(!s)return url;
+ var cambio=false,re=new RegExp('^• (\\d+) x (.+?)(?: - ('+LBL+'))? \\(([^()]*)\\)$');
+ tx=tx.split('\n').map(function(l){var m=re.exec(l);if(!m)return l;
+  var p=s.products.filter(function(q){return m[2]===q.name||m[2].indexOf(q.name+' - ')===0}).sort(function(a,b){return b.name.length-a.name.length})[0];if(!p)return l;
+  var t=tabla(p),u=null;UN.forEach(function(x){if(x[1]===m[3])u=x[0]});if(!u)u=Object.keys(t).length===1?Object.keys(t)[0]:null;if(!u||!t[u])return l;
+  var q=+m[1];cambio=true;return '• '+m[2]+': '+q+' '+(q===1?U[u].s:U[u].pl)+' x '+M(t[u])+' = '+m[4]+(p.promo?'\n   Promo: '+p.promo:'')}).join('\n');
+ return cambio?url.slice(0,i+6)+encodeURIComponent(tx):url}
+var abrir=window.open;window.open=function(u){if(typeof u==='string'&&/^https:\/\/wa\.me\//.test(u))try{arguments[0]=conUnidad(u)}catch(e){}return abrir.apply(this,arguments)};
+window.qhAlqMsg=conUnidad;/* para las pruebas */
+var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{poner();mostrar()}catch(e){}})}
+new MutationObserver(luego).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 <script>
@@ -8570,7 +8676,7 @@ const cHex1=n=>{const t=String(n).trim().toLowerCase();return /^#[0-9a-f]{3,8}$/
 const cHex=n=>{const a=String(n).split('/').map(x=>x.trim()).filter(Boolean).slice(0,2);return a.length>1?`linear-gradient(135deg,${cHex1(a[0])} 50%,${cHex1(a[1])} 50%)`:cHex1(a[0]||'')};
 const vars=(s,p)=>{const f=FASH.includes(s.cat)||!!p.sizes;return{z:f?csv(p.sizes):[],c:f?csv(p.color):[]}};
 const vKey=(sid,p,sz,co)=>sid+'|'+p.id+(sz||co?'|'+(sz||'')+'|'+(co||''):'');
-const vTx=k=>{const[,,z,c]=k.split('|');return[z&&'Talla '+z,c].filter(Boolean).join(' · ')};
+const vTx=k=>{const[,,z,c]=k.split('|');return[z&&(z.indexOf('alq:')===0&&window.qhAlqTx?qhAlqTx(z):'Talla '+z)/* v491: periodo de alquiler */,c].filter(Boolean).join(' · ')};
 const fxChips=(v,sel,pz,pc)=>`${v.z.length?`<div class="fxl" role="group" aria-label="Talla"><span>TALLA:</span>${v.z.map(x=>`<button class="fxs" data-act="${pz}" data-v="${esc(x)}" aria-pressed="${sel.sz===x}">${esc(x)}</button>`).join('')}</div>`:''}${v.c.length?`<div class="fxl" role="group" aria-label="Color"><span>COLOR:</span>${v.c.map(x=>`<button class="fxc" data-act="${pc}" data-v="${esc(x)}" style="--k:${cHex(x)}" aria-pressed="${sel.co===x||v.c.length===1}" aria-label="${esc(x)}" title="${esc(x)}"></button>`).join('')}</div>`:''}`;
 const fxCard=(s,p,mine,hub)=>{const sl=pSel[p.id]||{},im=cimg(p,sl.co)||pimgs(p)[0],v=vars(s,p);return `<div class="prod fx" data-id="${p.id}" data-sid="${s.id}" style="--c:${catOf(s.cat)[2]}">${mine?`<button class="x" data-act="delProd" data-id="${p.id}" aria-label="Quitar ${esc(p.name)}">✕</button><button class="x" style="right:42px" data-act="editProd" data-id="${p.id}" aria-label="Editar ${esc(p.name)}">✎</button>`:''}<span class="fxw" aria-hidden="true">${esc((p.name.split(' ')[0]||'').slice(0,10))}</span><div class="fxpw"><button class="fxp" data-act="fxopen" aria-label="Ver tallas y colores de ${esc(p.name)}">${im?`<img src="${im}" alt="${esc(p.name)}">`:esc(p.emoji||'🛍️')}</button>${cardOv(s,p,v)}</div><h3><button class="plink" data-act="prod" data-sid="${s.id}" data-id="${p.id}">${esc(p.name)}</button></h3><div class="price">${pOld(p)}${pMoneyH(p.price)}</div>${hub?`<button class="fxst" data-act="open" data-id="${s.id}">Vendido por <b>${esc(s.name)}</b></button>`:''}${hub&&!p.out&&v.c.length>1?`<div class="fxq">${fxChips({z:[],c:v.c},sl,'fxs','fxc')}</div>`:''}${p.out?'<span class="soldout">Agotado</span>':`<div class="fxr">${fxChips(hub&&v.c.length>1?{z:v.z,c:[]}:v,sl,'fxs','fxc')}<button class="btn fxb" data-act="fxadd" data-id="${p.id}">Añadir al carrito</button><button class="btn fxv" data-act="prod" data-sid="${s.id}" data-id="${p.id}">Ver detalles</button></div>`}</div>`};
 /* v72: foto por color (p.cimgs = [{c:'Verde',i:'data:...'}]; arreglo y no objeto porque los nombres de color pueden traer caracteres no válidos como clave en Firebase) */
@@ -9223,7 +9329,7 @@ function resize(file,max=360,q=.7,local){/* v213: local=1 no sube a R2 (foto de 
 function cartHTML(){const groups={};Object.entries(S.cart).forEach(([k,q])=>{const[sid,pid]=k.split('|'),s=S.stores.find(x=>x.id===sid),p=s&&s.products.find(x=>x.id===pid);if(p)(groups[sid]=groups[sid]||{s,items:[]}).items.push({p,q,k})});
 const gs=Object.values(groups);let h=`<div class="row" style="justify-content:space-between;align-items:center"><h2>Tu carrito</h2><button class="btn ghost" data-act="closeCart">Cerrar</button></div>`;
 if(!gs.length)return h+`<div class="empty">Tu carrito está vacío.</div>`;
-return h+gs.map(g=>{const t=g.items.reduce((a,i)=>a+i.p.price*i.q,0);return `<div class="cg"><h3>${esc(g.s.name)}</h3>${g.items.map(i=>`<div class="ci"><span>${esc(i.p.name)}${vTx(i.k)?`<br><small>${esc(vTx(i.k))}</small>`:''}<br><small>${pMoneyH(i.p.price)}</small></span><span class="qty"><button data-act="dec" data-k="${i.k}" aria-label="Quitar uno">−</button> ${i.q} <button data-act="inc" data-k="${i.k}" aria-label="Agregar uno">+</button></span></div>`).join('')}<div class="ci"><b>Total</b><b>${totTx(t,g.items.some(i=>!(i.p.price>0)))}</b></div>${typeof ordFoot==='function'?ordFoot(g.s,t)/* v320 */:`<button class="btn pink" style="width:100%" data-act="order" data-id="${g.s.id}">Pedir por WhatsApp</button>`}</div>`}).join('')}
+return h+gs.map(g=>{const pr=i=>window.qhPr?qhPr(i.p,i.k):i.p.price/* v491 */,t=g.items.reduce((a,i)=>a+pr(i)*i.q,0);return `<div class="cg"><h3>${esc(g.s.name)}</h3>${g.items.map(i=>`<div class="ci"><span>${esc(i.p.name)}${vTx(i.k)?`<br><small>${esc(vTx(i.k))}</small>`:''}<br><small>${pMoneyH(pr(i))}</small></span><span class="qty"><button data-act="dec" data-k="${i.k}" aria-label="Quitar uno">−</button> ${i.q} <button data-act="inc" data-k="${i.k}" aria-label="Agregar uno">+</button></span></div>`).join('')}<div class="ci"><b>Total</b><b>${totTx(t,g.items.some(i=>!(pr(i)>0)))}</b></div>${typeof ordFoot==='function'?ordFoot(g.s,t)/* v320 */:`<button class="btn pink" style="width:100%" data-act="order" data-id="${g.s.id}">Pedir por WhatsApp</button>`}</div>`}).join('')}
 function openCart(){$('#drawer').innerHTML=cartHTML();$('#drawer').classList.add('open')}
 const refreshCart=()=>{$('#cc').textContent=Object.values(S.cart).reduce((a,b)=>a+b,0);$('#drawer').innerHTML=cartHTML();save()};
 
@@ -9493,7 +9599,7 @@ else if(a==='order'){const s=S.stores.find(x=>x.id===id);if(!s.wa)return toast('
  if((!S.user||window.qhSinDir/* v424: con cuenta también */)&&typeof invPedido==='function'&&!window.invGo)return invPedido(id);/* v416: sin cuenta no hay que registrarse: se piden los datos básicos y sale por WhatsApp */
  if(!S.user&&!window.invGo){toast('Para enviar tu pedido crea tu cuenta gratis (o entra si ya tienes una): así la tienda sabe quién eres y a dónde llevarlo.');try{localStorage.setItem('qh_pend_order',JSON.stringify({sid:id,ts:Date.now()}))}catch(e){}/* v363: pedido pendiente: al tener cuenta y dirección se abre el carrito */return regForm()/* v360: directo a «Registrarme» */}
  const ad0=S.user&&typeof adrPick==='function'?adrPick(id):null,tl0=!S.user?'':typeof telCO==='function'?telCO(S.user.wa||''):String(S.user.wa||'');if(S.user/* v416 */&&!window.qhSinDir/* v424 */&&typeof adrForm==='function'&&(!ad0||tl0.length<7)){closeModal(1);try{localStorage.setItem('qh_pend_order',JSON.stringify({sid:id,ts:Date.now()}))}catch(e){}return adrForm('main',null,true)}
- let t=0,nq=0/* v439 */,l=Object.entries(S.cart).filter(([k])=>k.startsWith(id+'|')).map(([k,q])=>{const p=s.products.find(x=>x.id===k.split('|')[1]);t+=p.price*q;if(!(p.price>0))nq=1;return `• ${q} x ${p.name}${vTx(k)?' - '+vTx(k):''} (${p.price>0?money(p.price*q):'precio por consultar'})\n   ${(c=>(c?'ID: '+vId(p,c):'Código: '+pCode(p))+(skuOf(p,c)?' · SKU: '+skuOf(p,c):''))(k.split('|')[3])}\n   ${pLink(s.id,p,k.split('|')[3]||'',k.split('|')[2]||'')/* v305: con foto si la página del producto ya existe */}`});
+ let t=0,nq=0/* v439 */,l=Object.entries(S.cart).filter(([k])=>k.startsWith(id+'|')).map(([k,q])=>{const p=s.products.find(x=>x.id===k.split('|')[1]),pp=window.qhPr?qhPr(p,k):p.price/* v491: precio del periodo de alquiler elegido */;t+=pp*q;if(!(pp>0))nq=1;return `• ${q} x ${p.name}${vTx(k)?' - '+vTx(k):''} (${pp>0?money(pp*q):'precio por consultar'})\n   ${(c=>(c?'ID: '+vId(p,c):'Código: '+pCode(p))+(skuOf(p,c)?' · SKU: '+skuOf(p,c):''))(k.split('|')[3])}\n   ${pLink(s.id,p,k.split('|')[3]||'',k.split('|')[2]||'')/* v305: con foto si la página del producto ya existe */}`});
  const num=s.wa.length===10?'57'+s.wa:s.wa;window.open(`https://wa.me/${num}?text=${encodeURIComponent(`Hola ${s.name}, vi su tienda en Mi Pradera y quiero pedir:\n${l.join('\n')}\nTotal: ${totTx(t,nq)}${typeof ordWaLine==='function'?ordWaLine(id):''/* v320 */}`)}`,'_blank');
  Object.keys(S.cart).forEach(k=>k.startsWith(id+'|')&&delete S.cart[k]);refreshCart();try{localStorage.removeItem('qh_pend_order')}catch(e){}/* v363 */}
 });
@@ -9586,7 +9692,7 @@ const CM_CATS=[/* v287: categorías reorganizadas (como los clasificados grandes
  ['edu','🎓','Educación y cursos','Clases particulares, cursos, tutorías y formación técnica',['Clases particulares','Tutorías y refuerzo escolar','Idiomas','Música y arte','Deportes','Cursos y talleres','Formación técnica','Tecnología e informática']],
  ['eve','🎉','Eventos y entretenimiento','Sonido, alquiler de sillas, decoración, animación y organización de eventos',['Sonido e iluminación','Alquiler de sillas y mesas','Decoración','Animación y recreación','Organización de eventos','Música en vivo','Fotografía y video','Salones y lugares']],
  ['gas','🍽️','Gastronomía','Restaurantes, comidas por encargo, repostería y servicios de catering',['Restaurantes','Comidas por encargo','Comida casera','Repostería y postres','Panadería','Catering','Bebidas','Productos artesanales']],
- ['alq','🏍️','Alquileres','Alquiler de herramientas, maquinaria, vehículos, equipos y otros artículos',['Herramientas','Maquinaria','Vehículos','Equipos','Artículos para eventos','Ropa y disfraces','Otros artículos']],
+ ['alq','🏍️','Alquileres','Alquiler de herramientas, andamios, lavadoras, equipos para eventos (sillas, mesas, carpas, sonido) y más',['Herramientas','Maquinaria','Andamios'/* v490 */,'Lavadoras y electrodomésticos'/* v490 */,'Vehículos','Equipos','Artículos para eventos','Ropa y disfraces','Otros artículos']],
  ['cv','🛒','Otros artículos','Lo que no encaje en otra categoría',['Otros']],
  ['com','🤝','Comunidad y otros','Objetos perdidos, artículos regalados, donaciones y anuncios comunitarios',['Objetos perdidos','Objetos encontrados','Donaciones','Anuncios comunitarios','Obituarios','Voluntariado','Otros']]];
 const cmOp=k=>CM_OPS.find(x=>x[0]===k),cmCat=k=>CM_CATS.find(x=>x[0]===k)||(window.CM_HID||[]).find(x=>x[0]===k)/* v287: también las ocultas */,cmImgs=a=>[a.img].concat(Array.isArray(a.imgs)?a.imgs:[]).filter(Boolean);
