@@ -7,14 +7,14 @@
 (function(){
 var ORD=['Sencillo','Semidoble','Doble','Queen','King'],sel={};
 var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var rot=function(m){var p=String(m||'').match(/^(Sencillo|Semidoble|Doble|Queen|King) (\d+ x \d+)$/);return p?p[2]+' | '+p[1]:String(m||'')};/* «Doble 140 x 190» → «140 x 190 | Doble»; v482: otras medidas («3 puestos») quedan igual */
-var pos=function(m){var i=ORD.indexOf(String(m||'').split(' ')[0]);return i<0?99:i};
+var rot=function(m){var p=String(m||'').match(/^(.+?) (\d+ x \d+)$/);/* v486: también «Tapete Pequeño 80 x 150» */return p?p[2]+' | '+p[1]:String(m||'')};/* «Doble 140 x 190» → «140 x 190 | Doble»; v482: otras medidas («3 puestos») quedan igual */
+var pos=function(m){if(m==='Medida única')return -1;/* v486 */var t=/^Tapete (Pequeño|Mediano|Grande) /.exec(m||'');if(t)return 10+['Pequeño','Mediano','Grande'].indexOf(t[1]);var k=/^(?:Unidad|Pack) \| (\d+) /.exec(m||'');if(k)return 20+(+k[1]);/* almohadas: unidad y paquetes */var i=ORD.indexOf(String(m||'').split(' ')[0]);return i<0?99:i};
 var base=function(n,p){if(p&&p.ferN)return String(p.ferN);/* v482: el inventario de mueblería manda el nombre sin medida ni color */return String(n||'').replace(/\s*\((?:Sencillo|Semidoble|Doble|Queen|King) \d+ x \d+\)$/,'')};
 var uniq=function(L){return L.filter(function(x,i){return x&&L.indexOf(x)===i})};
 window.qhMueTallas=function(byId){
  var cards=[].slice.call(document.querySelectorAll('#app .pgrid .prod')),grupos={};
  cards.forEach(function(card){var b=card.querySelector('[data-act="prod"][data-id],[data-act="add"][data-id]'),p=b&&byId[b.getAttribute('data-id')];
-  card.classList.remove('qmu-sz');if(p)enc(card,p);if(!p||!p.ferG||!(p.ferM||p.ferC))return;(grupos[p.ferG]=grupos[p.ferG]||[]).push({card:card,p:p})});
+  card.classList.remove('qmu-sz');if(p){enc(card,p);muestra(card,p)}if(!p||!p.ferG||!(p.ferM||p.ferC))return;(grupos[p.ferG]=grupos[p.ferG]||[]).push({card:card,p:p})});
  Object.keys(grupos).forEach(function(g){var L=grupos[g];if(L.length<2)return;
   L.sort(function(a,b){return pos(a.p.ferM)-pos(b.p.ferM)});
   var elegido=L.filter(function(x){return x.p.id===sel[g]})[0]||L.filter(function(x){return !x.p.out})[0]||L[0];
@@ -35,6 +35,10 @@ window.qhMueTallas=function(byId){
 /* v482: «Por encargo · entrega en N días» (ferE) debajo del nombre */
 function enc(card,p){var e=card.querySelector('.qmu-enc'),n=+p.ferE||0,t=n?'Por encargo · entrega en '+n+(n===1?' día':' días'):'';
  if(!n){if(e)e.remove();return}if(!e){e=document.createElement('p');e.className='qmu-enc';var h=card.querySelector('h3');if(h)h.parentNode.insertBefore(e,h.nextSibling);else card.appendChild(e)}if(e.textContent!==t)e.textContent=t}
+/* v487: mueble sin foto: el dibujo que eligió el dueño en el inventario (ferIl) o el de su subcategoría (ferCat), con «Imagen de referencia» */
+function muestra(card,p){var n=card.querySelector('.pic>.nop');if(!n||typeof window.qhMueDib!=='function')return;var k=p.ferIl||p.ferCat||'',h=k?window.qhMueDib(k):'';
+ if(!h){if(n.classList.contains('qmu-mu')){n.classList.remove('qmu-mu');n.removeAttribute('data-k');n.textContent='Sin foto'}return}
+ if(n.getAttribute('data-k')===k)return;n.setAttribute('data-k',k);n.classList.add('qmu-mu');n.innerHTML=h+'<small>Referencia</small>'/* corto: al lado va el corazón de favoritos */}
 var GR={};
 document.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('select[data-qmu-g]');if(!s)return;var g=s.getAttribute('data-qmu-g'),d=s.getAttribute('data-qmu-d'),L=(GR[g]&&GR[g].tabla)||[],v=s.value;
  var act=L.filter(function(x){return x.p.id===sel[g]})[0]||L.filter(function(x){return !x.card.classList.contains('qmu-sz')})[0]||L[0];if(!act)return;

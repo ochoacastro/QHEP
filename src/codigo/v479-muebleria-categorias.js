@@ -58,6 +58,9 @@ var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){ret
 var nrm=function(t){return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim()};
 var dib=function(k){return '<svg class="qmu-ic" viewBox="0 0 64 44" aria-hidden="true">'+D.sombra+(D[k]||D.cama)+'</svg>'};
 var subDe={};L.forEach(function(c){c[2].forEach(function(s){subDe[nrm(s[0])]={cat:c[0],sub:s[0]}})});
+/* v487: el dibujo de cada subcategoría sirve de imagen de muestra a los muebles sin foto (v480): window.qhMueDib(clave o subcategoría) */
+var dibDe={};L.forEach(function(c){c[2].forEach(function(s){dibDe[nrm(s[0])]=s[1]})});
+window.qhMueDib=function(k){k=D[k]&&k!=='sombra'?k:dibDe[nrm(k)];return k?dib(k):''};
 var est={tienda:null,abierta:null,filtro:null};/* filtro: {t:'sub'|'cat', n:nombre} */
 function tienda(){try{return view==='store'?S.stores.find(function(x){return x.id===cur}):null}catch(e){return null}}
 function deProd(p){return subDe[nrm(p&&p.ferCat)]||null}
