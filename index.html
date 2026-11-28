@@ -2730,7 +2730,7 @@ var CAT_GRP=[
  ['Mascotas y agro',[['Mascotas y veterinarias','🐶','#A0551A'],['Acuarios y peces','🐟','#0369A1'],['Agro y jardinería','🌱','#15803D']]],/* v283: Acuarios y peces */
  ['Niños',[['Bebés y niños','🍼','#DB2777'],['Juguetes y videojuegos','🧸','#C2410C']]],
  ['Fiestas y regalos',[['Fiestas y eventos','🎉','#9F1239'],['Flores y regalos','💐','#BE185D']]],
- ['Alquileres',[['Alquiler de artículos','🎪','#0E7490'],['Alquiler andamios','🏗️','#B45309'],['Alquiler lavadoras','🧺','#0369A1'],['Sillas y mesas','🪑','#7C3AED'],['Alquiler carpas','⛺','#15803D']]],/* v490: grupo aparte para los negocios de alquiler (andamios, lavadoras, sillas y mesas, carpas y más) */
+ ['Alquileres',[['Alquiler de artículos','🎪','#0E7490'],['Alquiler andamios','🏗️','#B45309'],['Alquiler lavadoras','🧺','#0369A1'],['Equipos para eventos','🎤','#7C3AED']]],/* v490: grupo aparte para los negocios de alquiler (andamios, lavadoras, equipos para eventos: sillas, mesas, carpas y sonido) */
  ['Deportes',[['Productos deportivos','⚽','#15803D'],['Productos de gimnasio','🏋️','#0F766E'],['Ropa deportiva','👟','#1D4ED8']]],/* v283: Deportes con 3 subcategorías */
  ['Vehículos',[['Repuestos y accesorios para vehículos','🚗','#1E4FBF']]],
  ['Otros',[['Otros','🛍️','#64748B']]]];
@@ -9632,7 +9632,7 @@ const CM_CATS=[/* v287: categorías reorganizadas (como los clasificados grandes
  ['edu','🎓','Educación y cursos','Clases particulares, cursos, tutorías y formación técnica',['Clases particulares','Tutorías y refuerzo escolar','Idiomas','Música y arte','Deportes','Cursos y talleres','Formación técnica','Tecnología e informática']],
  ['eve','🎉','Eventos y entretenimiento','Sonido, alquiler de sillas, decoración, animación y organización de eventos',['Sonido e iluminación','Alquiler de sillas y mesas','Decoración','Animación y recreación','Organización de eventos','Música en vivo','Fotografía y video','Salones y lugares']],
  ['gas','🍽️','Gastronomía','Restaurantes, comidas por encargo, repostería y servicios de catering',['Restaurantes','Comidas por encargo','Comida casera','Repostería y postres','Panadería','Catering','Bebidas','Productos artesanales']],
- ['alq','🏍️','Alquileres','Alquiler de herramientas, andamios, lavadoras, sillas, mesas, carpas y más',['Herramientas','Maquinaria','Andamios'/* v490 */,'Lavadoras y electrodomésticos'/* v490 */,'Sillas y mesas'/* v490 */,'Carpas'/* v490 */,'Vehículos','Equipos','Artículos para eventos','Ropa y disfraces','Otros artículos']],
+ ['alq','🏍️','Alquileres','Alquiler de herramientas, andamios, lavadoras, equipos para eventos (sillas, mesas, carpas, sonido) y más',['Herramientas','Maquinaria','Andamios'/* v490 */,'Lavadoras y electrodomésticos'/* v490 */,'Vehículos','Equipos','Artículos para eventos','Ropa y disfraces','Otros artículos']],
  ['cv','🛒','Otros artículos','Lo que no encaje en otra categoría',['Otros']],
  ['com','🤝','Comunidad y otros','Objetos perdidos, artículos regalados, donaciones y anuncios comunitarios',['Objetos perdidos','Objetos encontrados','Donaciones','Anuncios comunitarios','Obituarios','Voluntariado','Otros']]];
 const cmOp=k=>CM_OPS.find(x=>x[0]===k),cmCat=k=>CM_CATS.find(x=>x[0]===k)||(window.CM_HID||[]).find(x=>x[0]===k)/* v287: también las ocultas */,cmImgs=a=>[a.img].concat(Array.isArray(a.imgs)?a.imgs:[]).filter(Boolean);
