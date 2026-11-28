@@ -1,0 +1,5 @@
+/* v490: alquileres: «Precio por» y «Promoción» en el formulario; precio «/ día» y la promoción en la tarjeta (v490-alquileres.js) */
+.v490f{display:contents}
+.price .v490u{font-size:.62em;font-weight:500;opacity:.8;white-space:nowrap}
+.v490p{margin:4px 0 6px;padding:3px 10px;display:inline-block;max-width:100%;border-radius:999px;background:#FFF1D6;color:#8A4B00;font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+html.dark .v490p{background:#3a2a10;color:#f6c77a}

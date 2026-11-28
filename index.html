@@ -2729,7 +2729,8 @@ var CAT_GRP=[
  ['Papelería y libros',[['Papelerías y librerías','📚','#6D28D9']]],
  ['Mascotas y agro',[['Mascotas y veterinarias','🐶','#A0551A'],['Acuarios y peces','🐟','#0369A1'],['Agro y jardinería','🌱','#15803D']]],/* v283: Acuarios y peces */
  ['Niños',[['Bebés y niños','🍼','#DB2777'],['Juguetes y videojuegos','🧸','#C2410C']]],
- ['Fiestas y regalos',[['Fiestas y eventos','🎉','#9F1239'],['Flores y regalos','💐','#BE185D'],['Alquiler de artículos','🎪','#0E7490']]],
+ ['Fiestas y regalos',[['Fiestas y eventos','🎉','#9F1239'],['Flores y regalos','💐','#BE185D']]],
+ ['Alquileres',[['Alquiler de artículos','🎪','#0E7490'],['Alquiler andamios','🏗️','#B45309'],['Alquiler lavadoras','🧺','#0369A1']]],/* v490: grupo aparte para los negocios de alquiler (andamios, lavadoras y más) */
  ['Deportes',[['Productos deportivos','⚽','#15803D'],['Productos de gimnasio','🏋️','#0F766E'],['Ropa deportiva','👟','#1D4ED8']]],/* v283: Deportes con 3 subcategorías */
  ['Vehículos',[['Repuestos y accesorios para vehículos','🚗','#1E4FBF']]],
  ['Otros',[['Otros','🛍️','#64748B']]]];
@@ -7930,6 +7931,54 @@ new MutationObserver(luego).observe(document.documentElement,{childList:true,sub
 if(document.readyState!=='loading')luego();else document.addEventListener('DOMContentLoaded',luego);
 })();
 </script>
+<style id="v490-alquileres-css">/* v490: alquileres: «Precio por» y «Promoción» en el formulario; precio «/ día» y la promoción en la tarjeta (v490-alquileres.js) */
+.v490f{display:contents}
+.price .v490u{font-size:.62em;font-weight:500;opacity:.8;white-space:nowrap}
+.v490p{margin:4px 0 6px;padding:3px 10px;display:inline-block;max-width:100%;border-radius:999px;background:#FFF1D6;color:#8A4B00;font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+html.dark .v490p{background:#3a2a10;color:#f6c77a}
+</style>
+<script id="v490-alquileres">/* v490: ALQUILERES. Las tiendas del grupo «Alquileres» (v215: Alquiler de artículos, andamios, lavadoras y las que el administrador
+   cree o mueva a ese grupo) cobran por tiempo y tienen promociones. En el formulario del producto (nuevo y editar) salen:
+   - «Precio por»: hora, día, semana, mes o evento (campo pu del producto);
+   - «Promoción (opcional)»: texto corto, por ejemplo «3 días por $100.000» o «Fin de semana 20 % menos» (campo promo).
+   En la tarjeta y en la página del producto el precio se lee «$ 50.000 / día» y la promoción sale debajo, resaltada.
+   No cambia prodForm, editForm ni el guardado: pone los campos en la ventana y, al tocar «Guardar», copia los valores al producto
+   (el nuevo se reconoce porque es el último que se agrega a la tienda) y vuelve a guardar. Si algo falla, quita este archivo y su CSS. */
+(function(){
+var UN=[['hora','Por hora'],['dia','Por día'],['semana','Por semana'],['mes','Por mes'],['evento','Por evento']];
+var CORTO={hora:'hora',dia:'día',semana:'semana',mes:'mes',evento:'evento'};
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+function tienda(){try{return S.stores.find(function(x){return x.id===cur})||null}catch(e){return null}}
+function esAlq(s){try{var c=String(s&&s.cat||'');if(typeof CAT_MAP!=='undefined'&&CAT_MAP[c])c=CAT_MAP[c];return catGroupOf(c)==='Alquileres'}catch(e){return false}}
+window.qhAlqCat=function(c){return esAlq({cat:c})};
+/* campos en la ventana del producto */
+function campos(x,p){p=p||{};return '<div class="v490f" data-v490="'+x+'"><label for="'+x+'-pu">Precio por</label><select id="'+x+'-pu">'+UN.map(function(u){return '<option value="'+u[0]+'"'+((p.pu||'dia')===u[0]?' selected':'')+'>'+u[1]+'</option>'}).join('')+'</select>'+
+ '<label for="'+x+'-promo">Promoción (opcional)</label><input id="'+x+'-promo" type="text" maxlength="60" value="'+E(p.promo||'')+'" placeholder="Ej: 3 días por $100.000 · Fin de semana 20 % menos"></div>'}
+function poner(){var s=tienda();if(!s||!esAlq(s))return;
+ [['p','saveProd'],['m','saveEdit']].forEach(function(z){var pr=document.getElementById(z[0]+'-price');if(!pr||document.querySelector('[data-v490="'+z[0]+'"]')||!document.querySelector('[data-act="'+z[1]+'"]'))return;
+  var p=null;if(z[0]==='m'){try{p=s.products.find(function(q){return q.id===ed.id})||null}catch(e){}}
+  pr.insertAdjacentHTML('afterend',campos(z[0],p))})}
+/* al guardar: el producto que se edita recibe los valores enseguida; el nuevo, cuando aparece al final de la tienda */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="saveProd"],[data-act="saveEdit"]');if(!b)return;
+ var x=b.getAttribute('data-act')==='saveProd'?'p':'m',w=document.querySelector('[data-v490="'+x+'"]'),s=tienda();if(!w||!s)return;
+ var v={pu:(document.getElementById(x+'-pu')||{}).value||'dia',promo:((document.getElementById(x+'-promo')||{}).value||'').trim().slice(0,60)};
+ if(x==='m'){var p=null;try{p=s.products.find(function(q){return q.id===ed.id})}catch(e){}if(p){p.pu=v.pu;p.promo=v.promo}return}
+ var n0=s.products.length,ids={},t0=Date.now();s.products.forEach(function(q){ids[q.id]=1});
+ (function mira(){var st=tienda(),q=st&&st.products.filter(function(q){return !ids[q.id]})[0];/* la tienda puede rehacerse con la copia del servidor: se busca de nuevo */
+  if(q){if(q.pu!==v.pu||q.promo!==v.promo){q.pu=v.pu;q.promo=v.promo;try{save();render(true)}catch(e){}}if(Date.now()-t0<3000)setTimeout(mira,250);return}
+  if(Date.now()-t0<8000)setTimeout(mira,120)})()},true);
+/* precio «/ día» y la promoción en las tarjetas y en la página del producto */
+function mostrar(){var s=tienda();if(!s||!esAlq(s)||(view!=='store'&&view!=='prod'))return;var by={};s.products.forEach(function(p){by[p.id]=p});
+ var put=function(box,p){if(!box||!p)return;var pr=box.querySelector('.price');if(!pr)return;
+  var u=p.price>0&&CORTO[p.pu||'dia'],h=u?' <small class="v490u">/ '+CORTO[p.pu||'dia']+'</small>':'';var su=pr.querySelector('.v490u');
+  if(h&&!su)pr.insertAdjacentHTML('beforeend',h);else if(su&&su.textContent!=='/ '+CORTO[p.pu||'dia'])su.textContent='/ '+CORTO[p.pu||'dia'];
+  var pm=box.querySelector('.v490p');if(p.promo){if(!pm){pr.insertAdjacentHTML('afterend','<p class="v490p"></p>');pm=box.querySelector('.v490p')}if(pm.textContent!=='Promo: '+p.promo)pm.textContent='Promo: '+p.promo}else if(pm)pm.remove()};
+ if(view==='store')document.querySelectorAll('#app .prod').forEach(function(c){var b=c.querySelector('[data-act="prod"][data-id],[data-act="add"][data-id]');put(c,b&&by[b.getAttribute('data-id')])});
+ else{var p=null;try{p=by[curP]}catch(e){}put(document.getElementById('app'),p)}}
+var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{poner();mostrar()}catch(e){}})}
+new MutationObserver(luego).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';
@@ -9583,7 +9632,7 @@ const CM_CATS=[/* v287: categorías reorganizadas (como los clasificados grandes
  ['edu','🎓','Educación y cursos','Clases particulares, cursos, tutorías y formación técnica',['Clases particulares','Tutorías y refuerzo escolar','Idiomas','Música y arte','Deportes','Cursos y talleres','Formación técnica','Tecnología e informática']],
  ['eve','🎉','Eventos y entretenimiento','Sonido, alquiler de sillas, decoración, animación y organización de eventos',['Sonido e iluminación','Alquiler de sillas y mesas','Decoración','Animación y recreación','Organización de eventos','Música en vivo','Fotografía y video','Salones y lugares']],
  ['gas','🍽️','Gastronomía','Restaurantes, comidas por encargo, repostería y servicios de catering',['Restaurantes','Comidas por encargo','Comida casera','Repostería y postres','Panadería','Catering','Bebidas','Productos artesanales']],
- ['alq','🏍️','Alquileres','Alquiler de herramientas, maquinaria, vehículos, equipos y otros artículos',['Herramientas','Maquinaria','Vehículos','Equipos','Artículos para eventos','Ropa y disfraces','Otros artículos']],
+ ['alq','🏍️','Alquileres','Alquiler de herramientas, maquinaria, andamios, lavadoras, vehículos y otros artículos',['Herramientas','Maquinaria','Andamios'/* v490 */,'Lavadoras y electrodomésticos'/* v490 */,'Vehículos','Equipos','Artículos para eventos','Ropa y disfraces','Otros artículos']],
  ['cv','🛒','Otros artículos','Lo que no encaje en otra categoría',['Otros']],
  ['com','🤝','Comunidad y otros','Objetos perdidos, artículos regalados, donaciones y anuncios comunitarios',['Objetos perdidos','Objetos encontrados','Donaciones','Anuncios comunitarios','Obituarios','Voluntariado','Otros']]];
 const cmOp=k=>CM_OPS.find(x=>x[0]===k),cmCat=k=>CM_CATS.find(x=>x[0]===k)||(window.CM_HID||[]).find(x=>x[0]===k)/* v287: también las ocultas */,cmImgs=a=>[a.img].concat(Array.isArray(a.imgs)?a.imgs:[]).filter(Boolean);

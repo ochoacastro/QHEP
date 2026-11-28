@@ -1961,6 +1961,24 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v490-alquileres-css\">",
+  "f": "estilos/v490-alquileres.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v490-alquileres\">",
+  "f": "codigo/v490-alquileres.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [

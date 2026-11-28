@@ -1435,6 +1435,8 @@ const PRUEBAS = {
     // v481: «Hogar y construcción» ahora se llama «Construcción» y «Hogar y decoración» es un grupo aparte
     const gr = await p.evaluate(() => [...document.querySelectorAll('.stca details.stg')].map(d => d.dataset.stg));
     check('v481: el panel tiene los grupos «Hogar y decoración» y «Construcción», y ya no «Hogar y construcción»', gr.includes('Hogar y decoración') && gr.includes('Construcción') && !gr.includes('Hogar y construcción'), JSON.stringify(gr));
+    check('v490: hay un grupo aparte «Alquileres» con «Alquiler de artículos», y ya no está en «Fiestas y regalos»', gr.includes('Alquileres') && await p.evaluate(() => catGroupOf('Alquiler de artículos') === 'Alquileres' && catGroupOf('Alquiler andamios') === 'Alquileres' && catGroupOf('Alquiler lavadoras') === 'Alquileres' && catGroupOf('Fiestas y eventos') === 'Fiestas y regalos'));
+    check('v490: en el Muro, «Alquileres» tiene «Andamios» y «Lavadoras y electrodomésticos»', await p.evaluate(() => { const c = CM_CATS.find(x => x[0] === 'alq'); return !!c && c[4].includes('Andamios') && c[4].includes('Lavadoras y electrodomésticos') }));
     check('v481: Ferreterías y Cacharrerías están en Construcción; la subcategoría Hogar y decoración, en su grupo', await p.evaluate(() => catGroupOf('Ferreterías') === 'Construcción' && catGroupOf('Cacharrerías y misceláneas') === 'Construcción' && catGroupOf('Hogar y decoración') === 'Hogar y decoración'));
     await mover('Restaurantes', 'Construcción'); await p.waitForFunction(() => !document.querySelector('.stca .stbm'), null, { timeout: 8000 });
     check('v476: también mueve una de fábrica y sus tiendas la siguen', await p.evaluate(() => { S.stores.find(s => s.id === 's1').cat = 'Restaurantes'; return catGroupOf('Restaurantes') === 'Construcción' && S.site.catGrp.Restaurantes === 'Construcción' }));
@@ -1702,6 +1704,40 @@ const PRUEBAS = {
     const src = id => p.evaluate(id => { const i = document.querySelector('[data-act="openAd"][data-id="' + id + '"] .adpic>.nop img'); return i ? i.getAttribute('src') : '' }, id);
     check('v489: moto, camioneta, carro y bicicleta sin foto muestran sus imágenes de muestra', await src('v1') === '/img/muestra/moto.webp' && await src('v2') === '/img/muestra/camioneta.webp' && await src('v3') === '/img/muestra/carro.webp' && await src('v4') === '/img/muestra/bicicleta.webp');
     sinErrores(p, 'Anuncio sin foto'); await p.cerrar();
+  },
+  async alquileres() { // v490: grupo «Alquileres»: precio por hora, día, semana, mes o evento, y promociones
+    const now = Date.now();
+    const seed = { 'plans/kA': { k: 'kA', name: 'Ana', email: 'ana@x.co', plan: 'free' },
+      'stores/al': { id: 'al', name: 'Alquileres Ana', cat: 'Alquiler de artículos', wa: '3001234567', ownerKey: 'kA', ownerUid: 'uA', pexp: now + 30 * 864e5, products: [], _o: 1 },
+      'products/al__a1': { id: 'a1', sid: 'al', name: 'Andamio tubular', price: 15000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', _o: 1, pu: 'dia', promo: '5 días por $60.000' },
+      'products/al__a2': { id: 'a2', sid: 'al', name: 'Lavadora 18 kg', price: 8000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', _o: 2 },
+      'stores/rz': { id: 'rz', name: 'Restaurante Z', cat: 'Restaurantes', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', pexp: now + 30 * 864e5, products: [], _o: 2 },
+      'products/rz__q1': { id: 'q1', sid: 'rz', name: 'Almuerzo', price: 15000, imgs: [], ownerKey: 'kB', ownerUid: 'uB', _o: 1, pu: 'hora' } };
+    const p = await abrir({ admin: true, seed });
+    await p.evaluate(() => { closeModal(1); view = 'store'; cur = 'al'; render() }); await p.waitForTimeout(600);
+    const c = await p.evaluate(() => [...document.querySelectorAll('#app .prod')].map(x => ({ t: x.querySelector('h3').textContent.trim(), u: (x.querySelector('.v490u') || {}).textContent, pr: (x.querySelector('.v490p') || {}).textContent })));
+    const an = c.find(x => /Andamio/.test(x.t)) || {}, la = c.find(x => /Lavadora/.test(x.t)) || {};
+    check('v490: en una tienda de alquiler el precio dice «/ día» y la promoción sale debajo', an.u === '/ día' && an.pr === 'Promo: 5 días por $60.000', JSON.stringify(c));
+    check('v490: un producto sin unidad elegida se cobra por día y sin promoción', la.u === '/ día' && !la.pr, JSON.stringify(la));
+    if (process.env.FOTO_V490) { await p.evaluate(() => document.querySelector('#app .prod').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V490 }) }
+    // como en adminEditaTienda (v441): el administrador entra a editar la tienda de la dueña
+    await p.evaluate(() => { at = 'usr'; view = 'admin'; render() }); await p.waitForTimeout(500);
+    if (!(await p.evaluate(() => !!document.querySelector('[data-admedit="al"]')))) await p.evaluate(() => document.querySelector('#app').insertAdjacentHTML('beforeend', admShops('kA')));
+    await p.evaluate(() => document.querySelector('[data-admedit="al"]').click()); await p.waitForTimeout(500);
+    await p.evaluate(() => prodForm()); await p.waitForTimeout(400);
+    check('v490: el formulario del producto pide «Precio por» y «Promoción»', await p.evaluate(() => !!document.getElementById('p-pu') && !!document.getElementById('p-promo') && [...document.querySelectorAll('#p-pu option')].map(o => o.textContent).join() === 'Por hora,Por día,Por semana,Por mes,Por evento'));
+    await p.evaluate(() => { if (window.qhPasos) qhPasos.ver('#p-name'); document.getElementById('p-name').value = 'Pulidora'; document.getElementById('p-price').value = '5.000'; document.getElementById('p-pu').value = 'hora'; document.getElementById('p-promo').value = '8 horas por $30.000'; document.querySelector('[data-act="saveProd"]').click() });
+    await p.waitForFunction(() => { const s = S.stores.find(x => x.id === 'al'); const q = s && s.products.find(x => x.name === 'Pulidora'); return q && q.pu === 'hora' }, null, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(1200);
+    const nv = await p.evaluate(async () => { const s = S.stores.find(x => x.id === 'al'), q = s.products.find(x => x.name === 'Pulidora'), d = q ? (await firebase.firestore().collection('products').doc('al__' + q.id).get()).data() : null; return { q: q && { pu: q.pu, promo: q.promo }, d: d && { pu: d.pu, promo: d.promo } } });
+    check('v490: el producto nuevo queda «por hora» con su promoción, también en la base de datos', nv.q && nv.q.pu === 'hora' && nv.q.promo === '8 horas por $30.000' && nv.d && nv.d.pu === 'hora' && nv.d.promo === '8 horas por $30.000', JSON.stringify(nv));
+    await p.evaluate(() => { closeModal(1); editForm('a2') }); await p.waitForTimeout(400);
+    check('v490: al editar salen los campos con «Por día» elegido', await p.evaluate(() => document.getElementById('m-pu') && document.getElementById('m-pu').value === 'dia'));
+    await p.evaluate(() => { document.getElementById('m-pu').value = 'semana'; document.getElementById('m-promo').value = 'Mes completo con 15 % menos'; document.querySelector('[data-act="saveEdit"]').click() }); await p.waitForTimeout(800);
+    check('v490: al editar se guarda «por semana» y la promoción', await p.evaluate(() => { const q = S.stores.find(x => x.id === 'al').products.find(x => x.id === 'a2'); return q.pu === 'semana' && q.promo === 'Mes completo con 15 % menos' && /\/ semana/.test(document.querySelector('#app').innerText) }));
+    await p.evaluate(() => { closeModal(1); cur = 'rz'; render() }); await p.waitForTimeout(400);
+    check('v490: en una tienda que no es de alquiler no cambia nada', await p.evaluate(() => !document.querySelector('.v490u') && !document.querySelector('.v490p')));
+    sinErrores(p, 'Alquileres'); await p.cerrar();
   },
 };
 

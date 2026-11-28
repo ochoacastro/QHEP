@@ -16,7 +16,8 @@ var CAT_GRP=[
  ['Papelería y libros',[['Papelerías y librerías','📚','#6D28D9']]],
  ['Mascotas y agro',[['Mascotas y veterinarias','🐶','#A0551A'],['Acuarios y peces','🐟','#0369A1'],['Agro y jardinería','🌱','#15803D']]],/* v283: Acuarios y peces */
  ['Niños',[['Bebés y niños','🍼','#DB2777'],['Juguetes y videojuegos','🧸','#C2410C']]],
- ['Fiestas y regalos',[['Fiestas y eventos','🎉','#9F1239'],['Flores y regalos','💐','#BE185D'],['Alquiler de artículos','🎪','#0E7490']]],
+ ['Fiestas y regalos',[['Fiestas y eventos','🎉','#9F1239'],['Flores y regalos','💐','#BE185D']]],
+ ['Alquileres',[['Alquiler de artículos','🎪','#0E7490'],['Alquiler andamios','🏗️','#B45309'],['Alquiler lavadoras','🧺','#0369A1']]],/* v490: grupo aparte para los negocios de alquiler (andamios, lavadoras y más) */
  ['Deportes',[['Productos deportivos','⚽','#15803D'],['Productos de gimnasio','🏋️','#0F766E'],['Ropa deportiva','👟','#1D4ED8']]],/* v283: Deportes con 3 subcategorías */
  ['Vehículos',[['Repuestos y accesorios para vehículos','🚗','#1E4FBF']]],
  ['Otros',[['Otros','🛍️','#64748B']]]];
