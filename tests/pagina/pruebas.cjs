@@ -1295,7 +1295,10 @@ const PRUEBAS = {
     await p.evaluate(() => { closeModal(1); scrollTo(0, 0) }); await p.waitForTimeout(300);
     const a = await p.evaluate(() => ({ ocultas: [...document.querySelectorAll('.rv:not(.rv-in)')].length, arriba: [...document.querySelectorAll('.hubhero.rv,.hubg.rv')].length }));
     check('Lo que está más abajo espera para aparecer; lo de arriba sale de una vez', a.ocultas >= 1 && a.arriba === 0, JSON.stringify(a));
-    await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(500); await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(900);
+    // v492: se baja por partes, como con el dedo (el botón «Inscribe tu negocio» alargó la página: un salto directo al final
+    // pasaba por encima de los bloques sin que se vieran, y así no aparecen)
+    for (let y = 0; y <= await p.evaluate(() => document.documentElement.scrollHeight); y += 300) { await p.evaluate(v => scrollTo(0, v), y); await p.waitForTimeout(120) }
+    await p.waitForTimeout(400); await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(900);
     const b = await p.evaluate(() => ({ ocultas: [...document.querySelectorAll('.rv:not(.rv-in)')].length, foto: (document.querySelector('.bns img') || {}).style && document.querySelector('.bns img').style.transform }));
     check('Al bajar, todo aparece y la foto de publicidad se desplaza (parallax)', b.ocultas === 0 && /translate3d/.test(b.foto || ''), JSON.stringify(b));
     await p.evaluate(() => { view = 'serv'; render() }); await p.waitForTimeout(200); await p.evaluate(() => { view = 'home'; render(); scrollTo(0, 0) }); await p.waitForTimeout(400);
@@ -1811,10 +1814,11 @@ const PRUEBAS = {
     await p.evaluate(() => { closeModal(1); view = 'admin'; render() }); await p.waitForTimeout(600);
     check('Pestaña «Inscripciones» con 1 por crear (en rojo)', await p.evaluate(() => { const b = document.querySelector('.tabs.admg [data-v="ins"]'); return !!b && /Inscripciones/.test(b.textContent) && b.querySelector('.admn') && b.querySelector('.admn').textContent === '1' && !b.querySelector('.admn').dataset.z }));
     await p.evaluate(() => { at = 'ins'; render() }); await p.waitForTimeout(400);
-    await p.evaluate(() => document.querySelector('[data-insopen="anX"]').open = true); await p.waitForTimeout(200);
-    check('Muestra los datos de la inscripción, el horario y solo las imágenes válidas', await p.evaluate(() => { const d = document.querySelector('[data-insopen="anX"]'); const t = d.textContent;
-      return /Marta Gómez/.test(t) && /marta@correo\.co/.test(t) && /Sábado: 8:00/.test(t) && /Abre hasta las 1:00/.test(t) && /Efectivo, Nequi/.test(t) && d.querySelectorAll('.insimg img').length === 2 && !d.innerHTML.includes('javascript:') }));
-    check('La ya creada queda en «Ya revisadas»', await p.evaluate(() => !!document.querySelector('[data-insold] [data-insopen="anY"]')));
+    check('Cada inscripción es una tarjeta con bloques y solo las imágenes válidas', await p.evaluate(() => { const d = document.querySelector('.insk[data-insk="anX"]'); const t = d.textContent; const H = [...d.querySelectorAll('.insb2 h4')].map(h => h.textContent).join('|');
+      return /Marta Gómez/.test(t) && /marta@correo\.co/.test(t) && /Sábado: 8:00/.test(t) && /Abre hasta las 1:00/.test(t) && /Efectivo, Nequi/.test(t) && d.querySelectorAll('.insimg img').length === 2 && !d.innerHTML.includes('javascript:') && H === 'Contacto|El negocio|Dirección|Horario|Domicilios y pagos|Redes sociales|Logo y fotos' && /Nueva/.test(d.querySelector('.insk-e').textContent) }));
+    check('La ya creada va en «Tiendas creadas», con «Tienda creada» y «Eliminar tarjeta»', await p.evaluate(() => { const g = [...document.querySelectorAll('.insg')].find(x => /Tiendas creadas \(1\)/.test(x.querySelector('h3').textContent)), k = g && g.querySelector('.insk[data-insk="anY"]'); return !!k && /Tienda creada/.test(k.querySelector('.insk-e').textContent) && /Eliminar tarjeta/.test(k.querySelector('[data-insc="borrar"]').textContent) && !k.querySelector('[data-insc="crear"]') }));
+    await p.evaluate(() => document.querySelector('.insk[data-insk="anY"] [data-insc="borrar"]').click()); await p.waitForTimeout(300);
+    check('«Eliminar tarjeta» avisa que la tienda no se borra y quita la tarjeta', await p.evaluate(async () => { const ok = /La tienda no se borra/.test(document.getElementById('cfm-t').textContent); document.getElementById('cfm-ok').click(); await new Promise(r => setTimeout(r, 500)); return ok && !window.__fake.docs['inscripciones/anY'] && !document.querySelector('.insk[data-insk="anY"]') }));
     await p.evaluate(() => { window.__cuentas = []; window.authB = async () => ({ languageCode: '', createUserWithEmailAndPassword: async (e, pw) => { window.__cuentas.push([e, pw]); return { user: { uid: 'NU1', updateProfile: async o => { window.__perfil = o }, sendEmailVerification: async () => { window.__verif = 1 } } } }, signOut: async () => { window.__salio = 1 } });
       window.r2up = async d => 'https://pub-419ea53b95de40199910716cc66fd035.r2.dev/u/adm/1-abcdef12.webp';
       document.querySelector('[data-insc="crear"][data-id="anX"]').click() }); await p.waitForTimeout(400);

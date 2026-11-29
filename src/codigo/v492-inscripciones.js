@@ -9,12 +9,14 @@
         tienda gratis), en la subcategoría que elija el administrador, con los festivos (v492-festivos.js);
      3. marca la inscripción como creada (borra de ella las imágenes ya subidas) y deja listo el mensaje de WhatsApp con el correo
         y la clave. La clave no se guarda en ningún lado: si se pierde, la persona usa «Olvidé mi clave».
-   «Descartar» la deja como descartada; «Eliminar» la borra. Engancha en admView (11-profilemodal.js): ADI.ins, la pestaña y el
+   Cada inscripción se ve como una tarjeta con bloques (Contacto, El negocio, Dirección, Horario, Domicilios y pagos, Redes,
+   Logo y fotos), en tres grupos: Por crear, Tiendas creadas y Descartadas. «Descartar» la deja como descartada; «Eliminar
+   tarjeta» la borra cuando la tienda ya está lista (la tienda no se borra). Engancha en admView (11-profilemodal.js): ADI.ins, la pestaña y el
    cuerpo. Si algo falla, borra este archivo de src/orden.json: la pestaña desaparece (los llamados revisan que exista). */
 (function(){
 var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var IMG_RE=/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/;/* las reglas solo miden el tamaño: aquí se revisa el formato */
-var L=[],ok=false,un=null,OPEN={},SHOW_OLD=false;
+var L=[],ok=false,un=null;
 function isAdm(){try{return typeof adm!=='undefined'&&!!adm}catch(e){return false}}
 function db(){return firebase.firestore()}
 function listen(){if(un||!isAdm())return;try{un=db().collection('inscripciones').orderBy('act','desc').limit(150).onSnapshot(function(s){L=[];s.forEach(function(x){L.push(Object.assign({},x.data(),{id:x.id}))});ok=true;redraw()},function(){un=null;ok=true;L=[];redraw()})}catch(e){}}
@@ -33,30 +35,46 @@ function festTx(x){return x.fest==='si'?'Abre con su horario normal':x.fest==='n
 function fecha(t){try{return new Date(t).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
 function tel10(t){var d=String(t||'').replace(/\D/g,'');if(d.length===12&&d.slice(0,2)==='57')d=d.slice(2);return d}
 function waUrl(t,msg){var d=tel10(t);return 'https://wa.me/'+(d.length===10?'57'+d:d)+(msg?'?text='+encodeURIComponent(msg):'')}
-function fila(k,v){return v?'<div><dt>'+E(k)+'</dt><dd>'+v+'</dd></div>':''}
-function ficha(x){var r=x.redes||{},hs=horTx(x.hor),fotos=(x.fotos||[]).filter(function(f){return IMG_RE.test(f)});
+var IC={tienda:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-5h-15z"/><path d="M3 9v1.5a2.25 2.25 0 0 0 9 0 2.25 2.25 0 0 0 9 0V9"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg>',
+ tel:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+ bolsa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
+ reloj:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+ moto:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+ red:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>',
+ foto:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>'};
+function fila(k,v){return v?'<div class="inr"><dt>'+E(k)+'</dt><dd>'+v+'</dd></div>':''}
+/* un bloque de la tarjeta con su ícono y su título; si no tiene nada, no sale */
+function blq(ic,t,filas){return filas?'<section class="insb2"><h4>'+IC[ic]+'<span>'+E(t)+'</span></h4><dl>'+filas+'</dl></section>':''}
+function tarjeta(x){var est=x.estado||'nueva',r=x.redes||{},hs=horTx(x.hor),fotos=(x.fotos||[]).filter(function(f){return IMG_RE.test(f)}),logo=IMG_RE.test(x.logo||'')?x.logo:'';
  var cat=x.subOtra?E(x.grupo||'')+' › Otra: <b>'+E(x.subOtra)+'</b>':x.sub?E(x.grupo||'')+' › '+E(x.sub):E(x.grupo||'');
- return '<dl class="insd">'+fila('Dueño o representante',E(x.nombre))+fila('Correo',E(x.correo))+fila('WhatsApp del negocio','<a href="'+E(waUrl(x.tel))+'" target="_blank" rel="noopener">'+E(x.tel)+'</a>')+fila('Otro teléfono',E(x.tel2))+
-  fila('Descripción',E(x.desc))+fila('Categoría pedida',cat)+fila('Barrio',E(x.zona))+fila('Dirección',E(x.dir))+fila('Referencia',E(x.ref))+
-  fila('Horario',hs.length?hs.map(E).join('<br>'):'')+fila('Festivos',E(festTx(x)))+
-  fila('Domicilios',E(DOMN[x.dom]||'')+(x.dom==='si'&&x.domG==='free'?' · gratis':x.dom==='si'&&x.domG==='paid'?' · con costo'+(x.domC?' de $ '+(+x.domC).toLocaleString('es-CO'):''):''))+
-  fila('Medios de pago',(x.pagos||[]).map(function(p){return E(PAYN[p]||p)}).join(', '))+
-  fila('Redes',['ig','fb','tt','web'].filter(function(k){return r[k]}).map(function(k){return E({ig:'Instagram',fb:'Facebook',tt:'TikTok',web:'Web'}[k]+': '+r[k])}).join('<br>'))+'</dl>'+
-  (IMG_RE.test(x.logo||'')||fotos.length?'<div class="insimg">'+(IMG_RE.test(x.logo||'')?'<figure><img src="'+x.logo+'" alt="Logo de '+E(x.negocio)+'"><figcaption>Logo</figcaption></figure>':'')+fotos.map(function(f,i){return '<figure><img src="'+f+'" alt="Foto '+(i+1)+' de '+E(x.negocio)+'"><figcaption>Foto '+(i+1)+'</figcaption></figure>'}).join('')+'</div>':'')}
-function item(x){var est=x.estado||'nueva',o=!!OPEN[x.id];
- return '<details class="insc'+(est!=='nueva'?' viejo':'')+'" data-insopen="'+E(x.id)+'"'+(o?' open':'')+'><summary><span><b>'+E(x.negocio||'(sin nombre)')+'</b><small>'+E(x.nombre||'')+' · '+E(fecha(x.act||x.ts))+(est==='creada'?' · Tienda creada':est==='descartada'?' · Descartada':'')+'</small></span><i aria-hidden="true"></i></summary>'+
-  '<div class="insb">'+ficha(x)+'<div class="row">'+
-  (est==='nueva'?'<button type="button" class="btn pink" data-insc="crear" data-id="'+E(x.id)+'">Crear tienda y cuenta</button><a class="btn ghost" href="'+E(waUrl(x.tel))+'" target="_blank" rel="noopener">Escribir por WhatsApp</a><button type="button" class="btn ghost" data-insc="descartar" data-id="'+E(x.id)+'">Descartar</button>':
-   (x.sid?'<button type="button" class="btn ghost" data-insc="ver" data-id="'+E(x.id)+'">Ver la tienda</button>':''))+
-  '<button type="button" class="btn ghost" data-insc="borrar" data-id="'+E(x.id)+'">Eliminar</button></div></div></details>'}
-window.admInsHTML=function(){listen();var n=nuevas(),v=L.filter(function(x){return (x.estado||'nueva')!=='nueva'}),link=location.origin+'/inscribir';
- return '<div class="cg"><h3>Inscripciones de tiendas</h3><p class="muted">Negocios que llenaron el formulario de inscripción. Revisa los datos y toca «Crear tienda y cuenta»: se crea la cuenta con una clave, la tienda con sus datos y sus fotos, y te queda el mensaje listo para enviarle por WhatsApp.</p>'+
+ var dom=E(DOMN[x.dom]||'')+(x.dom==='si'&&x.domG==='free'?' · gratis':x.dom==='si'&&x.domG==='paid'?' · con costo'+(x.domC?' de $ '+(+x.domC).toLocaleString('es-CO'):''):'');
+ var EST={nueva:['Nueva','n'],creada:['Tienda creada','c'],descartada:['Descartada','d']}[est]||['Nueva','n'];
+ return '<article class="insk insk-'+EST[1]+'" data-insk="'+E(x.id)+'">'+
+  '<header class="insk-h"><span class="insk-l">'+(logo?'<img src="'+logo+'" alt="">':IC.tienda)+'</span><span class="insk-t"><b>'+E(x.negocio||'(sin nombre)')+'</b><small>'+E(x.nombre||'')+' · '+E(fecha(x.act||x.ts))+'</small></span><em class="insk-e">'+EST[0]+'</em></header>'+
+  (est==='creada'?'<p class="insk-ok">La tienda ya está lista. Cuando ya no necesites esta tarjeta, elimínala: la tienda no se borra.</p>':'')+
+  '<div class="insk-g">'+
+   blq('tel','Contacto',fila('Dueño o representante',E(x.nombre))+fila('Correo',E(x.correo))+fila('WhatsApp','<a href="'+E(waUrl(x.tel))+'" target="_blank" rel="noopener">'+E(x.tel)+'</a>')+fila('Otro teléfono',E(x.tel2)))+
+   blq('bolsa','El negocio',fila('Descripción',E(x.desc))+fila('Categoría pedida',cat))+
+   blq('pin','Dirección',fila('Barrio',E(x.zona))+fila('Dirección',E(x.dir))+fila('Referencia',E(x.ref)))+
+   blq('reloj','Horario',(hs.length?'<div class="inr"><dd>'+hs.map(E).join('<br>')+'</dd></div>':'')+fila('Festivos',E(festTx(x))))+
+   blq('moto','Domicilios y pagos',fila('Domicilios',dom)+fila('Medios de pago',(x.pagos||[]).map(function(p){return E(PAYN[p]||p)}).join(', ')))+
+   blq('red','Redes sociales',['ig','fb','tt','web'].map(function(k){return r[k]?fila({ig:'Instagram',fb:'Facebook',tt:'TikTok',web:'Web'}[k],E(r[k])):''}).join(''))+
+  '</div>'+
+  (logo||fotos.length?'<section class="insb2"><h4>'+IC.foto+'<span>Logo y fotos</span></h4><div class="insimg">'+(logo?'<figure><img src="'+logo+'" alt="Logo de '+E(x.negocio)+'"><figcaption>Logo</figcaption></figure>':'')+fotos.map(function(f,i){return '<figure><img src="'+f+'" alt="Foto '+(i+1)+' de '+E(x.negocio)+'"><figcaption>Foto '+(i+1)+'</figcaption></figure>'}).join('')+'</div></section>':'')+
+  '<div class="insk-a">'+
+  (est==='nueva'?'<button type="button" class="btn pink" data-insc="crear" data-id="'+E(x.id)+'">Crear tienda y cuenta</button><a class="btn ghost" href="'+E(waUrl(x.tel))+'" target="_blank" rel="noopener">Escribir por WhatsApp</a><button type="button" class="btn ghost" data-insc="descartar" data-id="'+E(x.id)+'">Descartar</button><button type="button" class="btn ghost" data-insc="borrar" data-id="'+E(x.id)+'">Eliminar</button>':
+   est==='creada'?(x.sid?'<button type="button" class="btn ghost" data-insc="ver" data-id="'+E(x.id)+'">Ver la tienda</button>':'')+'<button type="button" class="btn pink" data-insc="borrar" data-id="'+E(x.id)+'">Eliminar tarjeta</button>':
+   '<button type="button" class="btn ghost" data-insc="borrar" data-id="'+E(x.id)+'">Eliminar tarjeta</button>')+
+  '</div></article>'}
+function grupo(t,l,vacio,nota){return '<div class="cg insg"><h3>'+E(t)+' ('+l.length+')</h3>'+(nota&&l.length?'<p class="muted">'+nota+'</p>':'')+(l.length?'<div class="inskl">'+l.map(tarjeta).join('')+'</div>':'<p class="muted">'+vacio+'</p>')+'</div>'}
+window.admInsHTML=function(){listen();var de=function(e){return L.filter(function(x){return (x.estado||'nueva')===e})},link=location.origin+'/inscribir',c=de('creada'),d=de('descartada');
+ return '<div class="cg"><h3>Inscripciones de tiendas</h3><p class="muted">Cada tarjeta es un negocio que llenó el formulario de inscripción. Toca «Crear tienda y cuenta»: se crea la cuenta con una clave, la tienda con sus datos y sus fotos, y te queda el mensaje listo para enviarle por WhatsApp. Cuando la tienda ya esté lista, elimina su tarjeta.</p>'+
   '<p class="muted">Enlace del formulario: <a href="'+E(link)+'" target="_blank" rel="noopener">'+E(link.replace(/^https?:\/\//,''))+'</a> <button type="button" class="btn ghost" data-insc="copiar" data-v="'+E(link)+'">Copiar enlace</button></p></div>'+
   (!ok?'<div class="cg"><p class="muted">Cargando…</p></div>':
-   '<div class="cg"><h3>Por crear ('+n.length+')</h3>'+(n.length?n.map(item).join(''):'<p class="muted">No hay inscripciones nuevas. Si alguien la envió y no aparece, publica las reglas v54 de Firestore.</p>')+'</div>'+
-   (v.length?'<div class="cg"><details class="cgd"'+(SHOW_OLD?' open':'')+' data-insold="1"><summary><span>Ya revisadas ('+v.length+')</span><i aria-hidden="true"></i></summary><div class="cgr">'+v.map(item).join('')+'</div></details></div>':''))};
-/* recordar qué quedó abierto al volver a dibujar */
-document.addEventListener('toggle',function(e){var d=e.target;if(!d||!d.dataset)return;if(d.dataset.insopen)OPEN[d.dataset.insopen]=d.open;if(d.dataset.insold)SHOW_OLD=d.open},true);
+   grupo('Por crear',nuevas(),'No hay inscripciones nuevas. Si alguien la envió y no aparece, publica las reglas v54 de Firestore.')+
+   (c.length?grupo('Tiendas creadas',c,'','Ya tienen su tienda en Mi Pradera. Elimina cada tarjeta cuando la tienda esté lista.'):'')+
+   (d.length?grupo('Descartadas',d,''):''))};
 
 /* ---------- crear la tienda y la cuenta ---------- */
 /* clave fácil de dictar: dos sílabas, otras dos y cuatro números («Mola-Teri-4821») */
@@ -130,17 +148,25 @@ document.addEventListener('click',async function(e){var b=e.target.closest&&e.ta
  if(k==='ver')return verTienda(x.sid);
  if(k==='descartar'){if(!await askC('¿Descartar la inscripción de «'+(x.negocio||'')+'»? No se crea la tienda. La persona verá que no se aprobó.','Descartar'))return;
   try{await db().collection('inscripciones').doc(x.id).update({estado:'descartada',hecho:Date.now()});toast('Inscripción descartada')}catch(_){toast('No se pudo guardar. Revisa tu internet.')}return}
- if(k==='borrar'){if(!await askC('¿Eliminar la inscripción de «'+(x.negocio||'')+'»? Se borran sus datos y sus fotos. No se puede deshacer.','Eliminar'))return;
-  try{await db().collection('inscripciones').doc(x.id).delete();toast('Inscripción eliminada')}catch(_){toast('No se pudo eliminar. Revisa tu internet.')}}});
+ if(k==='borrar'){if(!await askC((x.estado||'nueva')==='creada'?'¿Eliminar la tarjeta de «'+(x.negocio||'')+'»? La tienda no se borra: solo se quitan estos datos de la lista.':'¿Eliminar la inscripción de «'+(x.negocio||'')+'»? Se borran sus datos y sus fotos. No se puede deshacer.','Eliminar'))return;
+  try{await db().collection('inscripciones').doc(x.id).delete();toast((x.estado||'nueva')==='creada'?'Tarjeta eliminada':'Inscripción eliminada')}catch(_){toast('No se pudo eliminar. Revisa tu internet.')}}});
 /* estilos de la lista (usa las clases del panel: .cg, .btn, .chip) */
 var st=document.createElement('style');st.id='v492-inscripciones-css';st.textContent=
- '.insc{border-top:1px solid var(--line,#e3e3e8)}.insc:first-of-type{border-top:0}.insc>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 2px;cursor:pointer;list-style:none}.insc>summary::-webkit-details-marker{display:none}'+
- '.insc>summary>span{flex:1;min-width:0;display:flex;flex-direction:column}.insc>summary small{color:var(--muted,#6e6e73);font-size:14px}.insc>summary i::before{content:"+";font-style:normal;font-size:22px;color:var(--muted,#6e6e73)}.insc[open]>summary i::before{content:"−"}'+
- '.insc.viejo>summary b{font-weight:500}.insb{padding:0 2px 16px}'+
- '.insd{margin:0 0 12px;display:grid;gap:8px}.insd>div{display:grid;grid-template-columns:150px 1fr;gap:10px}.insd dt{color:var(--muted,#6e6e73);font-size:14px}.insd dd{margin:0;overflow-wrap:anywhere}'+
- '@media (max-width:480px){.insd>div{grid-template-columns:1fr;gap:0}}'+
- '.insimg{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.insimg figure{margin:0;width:104px}.insimg img{display:block;width:104px;height:130px;object-fit:cover;border-radius:12px;background:#fff}.insimg figcaption{font-size:13px;color:var(--muted,#6e6e73);margin-top:4px}';
+ '.inskl{display:grid;gap:14px;grid-template-columns:1fr}@media (min-width:900px){.inskl{grid-template-columns:1fr 1fr}}'+
+ '.insk{--qiw:#ffffff;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #e3e3e8;border-radius:var(--r-m,18px);background:#fff;min-width:0}'+
+ '.insk-n{border-left:5px solid #0071e3}.insk-c{border-left:5px solid #14b88a}.insk-d{opacity:.75}'+
+ '.insk-h{display:flex;align-items:center;gap:12px}.insk-l{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#f2f2f4;overflow:hidden}.insk-l img{width:100%;height:100%;object-fit:contain;background:var(--qiw)}'+
+ '.insk-l svg,.insb2 h4 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}'+
+ '.insk-t{flex:1;min-width:0;display:flex;flex-direction:column}.insk-t b{font-size:18px;line-height:1.2;overflow-wrap:anywhere}.insk-t small{color:#6e6e73;font-size:14px}'+
+ '.insk-e{flex:none;padding:4px 10px;border-radius:999px;font-style:normal;font-size:13px;font-weight:600;background:#e8f1fd;color:#0062c4}.insk-c .insk-e{background:#e3f6ef;color:#0f7a57}.insk-d .insk-e{background:#f2f2f4;color:#6e6e73}'+
+ '.insk-ok{margin:0;padding:10px 12px;border-radius:12px;background:#e3f6ef;color:#0f5c43;font-size:14px}'+
+ '.insk-g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}'+
+ '.insb2{padding:12px;border-radius:14px;background:#f7f7f9;min-width:0}.insb2 h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px;font-weight:600}.insb2 h4 svg{width:18px;height:18px;color:#0071e3}'+
+ '.insb2 dl{margin:0;display:grid;gap:6px}.inr{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:baseline}.inr>dd:only-child{grid-column:1/-1}.inr dt{color:#6e6e73;font-size:13px}.inr dd{margin:0;font-size:15px;overflow-wrap:anywhere;min-width:0}'+
+ '.insimg{display:flex;flex-wrap:wrap;gap:10px}.insimg figure{margin:0;width:96px}.insimg img{display:block;width:96px;height:120px;object-fit:cover;border-radius:12px;background:var(--qiw)}.insimg figcaption{font-size:12px;color:#6e6e73;margin-top:4px}'+
+ '.insk-a{display:flex;flex-wrap:wrap;gap:8px}.insk-a .btn{flex:1 1 auto;text-decoration:none}';
 (document.head||document.documentElement).appendChild(st);
+/* el fondo blanco de los logos va en una variable (--qiw) para que el modo oscuro automático (v219) no lo oscurezca */
 /* grupos plegables de subcategorías: los mismos estilos del formulario de la tienda (v215, v283), que solo aplican dentro de #f-cats */
 st.textContent+='#ic-cats .cgd{border-radius:var(--r-s,14px);overflow:hidden}#ic-cats .cgd summary i{border-radius:999px}#ic-cats{display:block}#ic-cats .cgd{width:100%;margin:0 0 6px;border:1px solid #d3d9e3;background:#fff}#ic-cats .cgd summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 12px 10px 14px;cursor:pointer;font-weight:700;font-size:16px}#ic-cats .cgd summary::-webkit-details-marker{display:none}#ic-cats .cgd summary span{flex:1;min-width:0}#ic-cats .cgd summary small{font-weight:400;font-size:13px;opacity:.7;white-space:nowrap}#ic-cats .cgd summary i{position:relative;flex:none;width:28px;height:28px;background:var(--rio,#0071e3);color:#fff}#ic-cats .cgd summary i::before,#ic-cats .cgd summary i::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2.5px;background:currentColor;transform:translate(-50%,-50%);transition:transform .2s ease}#ic-cats .cgd summary i::after{transform:translate(-50%,-50%) rotate(90deg)}#ic-cats .cgd[open] summary i::after{transform:translate(-50%,-50%) rotate(0deg)}#ic-cats .cgd:has([aria-pressed=true]){border-color:var(--rio,#0071e3);border-left:5px solid var(--rio,#0071e3)}#ic-cats .cgd:has([aria-pressed=true]) summary small::before{content:"Elegida · ";font-weight:700;color:var(--rio,#0071e3);opacity:1}#ic-cats .cgd .cgr{padding:2px 12px 12px}#ic-cats .cgd summary:focus-visible{outline:3px solid var(--rio,#0071e3);outline-offset:2px}html.dark #ic-cats .cgd{background:#1e2026!important;border-color:#3b404b!important;color:#fff!important}html.dark #ic-cats .cgd:has([aria-pressed=true]){border-color:#0a84ff!important}html.dark #ic-cats .cgd summary i{background:#0a84ff!important}html.dark #ic-cats .cgd:has([aria-pressed=true]) summary small::before{color:#4da3ff!important}#ic-cats .cgd summary i::after{transition:none}';
 })();
