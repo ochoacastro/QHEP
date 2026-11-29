@@ -8122,7 +8122,7 @@ if(lg==='terms'||lg==='priv')addEventListener('load',function(){var n=0,iv=setIn
         para confirmar su dirección. Si el correo ya tiene cuenta, la tienda queda a nombre de esa cuenta (por su ownerKey) y no
         se crea clave;
      2. sube el logo y las fotos a R2 con su sesión (r2up) y crea la tienda con sus datos (id «b»+uid de la cuenta nueva: es su
-        tienda gratis), en la subcategoría que elija el administrador, con los festivos (v492-festivos.js);
+        tienda gratis), en la categoría y subcategoría que el administrador elige a mano (dos listas; el formulario no las pide), con los festivos (v492-festivos.js);
      3. marca la inscripción como creada (borra de ella las imágenes ya subidas) y deja listo el mensaje de WhatsApp con el correo
         y la clave. La clave no se guarda en ningún lado: si se pierde, la persona usa «Olvidé mi clave».
    Cada inscripción se ve como una tarjeta con bloques (Contacto, El negocio, Dirección, Horario, Domicilios y pagos, Redes,
@@ -8197,23 +8197,31 @@ window.admInsHTML=function(){listen();var de=function(e){return L.filter(functio
 function clave(){var C='bcdfgjklmnprstvz',V='aeiou',r=new Uint32Array(12);crypto.getRandomValues(r);var i=0,s=function(){return C[r[i++]%C.length]+V[r[i++]%V.length]},w=function(){var x=s()+s();return x[0].toUpperCase()+x.slice(1)};
  var a=w(),b=w();return a+'-'+b+'-'+String(1000+r[8]%9000)}
 var CUR=null;/* la inscripción que se está creando: {x, cat, pw} */
-function crearModal(x){var sub=x.sub&&CATS.some(function(c){return c[0]===x.sub})?x.sub:'';CUR={x:x,cat:sub,pw:clave()};
+/* categorías (grupos) con sus subcategorías, como las agrupa la página (catGroupOf de v215 y v464), en el orden de CAT_GRP */
+function grupos(){var by={},order=[];CATSA().forEach(function(c){var g=catGroupOf(c[0]);if(!by[g]){by[g]=[];order.push(g)}by[g].push(c[0])});
+ var pos=function(g){var i=CAT_GRP.findIndex(function(x){return x[0]===g});return i<0?99:i};order.sort(function(a,b){return pos(a)-pos(b)});return order.map(function(g){return [g,by[g]]})}
+function subOpts(g,sel){var G=grupos().find(function(x){return x[0]===g});return '<option value="">'+(g?'Elige la subcategoría':'Primero elige la categoría')+'</option>'+(G?G[1].map(function(n){return '<option'+(n===sel?' selected':'')+'>'+E(n)+'</option>'}).join(''):'')}
+/* la categoría y la subcategoría las elige el administrador (el formulario no las pide); solo vienen marcadas si una inscripción
+   vieja las traía y todavía existen */
+function crearModal(x){var sub=x.sub&&CATS.some(function(c){return c[0]===x.sub})?x.sub:'',g0=sub?catGroupOf(sub):'';CUR={x:x,cat:sub,pw:clave()};
  var pide=x.subOtra?'Pidió una subcategoría nueva: <b>'+E(x.subOtra)+'</b>'+(x.grupo?' (grupo '+E(x.grupo)+')':'')+'. Si la quieres, créala en Categorías y vuelve; si no, elige la más parecida.':x.sub&&!sub?'Pidió «'+E(x.sub)+'», que ya no existe. Elige la más parecida.':x.grupo&&!x.sub?'Pidió el grupo «'+E(x.grupo)+'» sin subcategoría.':'';
  modal('<h2>Crear tienda y cuenta</h2><p class="muted">Para <b>'+E(x.negocio)+'</b>, de '+E(x.nombre)+'.</p>'+
   '<label for="ic-name">Nombre de la tienda</label><input id="ic-name" type="text" maxlength="40" value="'+E(x.negocio)+'">'+
   '<label for="ic-desc">Descripción corta</label><input id="ic-desc" type="text" maxlength="80" value="'+E(x.desc)+'">'+
-  '<label>Subcategoría</label>'+(pide?'<p class="muted">'+pide+'</p>':'<p class="muted">Elígela según lo que vende la tienda (descripción y fotos).</p>')+'<div class="row" id="ic-cats">'+catGroupedHTML(CATSA(),function(c){return '<button type="button" class="chip" data-inscat="'+E(c[0])+'" style="--c:'+c[2]+'" aria-pressed="'+(c[0]===sub)+'">'+E(c[0])+'</button>'},1)+'</div>'+
+  '<label for="ic-grp">Categoría</label><select id="ic-grp"><option value="">Elige la categoría</option>'+grupos().map(function(g){return '<option'+(g[0]===g0?' selected':'')+'>'+E(g[0])+'</option>'}).join('')+'</select>'+
+  '<label for="ic-sub">Subcategoría</label><select id="ic-sub"'+(g0?'':' disabled')+'>'+subOpts(g0,sub)+'</select>'+
+  '<p class="muted">'+(pide?pide:'Elige las dos según lo que vende la tienda (mira la descripción y las fotos). Si falta una subcategoría, créala en Categorías.')+'</p>'+
   '<label for="ic-mail">Correo de la cuenta</label><input id="ic-mail" type="email" maxlength="100" value="'+E(x.correo)+'">'+
   '<label for="ic-pw">Clave para entrar</label><div class="row"><input id="ic-pw" type="text" maxlength="40" value="'+E(CUR.pw)+'" style="flex:1;min-width:160px;font-family:ui-monospace,Menlo,monospace" autocomplete="off" spellcheck="false"><button type="button" class="btn ghost" data-insc="otra">Otra clave</button></div>'+
   '<p class="muted">La persona entra con este correo y esta clave. Antes de entrar debe confirmar el correo con el enlace que le llega. La clave no se guarda: cópiala o envíala por WhatsApp en el siguiente paso.</p>'+
   '<p class="err" id="err"></p><div class="row" style="margin-top:8px"><button type="button" class="btn pink" data-insc="hacer">Crear tienda y cuenta</button><button type="button" class="btn ghost" data-act="close">Cancelar</button></div>');
- if(sub){var b=document.querySelector('[data-inscat="'+CSS.escape(sub)+'"]');if(b){var d=b.closest('details');if(d)d.open=true}}}
+}
 function paso(t){var e=document.getElementById('err');if(e){e.style.color='inherit';e.textContent=t}}
 function falla(t){var e=document.getElementById('err');if(e){e.style.color='';e.textContent=t}document.querySelectorAll('[data-insc="hacer"],[data-act="close"]').forEach(function(b){b.disabled=false})}
 function errCuenta(c){return c==='auth/invalid-email'?'El correo no es válido. Corrígelo.':c==='auth/weak-password'?'La clave es muy corta (mínimo 6 letras o números).':c==='auth/network-request-failed'?'Sin conexión. Revisa tu internet e intenta de nuevo.':c==='auth/too-many-requests'?'Demasiados intentos. Espera unos minutos.':c==='auth/operation-not-allowed'?'En Firebase no está activado entrar con correo y clave.':'No se pudo crear la cuenta ('+(c||'error')+').'}
 async function hacer(){if(!CUR)return;var x=CUR.x,name=document.getElementById('ic-name').value.trim().replace(/\s+/g,' '),desc=document.getElementById('ic-desc').value.trim().replace(/\s+/g,' '),
   em=document.getElementById('ic-mail').value.trim().toLowerCase(),pw=document.getElementById('ic-pw').value.trim();
- if(!name)return falla('Escribe el nombre de la tienda.');if(desc.length<3)return falla('Escribe una descripción corta.');if(!CUR.cat)return falla('Elige la subcategoría de la tienda.');
+ if(!name)return falla('Escribe el nombre de la tienda.');if(desc.length<3)return falla('Escribe una descripción corta.');if(!(document.getElementById('ic-grp')||{}).value)return falla('Elige la categoría de la tienda.');CUR.cat=(document.getElementById('ic-sub')||{}).value||'';if(!CUR.cat)return falla('Elige la subcategoría de la tienda.');
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em))return falla('Revisa el correo de la cuenta.');if(pw.length<6)return falla('La clave debe tener al menos 6 letras o números.');
  document.querySelectorAll('[data-insc="hacer"],[data-act="close"]').forEach(function(b){b.disabled=true});
  /* 1. la cuenta, con la conexión aparte (la sesión del administrador no cambia) */
@@ -8252,8 +8260,9 @@ async function hacer(){if(!CUR)return;var x=CUR.x,name=document.getElementById('
   '<div class="row" style="margin-top:10px"><a class="btn pink" href="'+E(waUrl(x.tel,msg))+'" target="_blank" rel="noopener">Enviar por WhatsApp</a><button type="button" class="btn ghost" data-insc="copiar" data-v="'+E(msg)+'">Copiar mensaje</button><button type="button" class="btn ghost" data-insc="vertienda" data-v="'+E(s.id)+'">Ver la tienda</button><button type="button" class="btn ghost" data-act="close">Cerrar</button></div>')}
 function copiar(t){try{navigator.clipboard.writeText(t).then(function(){toast('Copiado')},function(){toast('No se pudo copiar')})}catch(e){toast('No se pudo copiar')}}
 function verTienda(id){try{closeModal(1)}catch(e){}cur=id;view='store';render();scrollTo(0,0)}
-document.addEventListener('click',async function(e){var b=e.target.closest&&e.target.closest('[data-insc],[data-inscat]');if(!b||!isAdm())return;
- if(b.dataset.inscat){if(!CUR)return;CUR.cat=b.dataset.inscat;document.querySelectorAll('[data-inscat]').forEach(function(c){c.setAttribute('aria-pressed',String(c===b))});return}
+/* al cambiar la categoría, la lista de subcategorías trae solo las de esa categoría */
+document.addEventListener('change',function(e){if(!e.target||!CUR)return;if(e.target.id==='ic-grp'){var s=document.getElementById('ic-sub');if(s){s.innerHTML=subOpts(e.target.value,'');s.disabled=!e.target.value}CUR.cat=''}else if(e.target.id==='ic-sub')CUR.cat=e.target.value});
+document.addEventListener('click',async function(e){var b=e.target.closest&&e.target.closest('[data-insc]');if(!b||!isAdm())return;
  var k=b.dataset.insc,x=L.find(function(o){return o.id===b.dataset.id});
  if(k==='copiar')return copiar(b.dataset.v||'');
  if(k==='otra'){var p=document.getElementById('ic-pw');if(p)p.value=clave();return}
@@ -8283,8 +8292,6 @@ var st=document.createElement('style');st.id='v492-inscripciones-css';st.textCon
  '.insk-a{display:flex;flex-wrap:wrap;gap:8px}.insk-a .btn{flex:1 1 auto;text-decoration:none}';
 (document.head||document.documentElement).appendChild(st);
 /* el fondo blanco de los logos va en una variable (--qiw) para que el modo oscuro automático (v219) no lo oscurezca */
-/* grupos plegables de subcategorías: los mismos estilos del formulario de la tienda (v215, v283), que solo aplican dentro de #f-cats */
-st.textContent+='#ic-cats .cgd{border-radius:var(--r-s,14px);overflow:hidden}#ic-cats .cgd summary i{border-radius:999px}#ic-cats{display:block}#ic-cats .cgd{width:100%;margin:0 0 6px;border:1px solid #d3d9e3;background:#fff}#ic-cats .cgd summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 12px 10px 14px;cursor:pointer;font-weight:700;font-size:16px}#ic-cats .cgd summary::-webkit-details-marker{display:none}#ic-cats .cgd summary span{flex:1;min-width:0}#ic-cats .cgd summary small{font-weight:400;font-size:13px;opacity:.7;white-space:nowrap}#ic-cats .cgd summary i{position:relative;flex:none;width:28px;height:28px;background:var(--rio,#0071e3);color:#fff}#ic-cats .cgd summary i::before,#ic-cats .cgd summary i::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2.5px;background:currentColor;transform:translate(-50%,-50%);transition:transform .2s ease}#ic-cats .cgd summary i::after{transform:translate(-50%,-50%) rotate(90deg)}#ic-cats .cgd[open] summary i::after{transform:translate(-50%,-50%) rotate(0deg)}#ic-cats .cgd:has([aria-pressed=true]){border-color:var(--rio,#0071e3);border-left:5px solid var(--rio,#0071e3)}#ic-cats .cgd:has([aria-pressed=true]) summary small::before{content:"Elegida · ";font-weight:700;color:var(--rio,#0071e3);opacity:1}#ic-cats .cgd .cgr{padding:2px 12px 12px}#ic-cats .cgd summary:focus-visible{outline:3px solid var(--rio,#0071e3);outline-offset:2px}html.dark #ic-cats .cgd{background:#1e2026!important;border-color:#3b404b!important;color:#fff!important}html.dark #ic-cats .cgd:has([aria-pressed=true]){border-color:#0a84ff!important}html.dark #ic-cats .cgd summary i{background:#0a84ff!important}html.dark #ic-cats .cgd:has([aria-pressed=true]) summary small::before{color:#4da3ff!important}#ic-cats .cgd summary i::after{transition:none}';
 })();
 </script>
 <script>

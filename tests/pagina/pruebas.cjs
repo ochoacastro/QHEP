@@ -1809,7 +1809,7 @@ const PRUEBAS = {
   },
   async inscripcionesAdmin() { // v492: el administrador crea la tienda y la cuenta desde la inscripción
     const img = 'data:image/webp;base64,UklGRhYAAABXRUJQVlA4TAoAAAAvAAAAAAfQ//73';
-    const ins = { uid: 'anX', ts: 1, act: 2, estado: 'nueva', acepta: 1, nombre: 'Marta Gómez', correo: 'marta@correo.co', tel: '300 123 4567', tel2: '', negocio: 'Panadería La Espiga', desc: 'Pan caliente y tortas', grupo: 'Comidas', sub: 'Panaderías y pastelerías', subOtra: '', zona: 'Centro', dir: 'Calle 5 # 8-20', ref: 'Frente al parque', fest: 'hasta', festH: '13:00', dom: 'si', domG: 'paid', domC: 3500, pagos: ['cash', 'nequi', 'xx'], redes: { ig: '@laespiga', fb: '', tt: '', web: '' }, hor: '0=08:00-18:00;5=08:00-12:00,14:00-18:00', logo: img, fotos: [img, 'javascript:alert(1)'] };
+    const ins = { uid: 'anX', ts: 1, act: 2, estado: 'nueva', acepta: 1, nombre: 'Marta Gómez', correo: 'marta@correo.co', tel: '300 123 4567', tel2: '', negocio: 'Panadería La Espiga', desc: 'Pan caliente y tortas', zona: 'Centro', dir: 'Calle 5 # 8-20', ref: 'Frente al parque', fest: 'hasta', festH: '13:00', dom: 'si', domG: 'paid', domC: 3500, pagos: ['cash', 'nequi', 'xx'], redes: { ig: '@laespiga', fb: '', tt: '', web: '' }, hor: '0=08:00-18:00;5=08:00-12:00,14:00-18:00', logo: img, fotos: [img, 'javascript:alert(1)'] };
     const p = await abrir({ admin: true, seed: { 'inscripciones/anX': ins, 'inscripciones/anY': { ...ins, uid: 'anY', negocio: 'Ya hecha', estado: 'creada', sid: 'bOLD' } } });
     await p.evaluate(() => { closeModal(1); view = 'admin'; render() }); await p.waitForTimeout(600);
     check('Pestaña «Inscripciones» con 1 por crear (en rojo)', await p.evaluate(() => { const b = document.querySelector('.tabs.admg [data-v="ins"]'); return !!b && /Inscripciones/.test(b.textContent) && b.querySelector('.admn') && b.querySelector('.admn').textContent === '1' && !b.querySelector('.admn').dataset.z }));
@@ -1822,7 +1822,14 @@ const PRUEBAS = {
     await p.evaluate(() => { window.__cuentas = []; window.authB = async () => ({ languageCode: '', createUserWithEmailAndPassword: async (e, pw) => { window.__cuentas.push([e, pw]); return { user: { uid: 'NU1', updateProfile: async o => { window.__perfil = o }, sendEmailVerification: async () => { window.__verif = 1 } } } }, signOut: async () => { window.__salio = 1 } });
       window.r2up = async d => 'https://pub-419ea53b95de40199910716cc66fd035.r2.dev/u/adm/1-abcdef12.webp';
       document.querySelector('[data-insc="crear"][data-id="anX"]').click() }); await p.waitForTimeout(400);
-    check('«Crear tienda y cuenta» abre la ventana con la subcategoría pedida elegida y una clave', await p.evaluate(() => /Crear tienda y cuenta/.test(document.querySelector('#ov h2').textContent) && document.querySelector('[data-inscat="Panaderías y pastelerías"]').getAttribute('aria-pressed') === 'true' && /^[A-Z][a-z]{3}-[A-Z][a-z]{3}-\d{4}$/.test(document.getElementById('ic-pw').value)));
+    check('«Crear tienda y cuenta» abre la ventana con una clave y la categoría y la subcategoría sin elegir', await p.evaluate(() => /Crear tienda y cuenta/.test(document.querySelector('#ov h2').textContent) && document.getElementById('ic-grp').value === '' && document.getElementById('ic-sub').disabled && /^[A-Z][a-z]{3}-[A-Z][a-z]{3}-\d{4}$/.test(document.getElementById('ic-pw').value)));
+    await p.evaluate(() => document.querySelector('[data-insc="hacer"]').click()); await p.waitForTimeout(200);
+    check('Sin elegir la categoría no crea nada y lo dice', await p.evaluate(() => /Elige la categoría/.test(document.getElementById('err').textContent) && !window.__cuentas.length));
+    check('Al elegir la categoría, la subcategoría trae solo las de esa categoría', await p.evaluate(() => { const g = document.getElementById('ic-grp'); g.value = 'Comidas'; g.dispatchEvent(new Event('change', { bubbles: true }));
+      const s = document.getElementById('ic-sub'), o = [...s.options].map(x => x.value).filter(Boolean); return !s.disabled && o.includes('Panaderías y pastelerías') && o.includes('Restaurantes') && !o.includes('Droguerías') }));
+    await p.evaluate(() => document.querySelector('[data-insc="hacer"]').click()); await p.waitForTimeout(200);
+    check('Sin elegir la subcategoría tampoco crea nada', await p.evaluate(() => /Elige la subcategoría/.test(document.getElementById('err').textContent) && !window.__cuentas.length));
+    await p.evaluate(() => { const s = document.getElementById('ic-sub'); s.value = 'Panaderías y pastelerías'; s.dispatchEvent(new Event('change', { bubbles: true })) });
     const pw = await p.evaluate(() => document.getElementById('ic-pw').value);
     await p.evaluate(() => document.querySelector('[data-insc="hacer"]').click()); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => ({ s: window.__fake.docs['stores/bNU1'], i: window.__fake.docs['inscripciones/anX'], c: window.__cuentas, perfil: window.__perfil, verif: window.__verif, salio: window.__salio, k: sha256('mail:marta@correo.co'), h: document.querySelector('#ov h2').textContent, wa: (document.querySelector('#ov a[href^="https://wa.me/"]') || {}).href || '', adm: firebase.auth().currentUser && firebase.auth().currentUser.uid }));
@@ -1835,11 +1842,12 @@ const PRUEBAS = {
     await p.evaluate(() => { closeModal(1); window.__fake.docs['inscripciones/anZ'] = { ...window.__fake.docs['inscripciones/anX'], uid: 'anZ', estado: 'nueva', correo: 'ya@x.co', negocio: 'Otra', logo: '', fotos: [] }; window.__fake.notify('inscripciones/anZ');
       window.authB = async () => ({ createUserWithEmailAndPassword: async () => { throw { code: 'auth/email-already-in-use' } }, signOut: async () => {} }) }); await p.waitForTimeout(400);
     await p.evaluate(() => { at = 'ins'; render(); document.querySelector('[data-insc="crear"][data-id="anZ"]').click() }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const g = document.getElementById('ic-grp'); g.value = 'Salud'; g.dispatchEvent(new Event('change', { bubbles: true })); const s = document.getElementById('ic-sub'); s.value = 'Droguerías'; s.dispatchEvent(new Event('change', { bubbles: true })) });
     await p.evaluate(() => document.querySelector('[data-insc="hacer"]').click()); await p.waitForTimeout(400);
     check('Correo con cuenta: pregunta antes de crear la tienda', await p.evaluate(() => !!document.getElementById('cfm-ok') && /Ya existe una cuenta/.test(document.getElementById('cfm-t').textContent)));
     await p.evaluate(() => document.getElementById('cfm-ok').click()); await p.waitForTimeout(1200);
     const z = await p.evaluate(() => { const id = Object.keys(window.__fake.docs).find(k => k.startsWith('stores/') && window.__fake.docs[k].insc === 'anZ'); return { s: id && window.__fake.docs[id], id, k: sha256('mail:ya@x.co'), wa: (document.querySelector('#ov a[href^="https://wa.me/"]') || {}).href || '' } });
-    check('… y la crea con el ownerKey de ese correo, sin ownerUid ni clave', !!z.s && z.s.ownerKey === z.k && !z.s.ownerUid && /^stores\/s/.test(z.id) && /Olvid/.test(decodeURIComponent(z.wa)) && !/Clave:/.test(decodeURIComponent(z.wa)));
+    check('… y la crea con el ownerKey de ese correo, sin ownerUid ni clave, en la subcategoría elegida', !!z.s && z.s.cat === 'Droguerías' && z.s.ownerKey === z.k && !z.s.ownerUid && /^stores\/s/.test(z.id) && /Olvid/.test(decodeURIComponent(z.wa)) && !/Clave:/.test(decodeURIComponent(z.wa)));
     sinErrores(p, 'Inscripciones en el panel'); await p.cerrar();
   },
   async festivos() { // v492: festivos de Colombia, el campo en el formulario de la tienda, la ficha y el letrero
