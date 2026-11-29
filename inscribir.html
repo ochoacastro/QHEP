@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="description" content="Inscribe tu negocio en Mi Pradera: llena el formulario y el administrador crea tu tienda y tu cuenta.">
+<meta property="og:title" content="Inscribe tu negocio en Mi Pradera">
+<meta property="og:description" content="Llena el formulario y te creamos la tienda. Te enviamos por WhatsApp tu correo y tu clave para entrar.">
+<meta property="og:image" content="https://mipradera.com.co/og-image.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="preload" href="/fuentes/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<title>Inscribe tu negocio</title>
+<style>
+/* v492: INSCRIPCIÓN DE TIENDAS (mipradera.com.co/inscribir). Página aparte, como ferreteria.html y muebleria.html.
+   Quien tiene un negocio llena el formulario (sin cuenta: la página entra como sesión anónima) y queda en
+   Firestore inscripciones/<uid> (reglas v54). El administrador lo ve en el panel (pestaña «Inscripciones»,
+   src/codigo/v492-inscripciones.js), crea la cuenta con una clave generada y la tienda, y le manda los datos por WhatsApp.
+   Estilo de Mi Pradera (v457): letras Outfit y Onest, esquinas redondeadas, azul #0071e3; el único adorno es la tienda
+   del encabezado, con el toldo en los cuatro colores de la marca (mango, guayaba, lulo y río). */
+@font-face{font-family:Outfit;font-display:swap;font-weight:100 900;src:url(/fuentes/outfit-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:Outfit;font-display:swap;font-weight:100 900;src:url(/fuentes/outfit-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Onest;font-display:swap;font-weight:100 900;src:url(/fuentes/onest-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:Onest;font-display:swap;font-weight:100 900;src:url(/fuentes/onest-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+:root{--bg:#fff;--ink:#1d1d1f;--mute:#6e6e73;--soft:#f2f2f4;--line:#e3e3e8;--a:#0071e3;--a2:#0062c4;--onA:#fff;--ok:#0f8a65;--red:#d70015;--mango:#ffa800;--guava:#ff4d79;--lulo:#14b88a;--rio:#5433eb;--r-s:14px;--r-m:18px;--r-l:24px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--ink:#f5f5f7;--mute:#a1a1a6;--soft:#1c1c1e;--line:#2c2c2e;--a:#0a84ff;--a2:#409cff;--onA:#fff;--ok:#30d158;--red:#ff6961;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--ink:#f5f5f7;--mute:#a1a1a6;--soft:#1c1c1e;--line:#2c2c2e;--a:#0a84ff;--a2:#409cff;--onA:#fff;--ok:#30d158;--red:#ff6961;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--a)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.wrap{width:min(640px,100%);margin-inline:auto;padding-inline:16px}
+h1,h2,h3{font-family:Onest,Outfit,system-ui,sans-serif;letter-spacing:-.03em;margin:0}
+/* barra de arriba */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding-block:10px}
+.top img{display:block;height:40px;width:auto}
+.logo-d{display:none!important}
+:root[data-theme="dark"] .logo-c{display:none!important}:root[data-theme="dark"] .logo-d{display:block!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo-c{display:none!important}:root:not([data-theme="light"]) .logo-d{display:block!important}}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:999px;background:var(--soft);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* encabezado: la tienda con su toldo */
+.hero{padding:18px 0 8px}
+.shop{display:block;width:min(300px,78%);height:auto;margin:0 0 18px}
+.shop .l{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.shop .w{fill:var(--soft)}
+.shop .g{fill:var(--bg)}
+.hero h1{font-size:clamp(36px,10vw,52px);line-height:1.02;font-weight:650;letter-spacing:-.045em;max-width:12ch}
+.hero p{margin:14px 0 0;color:var(--mute);font-size:18px;max-width:36ch}
+.pasos{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:12px;counter-reset:p}
+.pasos li{counter-increment:p;display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;font-size:16px}
+.pasos li::before{content:counter(p);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--soft);font-weight:600;font-size:15px}
+.pasos b{font-weight:600}
+/* formulario */
+form{margin:30px 0 0}
+.sec{margin-top:34px;padding-top:26px;border-top:1px solid var(--line)}
+.sec:first-child{margin-top:0}
+.sec h2{font-size:24px;font-weight:650;line-height:1.15}
+.sec>.sub{margin:6px 0 0;color:var(--mute);font-size:15px}
+.f{margin-top:18px}
+.f>label,.f>.lb{display:block;font-weight:500;font-size:16px;margin-bottom:7px}
+.f>label small,.f>.lb small{font-weight:400;color:var(--mute)}
+.opt{color:var(--mute);font-weight:400}
+.req{color:var(--red);font-weight:600}
+input[type=text],input[type=email],input[type=tel],input[type=url],select,textarea{width:100%;min-height:52px;padding:12px 16px;border:1.5px solid transparent;border-radius:var(--r-s);background:var(--soft);font-size:17px;outline:none;-webkit-appearance:none;appearance:none}
+textarea{min-height:96px;resize:vertical;line-height:1.4}
+select{padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:20px}
+input:focus,select:focus,textarea:focus{border-color:var(--a);background-color:var(--bg)}
+[aria-invalid="true"]{border-color:var(--red)!important}
+.hint{margin:6px 0 0;color:var(--mute);font-size:14px}
+.err{margin:6px 0 0;color:var(--red);font-size:14px;font-weight:500}
+.err:empty{display:none}
+.cnt{float:right;font-weight:400;color:var(--mute);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:420px){.two{grid-template-columns:1fr}}
+.add{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:10px;padding:8px 2px;border:0;background:none;color:var(--a);font-weight:500;cursor:pointer}
+/* opciones como píldoras */
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{position:relative}
+.pill input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pill span{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:999px;background:var(--soft);border:1.5px solid transparent;font-size:16px;cursor:pointer;user-select:none}
+.pill input:checked+span{background:var(--bg);border-color:var(--a);color:var(--a);font-weight:500}
+.pill input:focus-visible+span{outline:3px solid var(--a);outline-offset:2px}
+.pill img{height:22px;width:auto;border-radius:4px}
+.pill .bx{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--mute);display:grid;place-items:center;flex:none}
+.pill input:checked+span .bx{background:var(--a);border-color:var(--a)}
+.pill .bx svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.pill input:checked+span .bx svg{opacity:1}
+/* fotos */
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pic{position:relative;aspect-ratio:3/4;border-radius:var(--r-m);background:var(--soft);overflow:hidden}
+.pic.logo{aspect-ratio:1;width:112px;border-radius:22px}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic.logo img{object-fit:contain;background:#fff}
+.pic label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mute);font-size:14px;text-align:center;cursor:pointer;border:1.5px dashed var(--line);border-radius:inherit;padding:8px}
+.pic label:hover{border-color:var(--a);color:var(--a)}
+.pic label .ic{width:26px;height:26px}
+.pic input{position:absolute;opacity:0;width:1px;height:1px}
+.pic:focus-within label{outline:3px solid var(--a);outline-offset:2px}
+.pic .x{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;cursor:pointer}
+.pic .x .ic{width:18px;height:18px}
+.pic.busy::after{content:"Preparando…";position:absolute;inset:0;display:grid;place-items:center;background:var(--soft);color:var(--mute);font-size:14px}
+/* horario */
+.hrs{display:grid;gap:8px}
+.hr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:6px 12px 10px;border-radius:var(--r-s);background:var(--soft)}
+.hr .ts{grid-column:1/-1}
+.hr .dia{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;cursor:pointer}
+.hr .dia input{width:22px;height:22px;accent-color:var(--a);margin:0}
+.hr .ts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.hr .ts select{width:auto;min-height:44px;padding:8px 34px 8px 12px;background-color:var(--bg);background-position:right 8px center;font-size:16px}
+.hr .ts span{color:var(--mute);font-size:15px}
+.hr.off{padding-bottom:6px}
+.hr.off .ts,.hr.off .tb{display:none}
+.hr.off::after{content:"Cerrado";color:var(--mute);font-size:15px}
+.hr .t2{display:contents}
+.hr .t2[hidden]{display:none!important}
+.hr .tb{min-height:40px;padding:6px 10px;border:0;border-radius:999px;background:none;color:var(--a);font-size:15px;cursor:pointer}
+.hr .tb.q{color:var(--mute)}
+/* aceptar y enviar */
+.ok-row{display:flex;gap:12px;align-items:flex-start;margin-top:26px;padding:16px;border-radius:var(--r-m);background:var(--soft);font-size:15px;cursor:pointer}
+.ok-row input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--a)}
+.send{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;margin:20px 0 10px;padding:14px 22px;border:0;border-radius:999px;background:var(--a);color:var(--onA);font-size:18px;font-weight:600;cursor:pointer}
+.send:hover{background:var(--a2)}
+.send:disabled{opacity:.55;cursor:default}
+.send:active:not(:disabled){transform:scale(.985)}
+.foot{margin:18px 0 48px;color:var(--mute);font-size:14px}
+.note{margin:22px 0 0;padding:14px 16px;border-radius:var(--r-m);background:var(--soft);font-size:15px}
+.note b{font-weight:600}
+/* listo */
+.done{padding:20px 0 56px}
+.done .big{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--lulo);color:#fff;margin-bottom:20px}
+.done .big .ic{width:36px;height:36px;stroke-width:2.6}
+.done h1{font-size:clamp(32px,9vw,44px);line-height:1.05;font-weight:650;letter-spacing:-.04em}
+.done p{color:var(--mute);font-size:18px;max-width:38ch}
+.done dl{margin:24px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:16px}
+.done dt{color:var(--mute)}
+.done dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;margin:26px 10px 0 0;padding:12px 20px;border-radius:999px;border:0;background:var(--soft);color:var(--ink);font-weight:500;text-decoration:none;cursor:pointer}
+.btn2.pri{background:var(--a);color:var(--onA)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:12px 18px;border-radius:var(--r-s);background:var(--ink);color:var(--bg);font-size:15px;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+@media (prefers-reduced-motion:no-preference){.send,.pill span,.btn2{transition:transform .12s ease,background-color .15s ease,border-color .15s ease}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <a href="/" aria-label="Mi Pradera, ir a la página principal"><img class="logo-c" src="/logo-mp.webp" alt="Mi Pradera" width="59" height="40"><img class="logo-d" src="/logo-mp-oscuro.webp" alt="Mi Pradera" width="59" height="40"></a>
+  <a class="back" href="/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Volver a Mi Pradera</a>
+</header>
+
+<main class="wrap" id="main">
+  <section class="hero" id="hero">
+    <svg class="shop" viewBox="0 0 300 150" aria-hidden="true">
+      <!-- toldo: franjas en los cuatro colores de Mi Pradera -->
+      <path d="M24 46h252l-8-26H32z" fill="var(--soft)"/>
+      <g>
+        <path d="M24 46h31.5v8a15.75 15.75 0 0 1-31.5 0z" fill="var(--mango)"/>
+        <path d="M55.5 46h31.5v8a15.75 15.75 0 0 1-31.5 0z" fill="var(--guava)"/>
+        <path d="M87 46h31.5v8a15.75 15.75 0 0 1-31.5 0z" fill="var(--lulo)"/>
+        <path d="M118.5 46h31.5v8a15.75 15.75 0 0 1-31.5 0z" fill="var(--rio)"/>
+        <path d="M150 46h31.5v8a15.75 15.75 0 0 1-31.5 0z" fill="var(--mango)"/>
+        <path d="M181.5 46h31.5v8a15.75 15.75 0 0 1-31.5 0z" fill="var(--guava)"/>
+        <path d="M213 46h31.5v8a15.75 15.75 0 0 1-31.5 0z" fill="var(--lulo)"/>
+        <path d="M244.5 46h31.5v8a15.75 15.75 0 0 1-31.5 0z" fill="var(--rio)"/>
+      </g>
+      <path class="l" d="M24 46h252l-8-26H32zM24 46v8a15.75 15.75 0 0 0 31.5 0 15.75 15.75 0 0 0 31.5 0 15.75 15.75 0 0 0 31.5 0 15.75 15.75 0 0 0 31.5 0 15.75 15.75 0 0 0 31.5 0 15.75 15.75 0 0 0 31.5 0 15.75 15.75 0 0 0 31.5 0 15.75 15.75 0 0 0 31.5 0v-8"/>
+      <!-- fachada, vitrina y puerta -->
+      <path class="l" d="M36 70v66M264 70v66M14 136h272"/>
+      <rect class="w l" x="52" y="80" width="112" height="44" rx="6"/>
+      <path class="l" d="M64 112l14-14 10 10 16-18 22 22"/>
+      <circle class="l" cx="142" cy="94" r="5"/>
+      <rect class="g l" x="190" y="80" width="56" height="56" rx="4"/>
+      <path class="l" d="M234 110v6"/>
+      <!-- letrero de abierto colgando de la puerta -->
+      <path class="l" d="M204 80l14-10 14 10"/>
+      <rect x="200" y="86" width="36" height="16" rx="5" fill="var(--lulo)"/>
+      <path d="M208 94h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <h1>Inscribe tu negocio</h1>
+    <p>Llena el formulario y el administrador de Mi Pradera crea tu tienda por ti. Registrar tu negocio es gratis.</p>
+    <ol class="pasos">
+      <li><span><b>Envías tus datos</b> y los de tu negocio con este formulario.</span></li>
+      <li><span><b>El administrador crea tu tienda</b> con lo que enviaste.</span></li>
+      <li><span><b>Te escribimos por WhatsApp</b> con tu correo y una clave para entrar y editar tu tienda.</span></li>
+    </ol>
+    <p class="note" id="aviso" hidden></p>
+  </section>
+
+  <form id="fi" novalidate>
+    <section class="sec" aria-labelledby="s1">
+      <h2 id="s1">Tus datos</h2>
+      <p class="sub">Los campos con <span class="req" aria-hidden="true">*</span> son obligatorios. Lo demás puedes dejarlo en blanco.</p>
+      <div class="f"><label for="nombre">Nombre del dueño o representante <span class="req" aria-hidden="true">*</span></label>
+        <input id="nombre" type="text" maxlength="60" autocomplete="name" required aria-describedby="nombre-e"><p class="err" id="nombre-e"></p></div>
+      <div class="f"><label for="correo">Correo electrónico <span class="req" aria-hidden="true">*</span></label>
+        <input id="correo" type="email" maxlength="100" autocomplete="email" inputmode="email" required aria-describedby="correo-h correo-e" placeholder="tucorreo@gmail.com">
+        <p class="hint" id="correo-h">Con este correo entras a Mi Pradera. Escríbelo bien: te llegará un enlace para confirmarlo.</p><p class="err" id="correo-e"></p></div>
+      <div class="f"><label for="correo2">Confirma tu correo electrónico <span class="req" aria-hidden="true">*</span></label>
+        <input id="correo2" type="email" maxlength="100" autocomplete="off" inputmode="email" required aria-describedby="correo2-e"><p class="err" id="correo2-e"></p></div>
+    </section>
+
+    <section class="sec" aria-labelledby="s2">
+      <h2 id="s2">Tu negocio</h2>
+      <div class="f"><label for="negocio">Nombre del negocio <span class="req" aria-hidden="true">*</span></label>
+        <input id="negocio" type="text" maxlength="40" required aria-describedby="negocio-e" placeholder="Ej: Panadería La Espiga"><p class="err" id="negocio-e"></p></div>
+      <div class="f"><label for="desc">Descripción del negocio <span class="req" aria-hidden="true">*</span> <span class="cnt" id="desc-n" aria-hidden="true">0 / 80</span></label>
+        <textarea id="desc" maxlength="80" rows="2" required aria-describedby="desc-h desc-e" placeholder="Ej: Pan caliente, tortas y postres por encargo"></textarea>
+        <p class="hint" id="desc-h">Una frase corta que diga qué vendes o qué haces.</p><p class="err" id="desc-e"></p></div>
+      <div class="f"><label for="tel">Teléfono del negocio con WhatsApp <span class="req" aria-hidden="true">*</span></label>
+        <input id="tel" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required aria-describedby="tel-h tel-e" placeholder="300 123 4567">
+        <p class="hint" id="tel-h">Aquí te escriben tus clientes y aquí te enviamos tu clave.</p><p class="err" id="tel-e"></p>
+        <button type="button" class="add" id="tel2-b"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar otro teléfono</button></div>
+      <div class="f" id="tel2-w" hidden><label for="tel2">Otro teléfono del negocio <span class="opt">(opcional)</span></label>
+        <input id="tel2" type="tel" maxlength="20" inputmode="tel" placeholder="315 765 4321"></div>
+    </section>
+
+    <section class="sec" aria-labelledby="s3">
+      <h2 id="s3">Logo y fotos</h2>
+      <p class="sub">Fotos del local, la fachada o lo que vendes. Por tu seguridad, no subas fotos de cédulas, documentos, tarjetas ni rostros de menores.</p>
+      <div class="f"><span class="lb" id="logo-l">Logo del negocio <span class="opt">(opcional)</span></span>
+        <div class="pic logo" id="logo-p"></div></div>
+      <div class="f"><span class="lb" id="fotos-l">Fotos del negocio <span class="opt">(opcional, hasta 3)</span></span>
+        <div class="pics" id="fotos-p"></div><p class="err" id="fotos-e" role="alert"></p></div>
+    </section>
+
+    <section class="sec" aria-labelledby="s4">
+      <h2 id="s4">Dirección</h2>
+      <div class="f"><label for="zona">Barrio o corregimiento <span class="opt">(opcional)</span></label>
+        <select id="zona"><option value="">Elige el barrio o corregimiento</option></select></div>
+      <div class="f" id="zonaO-w" hidden><label for="zonaOtra">Escribe el lugar</label>
+        <input id="zonaOtra" type="text" maxlength="40"></div>
+      <div class="f"><label for="dir">Dirección del negocio <span class="opt">(opcional)</span></label>
+        <input id="dir" type="text" maxlength="100" autocomplete="street-address" placeholder="Ej: Calle 5 # 8-20"></div>
+      <div class="f"><label for="ref">Referencia de la dirección <span class="opt">(opcional)</span></label>
+        <input id="ref" type="text" maxlength="120" placeholder="Ej: frente al parque, al lado de la droguería"></div>
+    </section>
+
+    <section class="sec" aria-labelledby="s5">
+      <h2 id="s5">Horario</h2>
+      <p class="sub">Marca los días que abres y elige la hora. Si abres igual varios días, pon la hora en el primero y toca «Aplicar este horario a los días marcados».</p>
+      <div class="f"><div class="hrs" id="hrs" role="group" aria-labelledby="s5"></div>
+        <button type="button" class="add" id="hrs-cp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Aplicar este horario a los días marcados</button></div>
+      <div class="f" role="radiogroup" aria-labelledby="fest-l"><span class="lb" id="fest-l">¿Trabajas los festivos? <span class="opt">(opcional)</span></span>
+        <div class="pills">
+          <label class="pill"><input type="radio" name="fest" value="si"><span>Sí, horario normal</span></label>
+          <label class="pill"><input type="radio" name="fest" value="hasta"><span>Sí, hasta cierta hora</span></label>
+          <label class="pill"><input type="radio" name="fest" value="no"><span>No abro</span></label>
+        </div></div>
+      <div class="f" id="festH-w" hidden><label for="festH">¿Hasta qué hora trabajas los festivos?</label>
+        <select id="festH" style="max-width:220px"></select></div>
+    </section>
+
+    <section class="sec" aria-labelledby="s6">
+      <h2 id="s6">Domicilios y pagos</h2>
+      <div class="f" role="radiogroup" aria-labelledby="dom-l"><span class="lb" id="dom-l">¿Haces domicilios? <span class="opt">(opcional)</span></span>
+        <div class="pills">
+          <label class="pill"><input type="radio" name="dom" value="si"><span>Sí, hago domicilios</span></label>
+          <label class="pill"><input type="radio" name="dom" value="recoger"><span>No, solo recoger en el negocio</span></label>
+          <label class="pill"><input type="radio" name="dom" value="convenir"><span>A convenir</span></label>
+        </div></div>
+      <div class="f" id="domG-w" hidden role="radiogroup" aria-labelledby="domG-l"><span class="lb" id="domG-l">¿El domicilio es gratis?</span>
+        <div class="pills">
+          <label class="pill"><input type="radio" name="domG" value="free"><span>Sí, es gratis</span></label>
+          <label class="pill"><input type="radio" name="domG" value="paid"><span>No, tiene costo</span></label>
+        </div></div>
+      <div class="f" id="domC-w" hidden><label for="domC">¿Cuánto cuesta el domicilio? <span class="opt">(opcional)</span></label>
+        <input id="domC" type="text" inputmode="numeric" maxlength="9" placeholder="$ 3.000" style="max-width:220px"></div>
+      <div class="f" role="group" aria-labelledby="pay-l"><span class="lb" id="pay-l">Medios de pago que recibes <span class="opt">(opcional, puedes elegir varios)</span></span>
+        <div class="pills" id="pagos"></div></div>
+    </section>
+
+    <section class="sec" aria-labelledby="s7">
+      <h2 id="s7">Redes sociales</h2>
+      <p class="sub">Todas son opcionales. Puedes escribir el usuario (@tunegocio) o pegar el enlace.</p>
+      <div class="f"><label for="ig">Instagram</label><input id="ig" type="text" maxlength="200" autocapitalize="off" placeholder="@tunegocio"></div>
+      <div class="f"><label for="fb">Facebook</label><input id="fb" type="text" maxlength="200" autocapitalize="off" placeholder="Nombre de tu página o el enlace"></div>
+      <div class="f"><label for="tt">TikTok</label><input id="tt" type="text" maxlength="200" autocapitalize="off" placeholder="@tunegocio"></div>
+      <div class="f"><label for="web">Sitio web u otro enlace</label><input id="web" type="text" maxlength="200" autocapitalize="off" inputmode="url" placeholder="www.tunegocio.com"></div>
+    </section>
+
+    <label class="ok-row" for="acepta"><input type="checkbox" id="acepta" aria-describedby="acepta-e"><span>Acepto los <a href="/?legal=terms" target="_blank" rel="noopener">Términos de uso</a> y autorizo el tratamiento de mis datos según la <a href="/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>, para que Mi Pradera cree mi tienda y mi cuenta. <span class="req" aria-hidden="true">*</span></span></label>
+    <p class="err" id="acepta-e"></p>
+    <p class="err" id="enviar-e" role="alert"></p>
+    <button class="send" type="submit" id="enviar">Enviar inscripción</button>
+    <p class="foot">Revisamos cada inscripción antes de crear la tienda. Si algo no está claro, te escribimos al WhatsApp del negocio.</p>
+  </form>
+</main>
+
+<main class="wrap done" id="done" hidden tabindex="-1">
+  <div class="big"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+  <h1 id="doneT">Recibimos tu inscripción</h1>
+  <p id="doneP">El administrador va a crear tu tienda. Te escribiremos al WhatsApp del negocio con tu correo y una clave para entrar.</p>
+  <dl id="doneL"></dl>
+  <div><button class="btn2 pri" type="button" id="corregir">Corregir mi inscripción</button><a class="btn2" href="/">Ir a Mi Pradera</a></div>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script>
+/* v492: programa de la inscripción. Guarda en inscripciones/<uid> (reglas v54): una por sesión. Si la persona vuelve
+   desde el mismo teléfono, ve lo que envió y lo puede corregir mientras el administrador no haya creado la tienda.
+   Las imágenes se reducen aquí y van dentro del documento (data:image): sin cuenta no se puede subir a R2; el administrador
+   las sube al crear la tienda. Logo hasta 88.000 letras, cada foto hasta 270.000 (las reglas aceptan 90.000 y 300.000).
+   La categoría y la subcategoría no se piden: las elige el administrador al crear la tienda (v492-inscripciones.js).
+   Los textos (no las fotos) quedan de borrador en este teléfono (localStorage qh_insc) por si se cierra la página. */
+(async () => {
+const CFG = { apiKey: 'AIzaSyAeKBOFG5nBIfL1tJoLW4JiKmzySiEoNAg', authDomain: 'qhep-b812f.firebaseapp.com', projectId: 'qhep-b812f', storageBucket: 'qhep-b812f.firebasestorage.app', messagingSenderId: '799855828473', appId: '1:799855828473:web:ce1060358a18820dbbb128' };
+const RC_ENT = '6LcaDhguAAAAAEuRH9ah74jx2wRLAY4UY6xvUf18';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IC = { cam: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+  x: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  chk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' };
+const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.k); toast.k = setTimeout(() => { e.hidden = true; }, 3200); };
+try { const t = localStorage.getItem('qh_theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}
+
+/* ---------- listas: las mismas de la página principal ---------- */
+/* barrios y corregimientos de fábrica (v317-zonas.js); el administrador los cambia en meta/site.zonas */
+let URB = ['Centro', 'Alto del Castillo', 'Antonio Ricaurte', 'Bello Horizonte', 'Berlín', 'El Bolito', 'El Cairo', 'El Jardín', 'Jorge Eliécer Gaitán', 'La Bodega', 'La Colina', 'La Esperanza', 'La Libertad', 'La Lorena', 'La Michela', 'La Misericordia', 'Las Vegas', 'Los Comuneros', 'Manuel José Ramírez', 'Marsella', 'Oriente', 'Panchinita', 'Primero de Mayo', 'Provivienda', 'Puertas del Sol', 'Puerto Nuevo', 'San José', 'San Roque', 'Serrezuela', 'Villamarina', 'Bosques de la Colina', 'Bosques de la Pradera', 'El Prado', 'La María I', 'La María II', 'Las Margaritas', 'Portal de Castilla'];
+let RUR = ['Arenillo', 'Bolívar', 'Bolo Azul', 'Bolo Blanco', 'Bolo Hartonal', 'El Líbano', 'El Nogal', 'El Recreo', 'El Retiro', 'La Carbonera', 'La Feria', 'La Floresta', 'La Fría', 'La Granja', 'La Ruiza', 'La Tupia', 'Lomitas', 'Los Pinos', 'Párraga', 'Potrerito', 'San Antonio', 'San Isidro', 'Vallecito'];
+const PAYS = [['cash', 'Efectivo'], ['bre', 'Bre-B', '/img/pago-bre.jpg'], ['nequi', 'Nequi', '/img/pago-nequi.jpg'], ['card', 'Tarjeta de crédito'], ['debit', 'Tarjeta débito'], ['siste', 'Sistecrédito', '/img/pago-siste.jpg']];
+const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const HORAS = []; for (let m = 0; m < 1440; m += 30) HORAS.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+const hTx = t => { const [h, m] = t.split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' a. m.' : ' p. m.'); };
+const hOpts = sel => HORAS.map(t => `<option value="${t}"${t === sel ? ' selected' : ''}>${hTx(t)}</option>`).join('');
+
+/* ---------- dibujar las partes del formulario ---------- */
+function pintaZonas(sel) { const z = $('#zona'), v = sel ?? z.value, o = L => L.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const conoce = !v || URB.includes(v) || RUR.includes(v) || v === '__otro';
+  z.innerHTML = '<option value="">Elige el barrio o corregimiento</option><optgroup label="Zona urbana (barrios)">' + o(URB) + '</optgroup><optgroup label="Zona rural (corregimientos)">' + o(RUR) + `</optgroup><option value="__otro"${v === '__otro' || !conoce ? ' selected' : ''}>Otro lugar</option>`;
+  if (!conoce) $('#zonaOtra').value = v; $('#zonaO-w').hidden = z.value !== '__otro'; }
+pintaZonas();
+$('#pagos').innerHTML = PAYS.map(([k, n, img]) => `<label class="pill"><input type="checkbox" name="pago" value="${k}"><span><i class="bx">${IC.chk}</i>${img ? `<img src="${img}" alt="">` : ''}${img && k !== 'nequi' ? `<b class="sr">${n}</b>` : n}</span></label>`).join('');
+$('#festH').innerHTML = hOpts('14:00');
+$('#hrs').innerHTML = DIAS.map((d, i) => `<div class="hr${i > 5 ? ' off' : ''}" data-d="${i}"><label class="dia"><input type="checkbox"${i > 5 ? '' : ' checked'} aria-label="Abro el ${d.toLowerCase()}">${d}</label>
+  <button type="button" class="tb" data-t2="1">+ Otro horario</button><div class="ts"><select class="ho" aria-label="${d}: abre">${hOpts('08:00')}</select><span>a</span><select class="hc" aria-label="${d}: cierra">${hOpts(i === 5 ? '13:00' : '18:00')}</select>
+  <span class="t2" hidden><span>y</span><select class="ho2" aria-label="${d}: abre otra vez">${hOpts('14:00')}</select><span>a</span><select class="hc2" aria-label="${d}: cierra otra vez">${hOpts('18:00')}</select></span></div></div>`).join('');
+
+/* fotos: el logo (1) y las del negocio (3). Cada casilla vacía es un botón para elegir la foto. */
+const IMG = { logo: '', fotos: ['', '', ''] };
+function casilla(k, i) { const v = k === 'logo' ? IMG.logo : IMG.fotos[i], id = k === 'logo' ? 'logo-f' : 'foto-f' + i, n = k === 'logo' ? 'el logo' : 'la foto ' + (i + 1);
+  return v ? `<img src="${esc(v)}" alt="${k === 'logo' ? 'Logo elegido' : 'Foto ' + (i + 1) + ' del negocio'}"><button type="button" class="x" data-quita="${k}" data-i="${i}" aria-label="Quitar ${n}">${IC.x}</button>`
+    : `<label for="${id}">${IC.cam}<span>${k === 'logo' ? 'Elegir logo' : 'Foto ' + (i + 1)}</span></label><input type="file" id="${id}" accept="image/*" data-pon="${k}" data-i="${i}">`; }
+function pintaFotos() { $('#logo-p').innerHTML = casilla('logo'); $('#fotos-p').innerHTML = IMG.fotos.map((_, i) => `<div class="pic" id="pic-${i}">${casilla('fotos', i)}</div>`).join(''); }
+pintaFotos();
+/* reduce la imagen hasta que quepa: primero tamaño y calidad buenos, después menos */
+const cargaImg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; });
+async function reduce(f, pasos, tope) { const im = await cargaImg(f); let d = '';
+  for (const [max, q] of pasos) { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    d = c.toDataURL('image/webp', q); if (!/^data:image\/webp/.test(d)) d = c.toDataURL('image/jpeg', q); if (d.length <= tope) return d; }
+  return ''; }
+document.addEventListener('change', async e => { const t = e.target; if (!t.dataset || !t.dataset.pon) return; const f = t.files && t.files[0]; if (!f) return;
+  const k = t.dataset.pon, i = +t.dataset.i, box = k === 'logo' ? $('#logo-p') : $('#pic-' + i); $('#fotos-e').textContent = '';
+  if (!/^image\//.test(f.type)) { $('#fotos-e').textContent = 'Ese archivo no es una imagen. Elige una foto.'; return; }
+  box.classList.add('busy');
+  try { const d = k === 'logo' ? await reduce(f, [[480, .86], [400, .8], [320, .72], [256, .62]], 88000) : await reduce(f, [[1280, .78], [1100, .72], [960, .66], [820, .6], [700, .55]], 270000);
+    if (!d) throw new Error('grande'); if (k === 'logo') IMG.logo = d; else IMG.fotos[i] = d; }
+  catch (x) { $('#fotos-e').textContent = 'No se pudo usar esa imagen. Prueba con otra foto (JPG o PNG).'; }
+  box.classList.remove('busy'); pintaFotos(); const fx = (k === 'logo' ? $('#logo-p') : $('#pic-' + i)).querySelector('.x'); fx && fx.focus(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-quita]'); if (!b) return; const k = b.dataset.quita, i = +b.dataset.i; if (k === 'logo') IMG.logo = ''; else IMG.fotos[i] = '';
+  pintaFotos(); const l = (k === 'logo' ? $('#logo-p') : $('#pic-' + i)).querySelector('label'); l && l.focus(); });
+
+/* lo que aparece según lo elegido */
+const radio = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value || '';
+function muestra() { $('#festH-w').hidden = radio('fest') !== 'hasta'; const d = radio('dom') === 'si'; $('#domG-w').hidden = !d; $('#domC-w').hidden = !d || radio('domG') !== 'paid';
+  $('#zonaO-w').hidden = $('#zona').value !== '__otro';
+  $$('.hr').forEach(r => r.classList.toggle('off', !r.querySelector('.dia input').checked)); $('#desc-n').textContent = $('#desc').value.length + ' / 80'; }
+document.addEventListener('change', () => { muestra(); guarda(); });
+document.addEventListener('input', e => { if (e.target.id === 'domC') { const n = e.target.value.replace(/\D/g, ''); e.target.value = n ? '$ ' + (+n).toLocaleString('es-CO') : ''; } muestra(); guarda(); });
+$('#tel2-b').addEventListener('click', () => { $('#tel2-w').hidden = false; $('#tel2-b').hidden = true; $('#tel2').focus(); });
+$('#hrs').addEventListener('click', e => { const b = e.target.closest('[data-t2]'); if (!b) return; const r = b.closest('.hr'), t2 = r.querySelector('.t2'), on = t2.hidden;
+  t2.hidden = !on; b.textContent = on ? 'Quitar' : '+ Otro horario'; b.classList.toggle('q', on);
+  /* horario partido: si el primer turno iba hasta la tarde, queda de mañana (hasta las 12) y el segundo de 2 a la hora de cierre */
+  if (on) { const hc = r.querySelector('.hc'); if (hc.value > '13:00') { r.querySelector('.hc2').value = hc.value; hc.value = '12:00'; r.querySelector('.ho2').value = '14:00'; } }
+  guarda(); });
+$('#hrs-cp').addEventListener('click', () => { const on = $$('.hr').filter(r => r.querySelector('.dia input').checked); if (on.length < 2) { toast('Marca primero los días que abres.'); return; }
+  const a = on[0], v = ['.ho', '.hc', '.ho2', '.hc2'].map(s => a.querySelector(s).value), two = !a.querySelector('.t2').hidden;
+  on.slice(1).forEach(r => { ['.ho', '.hc', '.ho2', '.hc2'].forEach((s, j) => { r.querySelector(s).value = v[j]; }); r.querySelector('.t2').hidden = !two; const b = r.querySelector('[data-t2]'); b.textContent = two ? 'Quitar' : '+ Otro horario'; b.classList.toggle('q', two); });
+  toast('Listo: ' + on.length + ' días con el horario del ' + a.querySelector('.dia').textContent.trim().toLowerCase() + '.'); guarda(); });
+
+/* ---------- leer y poner los datos ---------- */
+const dig = s => String(s || '').replace(/\D/g, '');
+const val = id => $('#' + id).value.trim();
+function horario() { const o = []; $$('.hr').forEach(r => { if (!r.querySelector('.dia input').checked) return; const p = [], a = r.querySelector('.ho').value, b = r.querySelector('.hc').value; if (a !== b) p.push(a + '-' + b);
+  if (!r.querySelector('.t2').hidden) { const c = r.querySelector('.ho2').value, d = r.querySelector('.hc2').value; if (c !== d) p.push(c + '-' + d); } if (p.length) o.push(r.dataset.d + '=' + p.join(',')); });
+  return o.join(';'); }
+function lee() { const zona = $('#zona').value, dom = radio('dom'), domG = dom === 'si' ? radio('domG') : '';
+  return { nombre: val('nombre').replace(/\s+/g, ' '), correo: val('correo').toLowerCase(), tel: val('tel'), tel2: $('#tel2-w').hidden ? '' : val('tel2'), negocio: val('negocio').replace(/\s+/g, ' '), desc: val('desc').replace(/\s+/g, ' '),
+    zona: zona === '__otro' ? val('zonaOtra') : zona, dir: val('dir'), ref: val('ref'), fest: radio('fest'), festH: radio('fest') === 'hasta' ? $('#festH').value : '',
+    dom, domG, domC: domG === 'paid' ? Math.min(999999, +dig($('#domC').value) || 0) : 0, pagos: $$('input[name=pago]:checked').map(i => i.value),
+    redes: { ig: val('ig'), fb: val('fb'), tt: val('tt'), web: val('web') }, hor: horario(), logo: IMG.logo, fotos: IMG.fotos.filter(Boolean) }; }
+function pon(d) { ['nombre', 'correo', 'tel', 'negocio', 'desc', 'dir', 'ref'].forEach(k => { if (d[k] != null) $('#' + k).value = d[k]; }); if (d.correo) $('#correo2').value = d.correo;
+  if (d.tel2) { $('#tel2-w').hidden = false; $('#tel2-b').hidden = true; $('#tel2').value = d.tel2; }
+  pintaZonas(d.zona || '');
+  ['fest', 'dom', 'domG'].forEach(n => { const i = document.querySelector(`input[name="${n}"][value="${d[n]}"]`); if (i) i.checked = true; });
+  if (d.festH) $('#festH').value = d.festH; if (d.domC) $('#domC').value = '$ ' + (+d.domC).toLocaleString('es-CO');
+  $$('input[name=pago]').forEach(i => { i.checked = (d.pagos || []).includes(i.value); });
+  const r = d.redes || {}; ['ig', 'fb', 'tt', 'web'].forEach(k => { $('#' + k).value = r[k] || ''; });
+  if (typeof d.hor === 'string') { const H = {}; d.hor.split(';').filter(Boolean).forEach(x => { const [k, v] = x.split('='); H[k] = (v || '').split(','); });
+    $$('.hr').forEach(row => { const h = H[row.dataset.d]; row.querySelector('.dia input').checked = !!h; if (!h) return; const [a, b] = (h[0] || '').split('-'); if (a) row.querySelector('.ho').value = a; if (b) row.querySelector('.hc').value = b;
+      const t2 = row.querySelector('.t2'), bt = row.querySelector('[data-t2]'); t2.hidden = !h[1]; bt.textContent = h[1] ? 'Quitar' : '+ Otro horario'; bt.classList.toggle('q', !!h[1]);
+      if (h[1]) { const [c, e] = h[1].split('-'); row.querySelector('.ho2').value = c; row.querySelector('.hc2').value = e; } }); }
+  if (typeof d.logo === 'string' && /^data:image\/(webp|jpeg);base64,/.test(d.logo)) IMG.logo = d.logo;
+  if (Array.isArray(d.fotos)) IMG.fotos = [0, 1, 2].map(i => typeof d.fotos[i] === 'string' && /^data:image\/(webp|jpeg);base64,/.test(d.fotos[i]) ? d.fotos[i] : '');
+  if ($('#acepta') && d.acepta) $('#acepta').checked = true;
+  pintaFotos(); muestra(); }
+/* borrador de los textos en este teléfono */
+let cargado = false;
+function guarda() { if (!cargado) return; try { const d = lee(); delete d.logo; delete d.fotos; localStorage.setItem('qh_insc', JSON.stringify(d)); } catch (e) {} }
+
+/* ---------- revisar antes de enviar ---------- */
+function marca(id, msg) { const i = $('#' + id), e = $('#' + id + '-e'); if (e) e.textContent = msg || ''; if (i) i.setAttribute('aria-invalid', msg ? 'true' : 'false'); return !msg; }
+function revisa(d) { const okC = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(d.correo), t = dig(d.tel);
+  const r = [marca('nombre', d.nombre.length < 2 ? 'Escribe el nombre del dueño o representante.' : ''),
+    marca('correo', !d.correo ? 'Escribe tu correo electrónico.' : !okC ? 'Revisa el correo: debe ser como nombre@gmail.com.' : ''),
+    marca('correo2', !val('correo2') ? 'Escribe otra vez tu correo para confirmarlo.' : val('correo2').toLowerCase() !== d.correo ? 'Los dos correos no son iguales. Revísalos.' : ''),
+    marca('negocio', d.negocio.length < 2 ? 'Escribe el nombre del negocio.' : ''),
+    marca('desc', d.desc.length < 3 ? 'Escribe una descripción corta del negocio.' : ''),
+    marca('tel', !t.length ? 'Escribe el teléfono del negocio (el de WhatsApp).' : t.length < 7 ? 'Revisa el teléfono: le faltan números.' : ''),
+    marca('acepta', $('#acepta').checked ? '' : 'Para enviar tu inscripción, marca que aceptas los Términos y la Política de privacidad.')];
+  if (!r.every(Boolean)) { const p = document.querySelector('[aria-invalid="true"]'); if (p) { p.focus({ preventScroll: true }); p.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } return false; }
+  return true; }
+['nombre', 'correo', 'correo2', 'negocio', 'desc', 'tel', 'acepta'].forEach(id => $('#' + id).addEventListener('input', () => { if ($('#' + id).getAttribute('aria-invalid') === 'true') marca(id, ''); }));
+$('#acepta').addEventListener('change', () => marca('acepta', ''));
+
+/* ---------- conexión ---------- */
+let fs = null, auth = null, uid = '', previo = null;
+const pantallaListo = d => { $('#main').hidden = true; $('#done').hidden = false; const est = d.estado || 'nueva';
+  $('#doneT').textContent = est === 'creada' ? 'Tu tienda ya está creada' : est === 'descartada' ? 'Tu inscripción no se aprobó' : 'Recibimos tu inscripción';
+  $('#doneP').textContent = est === 'creada' ? 'Revisa tu WhatsApp: te enviamos tu correo y tu clave para entrar a Mi Pradera. Confirma tu correo con el enlace que te llegó.' : est === 'descartada' ? 'Si crees que es un error, escríbenos desde el formulario «Escríbenos» de Mi Pradera.' : 'El administrador va a crear tu tienda. Te escribiremos al WhatsApp del negocio con tu correo y una clave para entrar.';
+  $('#corregir').hidden = est !== 'nueva';
+  $('#doneL').innerHTML = [['Negocio', d.negocio], ['Dueño o representante', d.nombre], ['Correo', d.correo], ['WhatsApp', d.tel], ['Enviada', d.act ? new Date(d.act).toLocaleString('es-CO', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : '']].filter(x => x[1]).map(x => `<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('');
+  scrollTo(0, 0); $('#done').focus({ preventScroll: true }); };
+$('#corregir').addEventListener('click', () => { $('#done').hidden = true; $('#main').hidden = false; if (previo) { pon(previo); $('#enviar').textContent = 'Guardar cambios'; } $('#nombre').focus(); scrollTo(0, 0); });
+async function conecta() {
+  if (typeof firebase === 'undefined') throw new Error('nofb');
+  if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(CFG);
+  if (/(^|\.)mipradera\.com\.co$/.test(location.hostname) && firebase.appCheck) { try { firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(RC_ENT), true); } catch (e) {} }
+  fs = firebase.firestore(); auth = firebase.auth(); auth.languageCode = 'es';
+  let u = await new Promise(ok => { const un = auth.onAuthStateChanged(x => { un && un(); ok(x); }); });
+  if (!u) { await auth.signInAnonymously(); u = auth.currentUser; }
+  uid = u && u.uid || ''; if (!uid) throw new Error('nouid');
+  return u; }
+/* barrios y corregimientos como los tiene hoy la página (el administrador los cambia en el panel) */
+async function listas() {
+  try { const m = await fs.collection('meta').doc('site').get(), s = m.exists ? m.data() || {} : {};
+    const z = s.zonas || {}; if (Array.isArray(z.urb) && z.urb.length) URB = z.urb.filter(x => typeof x === 'string'); if (Array.isArray(z.rur) && z.rur.length) RUR = z.rur.filter(x => typeof x === 'string');
+    URB = URB.slice().sort((a, b) => a === 'Centro' ? -1 : b === 'Centro' ? 1 : a.localeCompare(b, 'es')); RUR = RUR.slice().sort((a, b) => a.localeCompare(b, 'es'));
+  } catch (e) {}
+  const zv = $('#zona').value === '__otro' ? val('zonaOtra') || '__otro' : $('#zona').value;
+  pintaZonas(zv); muestra(); }
+
+/* ---------- enviar ---------- */
+$('#fi').addEventListener('submit', async e => { e.preventDefault(); const E = $('#enviar-e'), b = $('#enviar'); E.textContent = '';
+  const d = lee(); if (!revisa(d)) return;
+  b.disabled = true; const t0 = b.textContent; b.textContent = 'Enviando…';
+  try { if (!fs || !uid) await conecta();
+    const now = Date.now(), doc = { uid, ts: previo && previo.ts || now, act: now, estado: 'nueva', acepta: previo && previo.acepta || now, ...d };
+    await fs.collection('inscripciones').doc(uid).set(doc);
+    previo = doc; try { localStorage.removeItem('qh_insc'); } catch (x) {}
+    pantallaListo(doc); }
+  catch (x) { const c = x && x.code || ''; E.textContent = c === 'permission-denied' ? 'No se pudo guardar. Revisa que la fecha y la hora de tu teléfono estén bien, y que las fotos no sean muy pesadas. Vuelve a intentarlo.' : c === 'unavailable' || /network/i.test(c) ? 'Sin conexión. Revisa tu internet y vuelve a tocar «' + t0 + '».' : 'No se pudo enviar. Vuelve a intentarlo en un momento.'; }
+  b.disabled = false; b.textContent = t0; });
+
+/* ---------- arranque ---------- */
+try { const b = JSON.parse(localStorage.getItem('qh_insc') || 'null'); if (b && typeof b === 'object') pon(b); } catch (e) {}
+muestra(); cargado = true;
+try { const u = await conecta();
+  /* si ya tiene cuenta en Mi Pradera, sus datos salen escritos (nombre, correo y teléfono del perfil, v261) */
+  if (u && !u.isAnonymous) { let p = {}; try { p = JSON.parse(u.displayName || '{}') || {}; } catch (x) { p = { n: u.displayName }; }
+    if (!val('nombre') && p.n) $('#nombre').value = String(p.n).slice(0, 60); if (!val('correo') && (u.email || p.e) && !/@cel\.qhep\.app$/.test(u.email || '')) { $('#correo').value = u.email || p.e; $('#correo2').value = u.email || p.e; } if (!val('tel') && p.w) $('#tel').value = p.w; }
+  await listas();
+  const s = await fs.collection('inscripciones').doc(uid).get();
+  if (s.exists) { previo = s.data(); if ((previo.estado || 'nueva') !== 'nueva') pantallaListo(previo);
+    else { $('#aviso').hidden = false; $('#aviso').innerHTML = '<b>Ya enviaste tu inscripción</b> desde este teléfono. Puedes corregirla aquí y tocar «Guardar cambios».'; pon(previo); $('#enviar').textContent = 'Guardar cambios'; } }
+} catch (e) { /* sin conexión: el formulario se puede llenar y se vuelve a intentar al enviar */ }
+})();
+</script>
+</body>
+</html>

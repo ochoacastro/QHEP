@@ -1980,6 +1980,33 @@
  },
  {
   "t": "js",
+  "tag": "<script id=\"v492-festivos\">",
+  "f": "codigo/v492-festivos.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v492-boton-inscribir\">",
+  "f": "codigo/v492-boton-inscribir.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v492-inscripciones\">",
+  "f": "codigo/v492-inscripciones.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
   "tag": "<script>",
   "fs": [
    "codigo/principal/01-cats.js",

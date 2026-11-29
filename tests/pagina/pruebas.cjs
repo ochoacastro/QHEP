@@ -1295,7 +1295,10 @@ const PRUEBAS = {
     await p.evaluate(() => { closeModal(1); scrollTo(0, 0) }); await p.waitForTimeout(300);
     const a = await p.evaluate(() => ({ ocultas: [...document.querySelectorAll('.rv:not(.rv-in)')].length, arriba: [...document.querySelectorAll('.hubhero.rv,.hubg.rv')].length }));
     check('Lo que está más abajo espera para aparecer; lo de arriba sale de una vez', a.ocultas >= 1 && a.arriba === 0, JSON.stringify(a));
-    await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(500); await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(900);
+    // v492: se baja por partes, como con el dedo (el botón «Inscribe tu negocio» alargó la página: un salto directo al final
+    // pasaba por encima de los bloques sin que se vieran, y así no aparecen)
+    for (let y = 0; y <= await p.evaluate(() => document.documentElement.scrollHeight); y += 300) { await p.evaluate(v => scrollTo(0, v), y); await p.waitForTimeout(120) }
+    await p.waitForTimeout(400); await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(900);
     const b = await p.evaluate(() => ({ ocultas: [...document.querySelectorAll('.rv:not(.rv-in)')].length, foto: (document.querySelector('.bns img') || {}).style && document.querySelector('.bns img').style.transform }));
     check('Al bajar, todo aparece y la foto de publicidad se desplaza (parallax)', b.ocultas === 0 && /translate3d/.test(b.foto || ''), JSON.stringify(b));
     await p.evaluate(() => { view = 'serv'; render() }); await p.waitForTimeout(200); await p.evaluate(() => { view = 'home'; render(); scrollTo(0, 0) }); await p.waitForTimeout(400);
@@ -1757,6 +1760,110 @@ const PRUEBAS = {
     await p.evaluate(() => { closeModal(1); cur = 'rz'; view = 'store'; render() }); await p.waitForTimeout(400);
     check('v490: en una tienda que no es de alquiler no cambia nada', await p.evaluate(() => !document.querySelector('.v490u') && !document.querySelector('.v491') && !document.querySelector('.v490p')));
     sinErrores(p, 'Alquileres'); await p.cerrar();
+  },
+  async inscripcion() { // v492: página de inscripción de tiendas (inscribir.html): obligatorios, fotos, horario, festivos y envío
+    const abrirIns = async ({ seed = {}, dark = false, user = { uid: 'anon', isAnonymous: true } } = {}) => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs\//, r => r.fulfill({ body: /app-compat/.test(r.request().url()) ? FB : '', contentType: 'application/javascript' }));
+      await ctx.route(/workers\.dev|googleapis|google\.com|fonts\./, r => r.fulfill({ status: 500, body: '' }));
+      await ctx.addInitScript(([s, u]) => { window.__seed = s; window.__authUser = u }, [seed, user]);
+      const p = await ctx.newPage(); p.errores = []; p.on('pageerror', e => p.errores.push(e.message)); p.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) p.errores.push(m.text().slice(0, 160)) });
+      await p.goto(base + '/inscribir.html'); await p.waitForTimeout(1200); p.cerrar = () => ctx.close(); return p };
+    const seed = { 'meta/site': { zonas: { urb: ['Centro', 'El Prado'], rur: ['Bolo Azul'] } } };
+    let p = await abrirIns({ seed });
+    check('Se dibuja con el título y el formulario', await p.evaluate(() => /Inscribe tu negocio/.test(document.querySelector('h1').textContent) && !!document.getElementById('fi')));
+    check('No pide categoría ni subcategoría (las elige el administrador)', await p.evaluate(() => !document.getElementById('grupo') && !document.getElementById('sub') && !/Subcategor/.test(document.getElementById('fi').textContent)));
+    await p.evaluate(() => document.getElementById('enviar').click()); await p.waitForTimeout(300);
+    check('Sin datos no envía y marca los obligatorios', await p.evaluate(() => ['nombre', 'correo', 'correo2', 'negocio', 'desc', 'tel', 'acepta'].every(id => document.getElementById(id).getAttribute('aria-invalid') === 'true') && !window.__fake.docs['inscripciones/anon']));
+    await p.evaluate(() => { const v = (id, x) => { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })) };
+      v('nombre', 'Marta Gómez'); v('correo', 'Marta@Correo.co'); v('correo2', 'marta@correo.com'); v('negocio', 'Panadería La Espiga'); v('desc', 'Pan caliente y tortas'); v('tel', '300 123 4567');
+      document.getElementById('acepta').checked = true; document.getElementById('enviar').click() }); await p.waitForTimeout(300);
+    check('Los dos correos distintos: lo dice y no envía', await p.evaluate(() => /no son iguales/.test(document.getElementById('correo2-e').textContent) && !window.__fake.docs['inscripciones/anon']));
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC', 'base64');
+    await p.setInputFiles('#logo-f', { name: 'logo.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(500);
+    await p.setInputFiles('#foto-f1', { name: 'f.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(500);
+    check('El logo y una foto se ven elegidos, con su botón para quitarlos', await p.evaluate(() => /^data:image\/(webp|jpeg)/.test((document.querySelector('#logo-p img') || {}).src || '') && !!document.querySelector('#pic-1 img') && !document.querySelector('#pic-0 img') && document.querySelectorAll('.pic .x').length === 2));
+    await p.evaluate(() => { const v = (id, x) => { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })) }; v('correo2', 'marta@correo.co');
+      const z = document.getElementById('zona'); z.value = 'Centro'; z.dispatchEvent(new Event('change', { bubbles: true })); v('dir', 'Calle 5 # 8-20'); v('ref', 'Frente al parque');
+      const sab = document.querySelector('.hr[data-d="5"]'); sab.querySelector('[data-t2]').click();
+      document.querySelector('[name=fest][value=hasta]').click(); document.getElementById('festH').value = '13:00';
+      document.querySelector('[name=dom][value=si]').click(); document.querySelector('[name=domG][value=paid]').click(); v('domC', '3500');
+      document.querySelector('[name=pago][value=cash]').click(); document.querySelector('[name=pago][value=nequi]').click(); v('ig', '@laespiga');
+      document.getElementById('enviar').click() }); await p.waitForTimeout(800);
+    const d = await p.evaluate(() => window.__fake.docs['inscripciones/anon']);
+    check('Envía y guarda en inscripciones/<uid> con los obligatorios', !!d && d.uid === 'anon' && d.estado === 'nueva' && d.nombre === 'Marta Gómez' && d.correo === 'marta@correo.co' && d.negocio === 'Panadería La Espiga' && d.tel === '300 123 4567' && d.acepta > 0, JSON.stringify(d && { ...d, logo: 0, fotos: 0 }));
+    check('Guarda dirección, domicilio, pagos y redes, sin categoría', !!d && !('grupo' in d) && !('sub' in d) && d.zona === 'Centro' && d.ref === 'Frente al parque' && d.dom === 'si' && d.domG === 'paid' && d.domC === 3500 && d.pagos.join() === 'cash,nequi' && d.redes.ig === '@laespiga');
+    check('Horario en un solo texto (sábado partido, domingo cerrado) y festivos hasta la 1:00 p. m.', !!d && d.hor === '0=08:00-18:00;1=08:00-18:00;2=08:00-18:00;3=08:00-18:00;4=08:00-18:00;5=08:00-13:00,14:00-18:00' && d.fest === 'hasta' && d.festH === '13:00', d && d.hor);
+    check('Logo y una foto como imagen reducida, dentro del tamaño de las reglas', !!d && /^data:image\/(webp|jpeg);base64,/.test(d.logo) && d.logo.length <= 88000 && d.fotos.length === 1 && d.fotos[0].length <= 270000);
+    check('Después de enviar sale «Recibimos tu inscripción» con «Corregir mi inscripción»', await p.evaluate(() => !document.getElementById('done').hidden && /Recibimos/.test(document.getElementById('doneT').textContent) && !document.getElementById('corregir').hidden));
+    await p.evaluate(() => document.getElementById('corregir').click()); await p.waitForTimeout(300);
+    check('«Corregir» vuelve al formulario con lo enviado y «Guardar cambios»', await p.evaluate(() => document.getElementById('negocio').value === 'Panadería La Espiga' && document.getElementById('enviar').textContent === 'Guardar cambios' && !!document.querySelector('#logo-p img')));
+    sinErrores(p, 'Inscripción'); await p.cerrar();
+    p = await abrirIns({ seed: { 'inscripciones/anon': { uid: 'anon', ts: 1, act: 1, estado: 'nueva', acepta: 1, nombre: 'Luis', correo: 'l@x.co', tel: '3001112233', negocio: 'Taller Luis', desc: 'Motos', hor: '6=09:00-13:00', fest: 'no' } } });
+    check('Al volver desde el mismo teléfono: aviso «Ya enviaste» y el formulario con sus datos', await p.evaluate(() => !document.getElementById('aviso').hidden && document.getElementById('negocio').value === 'Taller Luis' && document.querySelector('.hr[data-d="6"] input').checked && !document.querySelector('.hr[data-d="0"] input').checked && document.querySelector('[name=fest][value=no]').checked));
+    await p.cerrar();
+    p = await abrirIns({ dark: true, seed: { 'inscripciones/anon': { uid: 'anon', ts: 1, act: 1, estado: 'creada', acepta: 1, nombre: 'Luis', correo: 'l@x.co', tel: '3001112233', negocio: 'Taller Luis', desc: 'Motos' } } });
+    check('Ya creada: «Tu tienda ya está creada» y sin «Corregir»', await p.evaluate(() => !document.getElementById('done').hidden && /ya está creada/.test(document.getElementById('doneT').textContent) && document.getElementById('corregir').hidden));
+    check('Modo oscuro: fondo negro', await p.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)'));
+    sinErrores(p, 'Inscripción ya creada'); await p.cerrar();
+  },
+  async inscripcionesAdmin() { // v492: el administrador crea la tienda y la cuenta desde la inscripción
+    const img = 'data:image/webp;base64,UklGRhYAAABXRUJQVlA4TAoAAAAvAAAAAAfQ//73';
+    const ins = { uid: 'anX', ts: 1, act: 2, estado: 'nueva', acepta: 1, nombre: 'Marta Gómez', correo: 'marta@correo.co', tel: '300 123 4567', tel2: '', negocio: 'Panadería La Espiga', desc: 'Pan caliente y tortas', zona: 'Centro', dir: 'Calle 5 # 8-20', ref: 'Frente al parque', fest: 'hasta', festH: '13:00', dom: 'si', domG: 'paid', domC: 3500, pagos: ['cash', 'nequi', 'xx'], redes: { ig: '@laespiga', fb: '', tt: '', web: '' }, hor: '0=08:00-18:00;5=08:00-12:00,14:00-18:00', logo: img, fotos: [img, 'javascript:alert(1)'] };
+    const p = await abrir({ admin: true, seed: { 'inscripciones/anX': ins, 'inscripciones/anY': { ...ins, uid: 'anY', negocio: 'Ya hecha', estado: 'creada', sid: 'bOLD' } } });
+    await p.evaluate(() => { closeModal(1); view = 'admin'; render() }); await p.waitForTimeout(600);
+    check('Pestaña «Inscripciones» con 1 por crear (en rojo)', await p.evaluate(() => { const b = document.querySelector('.tabs.admg [data-v="ins"]'); return !!b && /Inscripciones/.test(b.textContent) && b.querySelector('.admn') && b.querySelector('.admn').textContent === '1' && !b.querySelector('.admn').dataset.z }));
+    await p.evaluate(() => { at = 'ins'; render() }); await p.waitForTimeout(400);
+    check('Cada inscripción es una tarjeta con bloques y solo las imágenes válidas', await p.evaluate(() => { const d = document.querySelector('.insk[data-insk="anX"]'); const t = d.textContent; const H = [...d.querySelectorAll('.insb2 h4')].map(h => h.textContent).join('|');
+      return /Marta Gómez/.test(t) && /marta@correo\.co/.test(t) && /Sábado: 8:00/.test(t) && /Abre hasta las 1:00/.test(t) && /Efectivo, Nequi/.test(t) && d.querySelectorAll('.insimg img').length === 2 && !d.innerHTML.includes('javascript:') && H === 'Contacto|El negocio|Dirección|Horario|Domicilios y pagos|Redes sociales|Logo y fotos' && /Nueva/.test(d.querySelector('.insk-e').textContent) }));
+    check('La ya creada va en «Tiendas creadas», con «Tienda creada» y «Eliminar tarjeta»', await p.evaluate(() => { const g = [...document.querySelectorAll('.insg')].find(x => /Tiendas creadas \(1\)/.test(x.querySelector('h3').textContent)), k = g && g.querySelector('.insk[data-insk="anY"]'); return !!k && /Tienda creada/.test(k.querySelector('.insk-e').textContent) && /Eliminar tarjeta/.test(k.querySelector('[data-insc="borrar"]').textContent) && !k.querySelector('[data-insc="crear"]') }));
+    await p.evaluate(() => document.querySelector('.insk[data-insk="anY"] [data-insc="borrar"]').click()); await p.waitForTimeout(300);
+    check('«Eliminar tarjeta» avisa que la tienda no se borra y quita la tarjeta', await p.evaluate(async () => { const ok = /La tienda no se borra/.test(document.getElementById('cfm-t').textContent); document.getElementById('cfm-ok').click(); await new Promise(r => setTimeout(r, 500)); return ok && !window.__fake.docs['inscripciones/anY'] && !document.querySelector('.insk[data-insk="anY"]') }));
+    await p.evaluate(() => { window.__cuentas = []; window.authB = async () => ({ languageCode: '', createUserWithEmailAndPassword: async (e, pw) => { window.__cuentas.push([e, pw]); return { user: { uid: 'NU1', updateProfile: async o => { window.__perfil = o }, sendEmailVerification: async () => { window.__verif = 1 } } } }, signOut: async () => { window.__salio = 1 } });
+      window.r2up = async d => 'https://pub-419ea53b95de40199910716cc66fd035.r2.dev/u/adm/1-abcdef12.webp';
+      document.querySelector('[data-insc="crear"][data-id="anX"]').click() }); await p.waitForTimeout(400);
+    check('«Crear tienda y cuenta» abre la ventana con una clave y la categoría y la subcategoría sin elegir', await p.evaluate(() => /Crear tienda y cuenta/.test(document.querySelector('#ov h2').textContent) && document.getElementById('ic-grp').value === '' && document.getElementById('ic-sub').disabled && /^[A-Z][a-z]{3}-[A-Z][a-z]{3}-\d{4}$/.test(document.getElementById('ic-pw').value)));
+    await p.evaluate(() => document.querySelector('[data-insc="hacer"]').click()); await p.waitForTimeout(200);
+    check('Sin elegir la categoría no crea nada y lo dice', await p.evaluate(() => /Elige la categoría/.test(document.getElementById('err').textContent) && !window.__cuentas.length));
+    check('Al elegir la categoría, la subcategoría trae solo las de esa categoría', await p.evaluate(() => { const g = document.getElementById('ic-grp'); g.value = 'Comidas'; g.dispatchEvent(new Event('change', { bubbles: true }));
+      const s = document.getElementById('ic-sub'), o = [...s.options].map(x => x.value).filter(Boolean); return !s.disabled && o.includes('Panaderías y pastelerías') && o.includes('Restaurantes') && !o.includes('Droguerías') }));
+    await p.evaluate(() => document.querySelector('[data-insc="hacer"]').click()); await p.waitForTimeout(200);
+    check('Sin elegir la subcategoría tampoco crea nada', await p.evaluate(() => /Elige la subcategoría/.test(document.getElementById('err').textContent) && !window.__cuentas.length));
+    await p.evaluate(() => { const s = document.getElementById('ic-sub'); s.value = 'Panaderías y pastelerías'; s.dispatchEvent(new Event('change', { bubbles: true })) });
+    const pw = await p.evaluate(() => document.getElementById('ic-pw').value);
+    await p.evaluate(() => document.querySelector('[data-insc="hacer"]').click()); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => ({ s: window.__fake.docs['stores/bNU1'], i: window.__fake.docs['inscripciones/anX'], c: window.__cuentas, perfil: window.__perfil, verif: window.__verif, salio: window.__salio, k: sha256('mail:marta@correo.co'), h: document.querySelector('#ov h2').textContent, wa: (document.querySelector('#ov a[href^="https://wa.me/"]') || {}).href || '', adm: firebase.auth().currentUser && firebase.auth().currentUser.uid }));
+    check('Crea la cuenta con el correo y la clave, su perfil y el correo para confirmar, sin tocar la sesión del administrador', r.c.length === 1 && r.c[0][0] === 'marta@correo.co' && r.c[0][1] === pw && /"n":"Marta Gómez"/.test(r.perfil.displayName) && /"w":"3001234567"/.test(r.perfil.displayName) && r.verif === 1 && r.salio === 1 && r.adm === ADMIN_UID, JSON.stringify({ c: r.c, adm: r.adm }));
+    check('Crea la tienda «b»+uid a nombre de la cuenta nueva', !!r.s && r.s.ownerUid === 'NU1' && r.s.ownerKey === r.k && r.s.name === 'Panadería La Espiga' && r.s.cat === 'Panaderías y pastelerías' && r.s.owner === 'Marta Gómez', JSON.stringify(r.s));
+    check('La tienda lleva horario, festivos, domicilio, pagos, redes, logo y fotos en R2', !!r.s && r.s.hrs['5'] === '08:00-12:00,14:00-18:00' && r.s.days.join() === '0,5' && r.s.hol === 'hasta' && r.s.holC === '13:00' && r.s.delivery === 'Sí, hago domicilios' && r.s.dfee === 'paid' && r.s.dcost === '3500' && r.s.pays.join() === 'cash,nequi' && /instagram\.com\/laespiga/.test(r.s.social.ig) && /^https:\/\/pub-/.test(r.s.logo) && r.s.gal.length === 1 && r.s.zone === 'Centro' && r.s.ref === 'Frente al parque' && r.s.wa.replace(/\D/g, '').endsWith('3001234567'));
+    check('La inscripción queda «creada», con la tienda y sin las imágenes', !!r.i && r.i.estado === 'creada' && r.i.sid === 'bNU1' && r.i.cuenta === 'NU1' && r.i.logo === '' && r.i.fotos.length === 0);
+    check('Queda el mensaje de WhatsApp con el correo y la clave', /Tienda creada/.test(r.h) && r.wa.startsWith('https://wa.me/573001234567') && decodeURIComponent(r.wa).includes(pw) && decodeURIComponent(r.wa).includes('marta@correo.co'));
+    // correo que ya tiene cuenta: la tienda queda a nombre de esa cuenta (por el correo), sin clave nueva
+    await p.evaluate(() => { closeModal(1); window.__fake.docs['inscripciones/anZ'] = { ...window.__fake.docs['inscripciones/anX'], uid: 'anZ', estado: 'nueva', correo: 'ya@x.co', negocio: 'Otra', logo: '', fotos: [] }; window.__fake.notify('inscripciones/anZ');
+      window.authB = async () => ({ createUserWithEmailAndPassword: async () => { throw { code: 'auth/email-already-in-use' } }, signOut: async () => {} }) }); await p.waitForTimeout(400);
+    await p.evaluate(() => { at = 'ins'; render(); document.querySelector('[data-insc="crear"][data-id="anZ"]').click() }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const g = document.getElementById('ic-grp'); g.value = 'Salud'; g.dispatchEvent(new Event('change', { bubbles: true })); const s = document.getElementById('ic-sub'); s.value = 'Droguerías'; s.dispatchEvent(new Event('change', { bubbles: true })) });
+    await p.evaluate(() => document.querySelector('[data-insc="hacer"]').click()); await p.waitForTimeout(400);
+    check('Correo con cuenta: pregunta antes de crear la tienda', await p.evaluate(() => !!document.getElementById('cfm-ok') && /Ya existe una cuenta/.test(document.getElementById('cfm-t').textContent)));
+    await p.evaluate(() => document.getElementById('cfm-ok').click()); await p.waitForTimeout(1200);
+    const z = await p.evaluate(() => { const id = Object.keys(window.__fake.docs).find(k => k.startsWith('stores/') && window.__fake.docs[k].insc === 'anZ'); return { s: id && window.__fake.docs[id], id, k: sha256('mail:ya@x.co'), wa: (document.querySelector('#ov a[href^="https://wa.me/"]') || {}).href || '' } });
+    check('… y la crea con el ownerKey de ese correo, sin ownerUid ni clave, en la subcategoría elegida', !!z.s && z.s.cat === 'Droguerías' && z.s.ownerKey === z.k && !z.s.ownerUid && /^stores\/s/.test(z.id) && /Olvid/.test(decodeURIComponent(z.wa)) && !/Clave:/.test(decodeURIComponent(z.wa)));
+    sinErrores(p, 'Inscripciones en el panel'); await p.cerrar();
+  },
+  async festivos() { // v492: festivos de Colombia, el campo en el formulario de la tienda, la ficha y el letrero
+    const p = await abrir({ seed: { 'stores/f1': { id: 'f1', name: 'Droguería', cat: 'Droguerías', wa: '3112223344', ownerKey: 'kZ', desc: 'Medicamentos', hrs: { 0: '08:00-20:00', 1: '08:00-20:00', 2: '08:00-20:00', 3: '08:00-20:00', 4: '08:00-20:00', 5: '08:00-20:00', 6: '08:00-20:00' }, days: [0, 1, 2, 3, 4, 5, 6], hol: 'hasta', holC: '14:00', _o: 1 } } });
+    check('Festivos de Colombia 2026: Reyes el lunes 12 de enero, Viernes Santo, 20 de julio, Inmaculada; no el 6 de enero', await p.evaluate(() => qhFestivo(new Date(2026, 0, 12)) && !qhFestivo(new Date(2026, 0, 6)) && qhFestivo(new Date(2026, 3, 3)) && qhFestivo(new Date(2026, 3, 2)) && qhFestivo(new Date(2026, 6, 20)) && qhFestivo(new Date(2026, 11, 8)) && qhFestivo(new Date(2026, 5, 8)) && !qhFestivo(new Date(2026, 3, 5))));
+    check('2027: San José pasa al lunes 22 de marzo y la Ascensión al lunes 10 de mayo', await p.evaluate(() => qhFestivo(new Date(2027, 2, 22)) && !qhFestivo(new Date(2027, 2, 19)) && qhFestivo(new Date(2027, 4, 10))));
+    await p.evaluate(() => { closeModal(1); cur = 'f1'; view = 'store'; render() }); await p.waitForTimeout(400);
+    check('La ficha de la tienda muestra «Festivos: Abre hasta las 2:00 p. m.»', await p.evaluate(() => /Festivos/.test(document.body.textContent) && /Abre hasta las 2:00/.test(document.body.textContent)));
+    check('Un festivo, antes de las 2: «Abierto hasta las 2:00 p. m. (festivo)»; después: cerrado', await p.evaluate(() => { const s = S.stores.find(x => x.id === 'f1'), f = window.qhFestivo, D = window.Date; window.qhFestivo = () => true;
+      const at = h => { window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else { super(2026, 0, 12, h, 0) } } }; const t = openBadge(s); window.Date = D; return t };
+      const a = at(10), b = at(15), c = (s.hol = 'no', at(10)); s.hol = 'hasta'; window.qhFestivo = f; return /Abierto hasta las 2:00/.test(a) && /Cerrado ahora \(festivo\)/.test(b) && /Cerrado hoy \(festivo\)/.test(c) }));
+    check('Un día que no es festivo: el letrero de siempre', await p.evaluate(() => { const f = window.qhFestivo; window.qhFestivo = () => false; const t = openBadge(S.stores.find(x => x.id === 'f1')); window.qhFestivo = f; return !/festivo/.test(t) }));
+    await conCuenta(p); await p.evaluate(() => { closeModal(1); shopForm() }); await p.waitForTimeout(400);
+    check('«Crea tu tienda» pregunta por los festivos en el paso del horario', await p.evaluate(() => { if (window.qhPasos) qhPasos.ver('#x-hol'); const a = document.getElementById('x-hol'), w = document.getElementById('x-holc-w'); if (!a || !w || !w.hidden) return false; a.value = 'hasta'; a.dispatchEvent(new Event('change', { bubbles: true })); return !w.hidden && a.offsetParent !== null && /Horario/.test((document.querySelector('.wzt,.wz h3') || {}).textContent || 'Horario') }));
+    check('… y lo guarda con el horario (festRead en readHours)', await p.evaluate(() => { document.getElementById('x-holc').value = '12:30'; const h = readHours(); return h.hol === 'hasta' && h.holC === '12:30' }));
+    sinErrores(p, 'Festivos'); await p.cerrar();
   },
 };
 
