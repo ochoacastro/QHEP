@@ -1766,12 +1766,10 @@ const PRUEBAS = {
       await ctx.addInitScript(([s, u]) => { window.__seed = s; window.__authUser = u }, [seed, user]);
       const p = await ctx.newPage(); p.errores = []; p.on('pageerror', e => p.errores.push(e.message)); p.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) p.errores.push(m.text().slice(0, 160)) });
       await p.goto(base + '/inscribir.html'); await p.waitForTimeout(1200); p.cerrar = () => ctx.close(); return p };
-    const seed = { 'meta/site': { catGrp: { 'Mueblerías': 'Hogar y decoración' } }, 'cats/a': { a: ['Restaurantes', '', '#B23A2E'] }, 'cats/b': { a: ['Mueblerías', '', '#9A3412'] }, 'cats/c': { a: ['Ferretería', '', '#B45309'] } };
+    const seed = { 'meta/site': { zonas: { urb: ['Centro', 'El Prado'], rur: ['Bolo Azul'] } } };
     let p = await abrirIns({ seed });
     check('Se dibuja con el título y el formulario', await p.evaluate(() => /Inscribe tu negocio/.test(document.querySelector('h1').textContent) && !!document.getElementById('fi')));
-    check('Categorías: los grupos con sus subcategorías de la base (con el grupo que puso el administrador y los nombres viejos cambiados)', await p.evaluate(() => { const g = document.getElementById('grupo'); g.value = 'Hogar y decoración'; g.dispatchEvent(new Event('change', { bubbles: true }));
-      const a = [...document.querySelectorAll('#sub option')].map(o => o.textContent); g.value = 'Construcción'; g.dispatchEvent(new Event('change', { bubbles: true })); const b = [...document.querySelectorAll('#sub option')].map(o => o.textContent);
-      return a.includes('Mueblerías') && b.includes('Ferreterías') && !b.includes('Ferretería') && b.includes('Otra (escríbela)') && !document.getElementById('sub-w').hidden }));
+    check('No pide categoría ni subcategoría (las elige el administrador)', await p.evaluate(() => !document.getElementById('grupo') && !document.getElementById('sub') && !/Subcategor/.test(document.getElementById('fi').textContent)));
     await p.evaluate(() => document.getElementById('enviar').click()); await p.waitForTimeout(300);
     check('Sin datos no envía y marca los obligatorios', await p.evaluate(() => ['nombre', 'correo', 'correo2', 'negocio', 'desc', 'tel', 'acepta'].every(id => document.getElementById(id).getAttribute('aria-invalid') === 'true') && !window.__fake.docs['inscripciones/anon']));
     await p.evaluate(() => { const v = (id, x) => { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })) };
@@ -1783,8 +1781,7 @@ const PRUEBAS = {
     await p.setInputFiles('#foto-f1', { name: 'f.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(500);
     check('El logo y una foto se ven elegidos, con su botón para quitarlos', await p.evaluate(() => /^data:image\/(webp|jpeg)/.test((document.querySelector('#logo-p img') || {}).src || '') && !!document.querySelector('#pic-1 img') && !document.querySelector('#pic-0 img') && document.querySelectorAll('.pic .x').length === 2));
     await p.evaluate(() => { const v = (id, x) => { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })) }; v('correo2', 'marta@correo.co');
-      const g = document.getElementById('grupo'); g.value = 'Comidas'; g.dispatchEvent(new Event('change', { bubbles: true })); const s = document.getElementById('sub'); s.value = '__otra'; s.dispatchEvent(new Event('change', { bubbles: true }));
-      v('subOtra', 'Postres'); const z = document.getElementById('zona'); z.value = 'Centro'; z.dispatchEvent(new Event('change', { bubbles: true })); v('dir', 'Calle 5 # 8-20'); v('ref', 'Frente al parque');
+      const z = document.getElementById('zona'); z.value = 'Centro'; z.dispatchEvent(new Event('change', { bubbles: true })); v('dir', 'Calle 5 # 8-20'); v('ref', 'Frente al parque');
       const sab = document.querySelector('.hr[data-d="5"]'); sab.querySelector('[data-t2]').click();
       document.querySelector('[name=fest][value=hasta]').click(); document.getElementById('festH').value = '13:00';
       document.querySelector('[name=dom][value=si]').click(); document.querySelector('[name=domG][value=paid]').click(); v('domC', '3500');
@@ -1792,7 +1789,7 @@ const PRUEBAS = {
       document.getElementById('enviar').click() }); await p.waitForTimeout(800);
     const d = await p.evaluate(() => window.__fake.docs['inscripciones/anon']);
     check('Envía y guarda en inscripciones/<uid> con los obligatorios', !!d && d.uid === 'anon' && d.estado === 'nueva' && d.nombre === 'Marta Gómez' && d.correo === 'marta@correo.co' && d.negocio === 'Panadería La Espiga' && d.tel === '300 123 4567' && d.acepta > 0, JSON.stringify(d && { ...d, logo: 0, fotos: 0 }));
-    check('Guarda categoría, «otra» subcategoría, dirección, domicilio, pagos y redes', !!d && d.grupo === 'Comidas' && d.sub === '' && d.subOtra === 'Postres' && d.zona === 'Centro' && d.ref === 'Frente al parque' && d.dom === 'si' && d.domG === 'paid' && d.domC === 3500 && d.pagos.join() === 'cash,nequi' && d.redes.ig === '@laespiga');
+    check('Guarda dirección, domicilio, pagos y redes, sin categoría', !!d && !('grupo' in d) && !('sub' in d) && d.zona === 'Centro' && d.ref === 'Frente al parque' && d.dom === 'si' && d.domG === 'paid' && d.domC === 3500 && d.pagos.join() === 'cash,nequi' && d.redes.ig === '@laespiga');
     check('Horario en un solo texto (sábado partido, domingo cerrado) y festivos hasta la 1:00 p. m.', !!d && d.hor === '0=08:00-18:00;1=08:00-18:00;2=08:00-18:00;3=08:00-18:00;4=08:00-18:00;5=08:00-13:00,14:00-18:00' && d.fest === 'hasta' && d.festH === '13:00', d && d.hor);
     check('Logo y una foto como imagen reducida, dentro del tamaño de las reglas', !!d && /^data:image\/(webp|jpeg);base64,/.test(d.logo) && d.logo.length <= 88000 && d.fotos.length === 1 && d.fotos[0].length <= 270000);
     check('Después de enviar sale «Recibimos tu inscripción» con «Corregir mi inscripción»', await p.evaluate(() => !document.getElementById('done').hidden && /Recibimos/.test(document.getElementById('doneT').textContent) && !document.getElementById('corregir').hidden));

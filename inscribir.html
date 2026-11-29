@@ -215,13 +215,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--a);background-color:v
         <button type="button" class="add" id="tel2-b"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar otro teléfono</button></div>
       <div class="f" id="tel2-w" hidden><label for="tel2">Otro teléfono del negocio <span class="opt">(opcional)</span></label>
         <input id="tel2" type="tel" maxlength="20" inputmode="tel" placeholder="315 765 4321"></div>
-      <div class="f"><label for="grupo">Categoría <span class="opt">(opcional)</span></label>
-        <select id="grupo" aria-describedby="grupo-h"><option value="">Elige la categoría</option></select>
-        <p class="hint" id="grupo-h">Ayuda a que te encuentren quienes buscan lo que vendes.</p></div>
-      <div class="f" id="sub-w" hidden><label for="sub">Subcategoría <span class="opt">(opcional)</span></label>
-        <select id="sub"><option value="">Elige la subcategoría</option></select></div>
-      <div class="f" id="subO-w" hidden><label for="subOtra">¿Cuál es tu tipo de negocio?</label>
-        <input id="subOtra" type="text" maxlength="40" placeholder="Ej: Tienda de mascotas, Taller de motos"></div>
     </section>
 
     <section class="sec" aria-labelledby="s3">
@@ -315,6 +308,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--a);background-color:v
    desde el mismo teléfono, ve lo que envió y lo puede corregir mientras el administrador no haya creado la tienda.
    Las imágenes se reducen aquí y van dentro del documento (data:image): sin cuenta no se puede subir a R2; el administrador
    las sube al crear la tienda. Logo hasta 88.000 letras, cada foto hasta 270.000 (las reglas aceptan 90.000 y 300.000).
+   La categoría y la subcategoría no se piden: las elige el administrador al crear la tienda (v492-inscripciones.js).
    Los textos (no las fotos) quedan de borrador en este teléfono (localStorage qh_insc) por si se cierra la página. */
 (async () => {
 const CFG = { apiKey: 'AIzaSyAeKBOFG5nBIfL1tJoLW4JiKmzySiEoNAg', authDomain: 'qhep-b812f.firebaseapp.com', projectId: 'qhep-b812f', storageBucket: 'qhep-b812f.firebasestorage.app', messagingSenderId: '799855828473', appId: '1:799855828473:web:ce1060358a18820dbbb128' };
@@ -328,15 +322,6 @@ const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false;
 try { const t = localStorage.getItem('qh_theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}
 
 /* ---------- listas: las mismas de la página principal ---------- */
-/* grupos y subcategorías de fábrica (CAT_GRP de v215-categorias.js) y nombres viejos (CAT_MAP): si cambian allá, cambiarlos aquí.
-   Las que el administrador creó o movió se leen de Firestore (cats y meta/site.catGrp). */
-const GRP0 = [['Comidas', ['Restaurantes', 'Comidas rápidas', 'Panaderías y pastelerías']], ['Belleza', ['Barberías', 'Salones de belleza', 'Peluquerías unisex', 'Belleza y cosméticos']],
-  ['Tiendas y supermercados', ['Tiendas y minimercados', 'Licoreras']], ['Salud', ['Droguerías']], ['Moda', ['Ropa y calzado', 'Joyas, relojes y accesorios']],
-  ['Tecnología', ['Celulares y computadores', 'Electrodomésticos']], ['Hogar y decoración', ['Hogar y decoración']], ['Construcción', ['Ferreterías', 'Cacharrerías y misceláneas']],
-  ['Papelería y libros', ['Papelerías y librerías']], ['Mascotas y agro', ['Mascotas y veterinarias', 'Acuarios y peces', 'Agro y jardinería']], ['Niños', ['Bebés y niños', 'Juguetes y videojuegos']],
-  ['Fiestas y regalos', ['Fiestas y eventos', 'Flores y regalos']], ['Alquileres', ['Alquiler de artículos', 'Alquiler andamios', 'Alquiler lavadoras', 'Equipos para eventos']],
-  ['Deportes', ['Productos deportivos', 'Productos de gimnasio', 'Ropa deportiva']], ['Vehículos', ['Repuestos y accesorios para vehículos']], ['Otros', ['Otros']]];
-const VIEJO = { 'Abarrotes': 'Tiendas y minimercados', 'Farmacia': 'Droguerías', 'Licores': 'Licoreras', 'Comida': 'Restaurantes', 'Panadería y pastelería': 'Panaderías y pastelerías', 'Ropa': 'Ropa y calzado', 'Calzado': 'Ropa y calzado', 'Moda y accesorios': 'Ropa y calzado', 'Joyas y relojes': 'Joyas, relojes y accesorios', 'Celulares': 'Celulares y computadores', 'Computación': 'Celulares y computadores', 'Tecnología': 'Celulares y computadores', 'Hogar': 'Hogar y decoración', 'Muebles y decoración': 'Hogar y decoración', 'Ferretería': 'Ferreterías', 'Cacharrerías': 'Cacharrerías y misceláneas', 'Oficina y papelería': 'Papelerías y librerías', 'Libros y revistas': 'Papelerías y librerías', 'Belleza y salud': 'Belleza y cosméticos', 'Mascotas': 'Mascotas y veterinarias', 'Jardinería y agro': 'Agro y jardinería', 'Bebés': 'Bebés y niños', 'Juegos y juguetes': 'Juguetes y videojuegos', 'Videojuegos': 'Juguetes y videojuegos', 'Deporte y fitness': 'Productos deportivos', 'Deportes': 'Productos deportivos', 'Floristería y regalos': 'Flores y regalos', 'Accesorios vehículos': 'Repuestos y accesorios para vehículos', 'Instrumentos musicales': 'Otros' };
 /* barrios y corregimientos de fábrica (v317-zonas.js); el administrador los cambia en meta/site.zonas */
 let URB = ['Centro', 'Alto del Castillo', 'Antonio Ricaurte', 'Bello Horizonte', 'Berlín', 'El Bolito', 'El Cairo', 'El Jardín', 'Jorge Eliécer Gaitán', 'La Bodega', 'La Colina', 'La Esperanza', 'La Libertad', 'La Lorena', 'La Michela', 'La Misericordia', 'Las Vegas', 'Los Comuneros', 'Manuel José Ramírez', 'Marsella', 'Oriente', 'Panchinita', 'Primero de Mayo', 'Provivienda', 'Puertas del Sol', 'Puerto Nuevo', 'San José', 'San Roque', 'Serrezuela', 'Villamarina', 'Bosques de la Colina', 'Bosques de la Pradera', 'El Prado', 'La María I', 'La María II', 'Las Margaritas', 'Portal de Castilla'];
 let RUR = ['Arenillo', 'Bolívar', 'Bolo Azul', 'Bolo Blanco', 'Bolo Hartonal', 'El Líbano', 'El Nogal', 'El Recreo', 'El Retiro', 'La Carbonera', 'La Feria', 'La Floresta', 'La Fría', 'La Granja', 'La Ruiza', 'La Tupia', 'Lomitas', 'Los Pinos', 'Párraga', 'Potrerito', 'San Antonio', 'San Isidro', 'Vallecito'];
@@ -347,16 +332,11 @@ const hTx = t => { const [h, m] = t.split(':').map(Number); return (h % 12 || 12
 const hOpts = sel => HORAS.map(t => `<option value="${t}"${t === sel ? ' selected' : ''}>${hTx(t)}</option>`).join('');
 
 /* ---------- dibujar las partes del formulario ---------- */
-let grupos = GRP0.map(g => [g[0], g[1].slice()]);
-function pintaGrupos(sel) { const g = $('#grupo'), v = sel ?? g.value; g.innerHTML = '<option value="">Elige la categoría</option>' + grupos.map(x => `<option${x[0] === v ? ' selected' : ''}>${esc(x[0])}</option>`).join(''); }
-function pintaSubs(sel) { const g = $('#grupo').value, w = $('#sub-w'), s = $('#sub'), L = (grupos.find(x => x[0] === g) || [, []])[1]; w.hidden = !g;
-  const v = sel ?? s.value; s.innerHTML = '<option value="">Elige la subcategoría</option>' + L.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('') + `<option value="__otra"${v === '__otra' ? ' selected' : ''}>Otra (escríbela)</option>`;
-  $('#subO-w').hidden = !g || s.value !== '__otra'; }
 function pintaZonas(sel) { const z = $('#zona'), v = sel ?? z.value, o = L => L.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const conoce = !v || URB.includes(v) || RUR.includes(v) || v === '__otro';
   z.innerHTML = '<option value="">Elige el barrio o corregimiento</option><optgroup label="Zona urbana (barrios)">' + o(URB) + '</optgroup><optgroup label="Zona rural (corregimientos)">' + o(RUR) + `</optgroup><option value="__otro"${v === '__otro' || !conoce ? ' selected' : ''}>Otro lugar</option>`;
   if (!conoce) $('#zonaOtra').value = v; $('#zonaO-w').hidden = z.value !== '__otro'; }
-pintaGrupos(); pintaZonas();
+pintaZonas();
 $('#pagos').innerHTML = PAYS.map(([k, n, img]) => `<label class="pill"><input type="checkbox" name="pago" value="${k}"><span><i class="bx">${IC.chk}</i>${img ? `<img src="${img}" alt="">` : ''}${img && k !== 'nequi' ? `<b class="sr">${n}</b>` : n}</span></label>`).join('');
 $('#festH').innerHTML = hOpts('14:00');
 $('#hrs').innerHTML = DIAS.map((d, i) => `<div class="hr${i > 5 ? ' off' : ''}" data-d="${i}"><label class="dia"><input type="checkbox"${i > 5 ? '' : ' checked'} aria-label="Abro el ${d.toLowerCase()}">${d}</label>
@@ -391,9 +371,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-quit
 /* lo que aparece según lo elegido */
 const radio = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value || '';
 function muestra() { $('#festH-w').hidden = radio('fest') !== 'hasta'; const d = radio('dom') === 'si'; $('#domG-w').hidden = !d; $('#domC-w').hidden = !d || radio('domG') !== 'paid';
-  $('#subO-w').hidden = !$('#grupo').value || $('#sub').value !== '__otra'; $('#zonaO-w').hidden = $('#zona').value !== '__otro';
+  $('#zonaO-w').hidden = $('#zona').value !== '__otro';
   $$('.hr').forEach(r => r.classList.toggle('off', !r.querySelector('.dia input').checked)); $('#desc-n').textContent = $('#desc').value.length + ' / 80'; }
-document.addEventListener('change', e => { if (e.target.id === 'grupo') pintaSubs(''); muestra(); guarda(); });
+document.addEventListener('change', () => { muestra(); guarda(); });
 document.addEventListener('input', e => { if (e.target.id === 'domC') { const n = e.target.value.replace(/\D/g, ''); e.target.value = n ? '$ ' + (+n).toLocaleString('es-CO') : ''; } muestra(); guarda(); });
 $('#tel2-b').addEventListener('click', () => { $('#tel2-w').hidden = false; $('#tel2-b').hidden = true; $('#tel2').focus(); });
 $('#hrs').addEventListener('click', e => { const b = e.target.closest('[data-t2]'); if (!b) return; const r = b.closest('.hr'), t2 = r.querySelector('.t2'), on = t2.hidden;
@@ -412,15 +392,13 @@ const val = id => $('#' + id).value.trim();
 function horario() { const o = []; $$('.hr').forEach(r => { if (!r.querySelector('.dia input').checked) return; const p = [], a = r.querySelector('.ho').value, b = r.querySelector('.hc').value; if (a !== b) p.push(a + '-' + b);
   if (!r.querySelector('.t2').hidden) { const c = r.querySelector('.ho2').value, d = r.querySelector('.hc2').value; if (c !== d) p.push(c + '-' + d); } if (p.length) o.push(r.dataset.d + '=' + p.join(',')); });
   return o.join(';'); }
-function lee() { const sub = $('#sub').value, zona = $('#zona').value, dom = radio('dom'), domG = dom === 'si' ? radio('domG') : '';
+function lee() { const zona = $('#zona').value, dom = radio('dom'), domG = dom === 'si' ? radio('domG') : '';
   return { nombre: val('nombre').replace(/\s+/g, ' '), correo: val('correo').toLowerCase(), tel: val('tel'), tel2: $('#tel2-w').hidden ? '' : val('tel2'), negocio: val('negocio').replace(/\s+/g, ' '), desc: val('desc').replace(/\s+/g, ' '),
-    grupo: $('#grupo').value, sub: $('#grupo').value && sub !== '__otra' ? sub : '', subOtra: $('#grupo').value && sub === '__otra' ? val('subOtra') : '', tipo: '',
     zona: zona === '__otro' ? val('zonaOtra') : zona, dir: val('dir'), ref: val('ref'), fest: radio('fest'), festH: radio('fest') === 'hasta' ? $('#festH').value : '',
     dom, domG, domC: domG === 'paid' ? Math.min(999999, +dig($('#domC').value) || 0) : 0, pagos: $$('input[name=pago]:checked').map(i => i.value),
     redes: { ig: val('ig'), fb: val('fb'), tt: val('tt'), web: val('web') }, hor: horario(), logo: IMG.logo, fotos: IMG.fotos.filter(Boolean) }; }
 function pon(d) { ['nombre', 'correo', 'tel', 'negocio', 'desc', 'dir', 'ref'].forEach(k => { if (d[k] != null) $('#' + k).value = d[k]; }); if (d.correo) $('#correo2').value = d.correo;
   if (d.tel2) { $('#tel2-w').hidden = false; $('#tel2-b').hidden = true; $('#tel2').value = d.tel2; }
-  if (d.grupo && !grupos.some(g => g[0] === d.grupo)) grupos.push([d.grupo, []]); pintaGrupos(d.grupo || ''); pintaSubs(d.subOtra ? '__otra' : d.sub || ''); if (d.subOtra) $('#subOtra').value = d.subOtra;
   pintaZonas(d.zona || '');
   ['fest', 'dom', 'domG'].forEach(n => { const i = document.querySelector(`input[name="${n}"][value="${d[n]}"]`); if (i) i.checked = true; });
   if (d.festH) $('#festH').value = d.festH; if (d.domC) $('#domC').value = '$ ' + (+d.domC).toLocaleString('es-CO');
@@ -471,21 +449,14 @@ async function conecta() {
   if (!u) { await auth.signInAnonymously(); u = auth.currentUser; }
   uid = u && u.uid || ''; if (!uid) throw new Error('nouid');
   return u; }
-/* categorías y barrios como los tiene hoy la página (el administrador los cambia en el panel) */
+/* barrios y corregimientos como los tiene hoy la página (el administrador los cambia en el panel) */
 async function listas() {
   try { const m = await fs.collection('meta').doc('site').get(), s = m.exists ? m.data() || {} : {};
     const z = s.zonas || {}; if (Array.isArray(z.urb) && z.urb.length) URB = z.urb.filter(x => typeof x === 'string'); if (Array.isArray(z.rur) && z.rur.length) RUR = z.rur.filter(x => typeof x === 'string');
     URB = URB.slice().sort((a, b) => a === 'Centro' ? -1 : b === 'Centro' ? 1 : a.localeCompare(b, 'es')); RUR = RUR.slice().sort((a, b) => a.localeCompare(b, 'es'));
-    const cg = s.catGrp && typeof s.catGrp === 'object' ? s.catGrp : {};
-    const c = await fs.collection('cats').get(), nombres = []; c.forEach(x => { const a = x.data() && x.data().a; if (Array.isArray(a) && typeof a[0] === 'string') { const n = VIEJO[a[0]] || a[0]; if (!nombres.includes(n)) nombres.push(n); } });
-    if (nombres.length) { const G = GRP0.map(g => [g[0], []]), gde = n => { let g = cg[n]; if (g === 'Hogar y construcción') g = /muebl|colch[oó]n|^hogar y decoraci/i.test(n) ? 'Hogar y decoración' : 'Construcción';
-        if (typeof g === 'string' && G.some(x => x[0] === g)) return g; const f = GRP0.find(x => x[1].includes(n)); return f ? f[0] : 'Otros'; };
-      nombres.forEach(n => { G.find(x => x[0] === gde(n))[1].push(n); });
-      G.forEach(g => g[1].sort((a, b) => a === 'Otros' ? 1 : b === 'Otros' ? -1 : a.localeCompare(b, 'es')));
-      grupos = G.filter(g => g[1].length); }
   } catch (e) {}
-  const gv = $('#grupo').value, sv = $('#sub').value, zv = $('#zona').value === '__otro' ? val('zonaOtra') || '__otro' : $('#zona').value;
-  pintaGrupos(gv); pintaSubs(sv); pintaZonas(zv); muestra(); }
+  const zv = $('#zona').value === '__otro' ? val('zonaOtra') || '__otro' : $('#zona').value;
+  pintaZonas(zv); muestra(); }
 
 /* ---------- enviar ---------- */
 $('#fi').addEventListener('submit', async e => { e.preventDefault(); const E = $('#enviar-e'), b = $('#enviar'); E.textContent = '';
