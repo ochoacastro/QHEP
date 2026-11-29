@@ -2007,6 +2007,15 @@
  },
  {
   "t": "js",
+  "tag": "<script id=\"v493-tarjeta-inscribir\">",
+  "f": "codigo/v493-tarjeta-inscribir.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
   "tag": "<script>",
   "fs": [
    "codigo/principal/01-cats.js",
