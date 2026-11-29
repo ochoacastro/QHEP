@@ -2,6 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // v54 (sobre v53): inscripcion de tiendas (mipradera.com.co/inscribir): coleccion inscripciones/<uid> (datos del negocio
+    // para que el administrador cree la tienda y la cuenta). La envia cualquier sesion (tambien anonima), una por sesion;
+    // solo la leen quien la envio y el administrador. Lo demas es igual a v53.
     // v53 (sobre v52): inventario de muebleria (mipradera.com.co/muebleria): fer/<uid>/pedidos/<id> (pedidos por encargo:
     // cliente, abono, saldo, entrega, estado). Mismos permisos que productos/dias/sys. Lo demas es igual a v52.
     // v52 (sobre v51): inventario de ferreteria (mipradera.com.co/ferreteria): colecciones nuevas fer/<uid>/... (privado)
@@ -946,6 +949,72 @@ service cloud.firestore {
         && request.resource.data.ts <= request.time.toMillis() + 120000
         && request.resource.data.ts >= request.time.toMillis() - 600000;
       allow read, update, delete: if isAdmin();
+    }
+
+    // ---------- v54: Inscripcion de tiendas (mipradera.com.co/inscribir, archivo inscribir.html) ----------
+    // Modelo: inscripciones/<uid de quien envia> (una por sesion; la pagina entra como anonima si no hay cuenta).
+    //   uid (= id, no cambia), ts (creacion, no cambia), act (ultima edicion), estado 'nueva' (el administrador pone
+    //   'creada' o 'descartada'), acepta (fecha en que acepto terminos y datos),
+    //   nombre 2-60, correo (formato, max 100), tel 7-20, negocio 2-40, desc 3-80 (obligatorios);
+    //   tel2, grupo, sub, subOtra, tipo, zona, dir, ref, fest, festH, dom, domG, domC, pagos, redes, hor, logo, fotos (opcionales).
+    //   hor: horario en un solo texto, «dia=HH:MM-HH:MM[,HH:MM-HH:MM];» con dia 0 (lunes) a 6 (domingo); asi cabe en el
+    //   limite de 1.000 expresiones de las reglas (revisar 7 dias uno por uno lo pasaba).
+    //   logo y fotos son imagenes reducidas en data:image (la persona no tiene cuenta para subir a R2): logo max 90.000
+    //   letras, cada foto max 300.000, max 3 fotos. El administrador las sube a R2 al crear la tienda. No se revisa su
+    //   formato con expresiones regulares (en textos grandes pasan el limite de 1.000 expresiones): el panel solo
+    //   muestra y sube las que empiezan por data:image/webp o data:image/jpeg.
+    // Contiene datos personales (correo, telefono): solo la lee quien la envio y el administrador. Nadie lista salvo el admin.
+    // Quien la envio la puede corregir o retirar mientras siga 'nueva'; no puede cambiar el estado, el uid ni ts.
+    function insStr(d, k, mn, mx) {
+      return d.get(k, '') is string && d.get(k, '').size() >= mn && d.get(k, '').size() <= mx;
+    }
+    function insFoto(f, i) {
+      // sin expresion regular: en textos de 200 KB pasaba el limite de 1.000 expresiones. El panel solo muestra
+      // las que empiezan por data:image/webp o data:image/jpeg (v492-inscripciones.js)
+      return f.size() <= i || (f[i] is string && f[i].size() <= 300000);
+    }
+    function insValida(d) {
+      let r = d.get('redes', {});
+      let f = d.get('fotos', []);
+      return d.keys().hasOnly(['uid','ts','act','estado','acepta','nombre','correo','tel','tel2','negocio','desc','grupo','sub','subOtra',
+                               'tipo','zona','dir','ref','fest','festH','dom','domG','domC','pagos','redes','hor','logo','fotos'])
+          && d.keys().hasAll(['uid','ts','act','estado','acepta','nombre','correo','tel','negocio','desc'])
+          && d.uid is string && d.ts is int && d.act is int && d.acepta is int
+          && insStr(d, 'nombre', 2, 60) && insStr(d, 'negocio', 2, 40) && insStr(d, 'desc', 3, 80)
+          && insStr(d, 'correo', 6, 100) && d.correo.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+          && insStr(d, 'tel', 7, 20) && insStr(d, 'tel2', 0, 20)
+          && insStr(d, 'grupo', 0, 40) && insStr(d, 'sub', 0, 40) && insStr(d, 'subOtra', 0, 40) && insStr(d, 'tipo', 0, 60)
+          && insStr(d, 'zona', 0, 40) && insStr(d, 'dir', 0, 100) && insStr(d, 'ref', 0, 120)
+          && d.get('fest', '') in ['', 'si', 'no', 'hasta']
+          && insStr(d, 'festH', 0, 5) && d.get('festH', '').matches('^([0-9]{2}:[0-9]{2})?$')
+          && d.get('dom', '') in ['', 'si', 'recoger', 'convenir']
+          && d.get('domG', '') in ['', 'free', 'paid']
+          && d.get('domC', 0) is int && d.get('domC', 0) >= 0 && d.get('domC', 0) <= 999999
+          && d.get('pagos', []) is list && d.get('pagos', []).size() <= 6
+          && d.get('pagos', []).hasOnly(['cash', 'bre', 'nequi', 'card', 'debit', 'siste'])
+          && r is map && r.keys().hasOnly(['ig', 'fb', 'tt', 'web'])
+          && insStr(r, 'ig', 0, 200) && insStr(r, 'fb', 0, 200) && insStr(r, 'tt', 0, 200) && insStr(r, 'web', 0, 200)
+          && insStr(d, 'hor', 0, 200) && d.get('hor', '').matches('^([0-6]=[0-9]{2}:[0-9]{2}-[0-9]{2}:[0-9]{2}(,[0-9]{2}:[0-9]{2}-[0-9]{2}:[0-9]{2})?;?)*$')
+          && insStr(d, 'logo', 0, 90000)
+          && f is list && f.size() <= 3 && insFoto(f, 0) && insFoto(f, 1) && insFoto(f, 2);
+    }
+    match /inscripciones/{id} {
+      allow get: if isAdmin() || (signed() && id == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if signed() && id == request.auth.uid
+        && insValida(request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.estado == 'nueva'
+        && request.resource.data.ts <= request.time.toMillis() + 120000
+        && request.resource.data.ts >= request.time.toMillis() - 600000;
+      allow update: if isAdmin()
+        || (signed() && id == request.auth.uid
+            && resource.data.estado == 'nueva'
+            && insValida(request.resource.data)
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.ts == resource.data.ts
+            && request.resource.data.estado == 'nueva');
+      allow delete: if isAdmin() || (signed() && id == request.auth.uid && resource.data.estado == 'nueva');
     }
 
     match /presence/{id} {

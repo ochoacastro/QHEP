@@ -1,0 +1,54 @@
+import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
+import {doc,setDoc,getDoc,updateDoc,deleteDoc,getDocs,collection} from 'firebase/firestore';import fs from 'fs';
+// v54: inscripción de tiendas (mipradera.com.co/inscribir): inscripciones/<uid>. La envía cualquier sesión (también anónima),
+// una por sesión; solo la leen quien la envió y el administrador; se corrige o se retira mientras siga «nueva».
+const now=Date.now();
+const env=await initializeTestEnvironment({projectId:'demo-qhep54',firestore:{rules:fs.readFileSync(process.env.RULES,'utf8'),host:'127.0.0.1',port:8089}});
+await env.clearFirestore();
+const ctx=(uid,tok)=>env.authenticatedContext(uid,tok).firestore();
+const pw=(email,ver=true)=>({email,email_verified:ver,firebase:{sign_in_provider:'password'}});
+const anon={firebase:{sign_in_provider:'anonymous'}};
+const X=ctx('anX',anon), Y=ctx('anY',anon);
+const ADM=ctx('KUowZZ25CePVc9IXGmhCLVbbSIB3',pw('admin@x.co'));
+const NADIE=env.unauthenticatedContext().firestore();
+const img=n=>'data:image/webp;base64,'+'A'.repeat(n);
+const ins=(uid,o={})=>({uid,ts:now,act:now,estado:'nueva',acepta:now,nombre:'Marta Gómez',correo:'marta@correo.co',tel:'3001234567',negocio:'Panadería La Espiga',desc:'Pan caliente y tortas por encargo',
+  tel2:'',grupo:'Comidas',sub:'Panaderías y pastelerías',subOtra:'',tipo:'',zona:'Centro',dir:'Calle 5 # 8-20',ref:'Frente al parque',fest:'hasta',festH:'14:00',dom:'si',domG:'paid',domC:3000,
+  pagos:['cash','nequi'],redes:{ig:'https://instagram.com/laespiga',fb:'',tt:'',web:''},hor:'0=06:00-20:00;5=06:00-12:00,14:00-20:00;',logo:img(20000),fotos:[img(200000),img(200000),img(200000)],...o});
+const out=[];const t=async(n,want,fn)=>{let ok;try{await fn();ok=true}catch(e){ok=false}out.push([n,ok,want])};
+await t('Sin cuenta (sesión anónima) envía su inscripción completa',true,()=>setDoc(doc(X,'inscripciones/anX'),ins('anX')));
+await t('Solo con los datos obligatorios',true,()=>setDoc(doc(Y,'inscripciones/anY'),(({uid,ts,act,estado,acepta,nombre,correo,tel,negocio,desc})=>({uid,ts,act,estado,acepta,nombre,correo,tel,negocio,desc}))(ins('anY'))));
+await t('Lee su propia inscripción',true,()=>getDoc(doc(X,'inscripciones/anX')));
+await t('No lee la inscripción de otra persona',false,()=>getDoc(doc(Y,'inscripciones/anX')));
+await t('No lista las inscripciones',false,()=>getDocs(collection(X,'inscripciones')));
+await t('Sin ninguna sesión no envía',false,()=>setDoc(doc(NADIE,'inscripciones/z'),ins('z')));
+await t('No se envía con el id de otra persona',false,()=>setDoc(doc(Y,'inscripciones/anZ'),ins('anZ')));
+await t('No se envía a nombre de otro uid',false,()=>setDoc(doc(Y,'inscripciones/anY'),ins('anX')));
+await t('No nace ya «creada»',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{estado:'creada'})));
+await t('Falta el correo: rechazada',false,()=>{const d=ins('anW');delete d.correo;return setDoc(doc(ctx('anW',anon),'inscripciones/anW'),d)});
+await t('Correo sin formato: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{correo:'marta-correo'})));
+await t('Descripción de más de 80 letras: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{desc:'x'.repeat(81)})));
+await t('Campo de más: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{admin:true})));
+await t('Cuatro fotos: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{fotos:[img(10),img(10),img(10),img(10)]})));
+await t('Foto muy pesada: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{fotos:[img(300100)]})));
+await t('Foto que no es texto: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{fotos:[{a:1}]})));
+await t('Logo de más de 90.000 letras: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{logo:img(90000)})));
+await t('Medio de pago que no existe: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{pagos:['bitcoin']})));
+await t('Horario mal escrito: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{hor:'0=todo el día'})));
+await t('Día 7 en el horario: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{hor:'7=08:00-18:00'})));
+await t('Horario como mapa: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{hor:{'0':'08:00-18:00'}})));
+await t('Festivos con un valor raro: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{fest:'siempre'})));
+await t('Costo del domicilio negativo: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{domC:-5})));
+await t('Fecha de envío vieja: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{ts:now-86400000})));
+await t('Corrige su inscripción mientras está nueva',true,()=>updateDoc(doc(X,'inscripciones/anX'),{desc:'Pan, tortas y postres',act:now+1}));
+await t('No se pone «creada» a sí misma',false,()=>updateDoc(doc(X,'inscripciones/anX'),{estado:'creada'}));
+await t('No cambia la fecha de envío',false,()=>updateDoc(doc(X,'inscripciones/anX'),{ts:now-5}));
+await t('No agrega una cuarta foto al corregir',false,()=>updateDoc(doc(X,'inscripciones/anX'),{fotos:[img(10),img(10),img(10),img(10)]}));
+await t('Otra persona no la cambia',false,()=>updateDoc(doc(Y,'inscripciones/anX'),{desc:'otra cosa'}));
+await t('Administrador lista las inscripciones',true,()=>getDocs(collection(ADM,'inscripciones')));
+await t('Administrador la marca como creada',true,()=>updateDoc(doc(ADM,'inscripciones/anX'),{estado:'creada',logo:'',fotos:[]}));
+await t('Ya creada: quien la envió no la cambia',false,()=>updateDoc(doc(X,'inscripciones/anX'),{desc:'otra'}));
+await t('Ya creada: quien la envió no la borra',false,()=>deleteDoc(doc(X,'inscripciones/anX')));
+await t('Retira su inscripción nueva',true,()=>deleteDoc(doc(Y,'inscripciones/anY')));
+await t('Administrador borra una inscripción',true,()=>deleteDoc(doc(ADM,'inscripciones/anX')));
+fs.writeFileSync(process.env.OUT,JSON.stringify(out));await env.cleanup();
