@@ -8306,10 +8306,17 @@ function tarjeta(){var li=function(x){return '<li>'+CK+'<span>'+x+'</span></li>'
  return '<section class="bzc bzins" aria-roledescription="anuncio" aria-label="Inscribe tu negocio"><div class="bzi" aria-hidden="true">'+IC+'</div><div class="bzt"><em>GRATIS</em><h3>Inscribe tu negocio</h3><p>Llena un formulario con los datos de tu negocio y nosotros creamos tu tienda en Mi Pradera.</p><ul>'+
   li('Con tu logo, fotos, horario y domicilios')+li('Tus clientes te escriben a tu WhatsApp')+li('Te enviamos tu correo y tu clave para entrar')+
   '</ul><div class="bzr"><a class="btn bzb" href="inscribir">Inscribir mi negocio</a></div></div></section>'}
+/* la tarjeta verde «¿Tienes un negocio en Pradera?» (bizCta para quien no tiene tienda, clase bzf, en 02-news.js) llevaba a
+   crear la tienda uno mismo; la dueña pidió quitarla y dejar solo el formulario. Se quita del carrusel y de Notificaciones
+   (v381). Los demás avisos de bizCta (plan por vencer, renovar, pasarse a Comerciante) siguen igual. */
+var BZF=/<section class="bzc bzf"[\s\S]*?<\/section>/;
+function sinBzf(){var b=window.bizCta;if(typeof b!=='function'||b._v493)return;var w=function(){var r=b.apply(this,arguments);return typeof r==='string'&&BZF.test(r)?'':r};w._v493=1;window.bizCta=w}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sinBzf);else sinBzf();
 var h0=window.hubCar;
 if(typeof h0==='function')window.hubCar=function(){var h=h0.apply(this,arguments);
  try{if(typeof MODE!=='undefined'&&MODE==='admin')return h;var a='<div class="bzcs" tabindex="0">',i=h.indexOf(a);if(i<0)return h;
   h=h.slice(0,i+a.length)+tarjeta()+h.slice(i+a.length);
+  h=h.replace(BZF,'');/* sin «¿Tienes un negocio en Pradera?»: queda solo el formulario de inscripción */
   /* los puntos (rayas) de abajo: uno por tarjeta, contando la nueva */
   var n=(h.match(/<section class="bzc /g)||[]).length,d='';for(var k=0;k<n;k++)d+='<button type="button" data-bzdot="'+k+'" aria-label="Anuncio '+(k+1)+' de '+n+'"'+(k?'':' aria-current="true"')+'></button>';
   h=h.indexOf('<div class="bzcd">')>=0?h.replace(/<div class="bzcd">[\s\S]*?<\/div><\/div>$/,'<div class="bzcd">'+d+'</div></div>'):h.replace(/<\/div>$/,'<div class="bzcd">'+d+'</div></div>')}catch(e){}

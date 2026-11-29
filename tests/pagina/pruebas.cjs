@@ -49,6 +49,7 @@ const PRUEBAS = {
       check('Primera pestaña es «Lo más reciente»', await p.evaluate(() => /Lo más reciente/.test((document.querySelector('.hswt button') || {}).textContent || '')));
       check('Carrusel: primero «Inscribe tu negocio» (v493, lleva a /inscribir) y después «Publica tu anuncio gratis»', await p.evaluate(() => { const c = [...document.querySelectorAll('.bzcs > .bzc')], h = c.map(x => (x.querySelector('h3') || {}).textContent || ''), a = c[0] && c[0].querySelector('a.bzb'), d = document.querySelectorAll('.bzcd [data-bzdot]').length;
         return h[0] === 'Inscribe tu negocio' && /Publica tu anuncio gratis/.test(h[1]) && !!a && /\/inscribir$/.test(a.href) && d === c.length && document.querySelector('.bzcd [data-bzdot="0"]').getAttribute('aria-current') === 'true' }));
+      check('Sin la tarjeta «¿Tienes un negocio en Pradera?»: queda solo el formulario de inscripción', await p.evaluate(() => !document.querySelector('.bzcs .bzf') && !/Tienes un negocio en Pradera/.test(document.querySelector('.bzcar').textContent) && bizCta('none') === ''));
       check('El logo carga desde su archivo', await p.evaluate(() => { const i = document.querySelector('#home img'); return !!i && /logo-mp(-oscuro)?\.webp$/.test(i.src) && i.complete && i.naturalWidth > 0 }));
       check('Las imágenes de categorías y pagos existen como archivos', await p.evaluate(async () => { const l = ['img/cat-moda.webp', 'img/cat-inmuebles.webp', 'img/pago-bre.jpg', 'img/pago-nequi.jpg']; for (const u of l) { const r = await fetch(u); if (!r.ok) return false } return /img\/cat-/.test(JSON.stringify(MLIMG)) }));
       check('reCAPTCHA no se descarga al abrir', p.pedidos.recaptcha === 0, p.pedidos.recaptcha + ' pedidos');
@@ -128,7 +129,7 @@ const PRUEBAS = {
     const n = () => p.evaluate(() => { const e = document.querySelector('#bnav .bnb'); return e && !e.hidden ? +e.textContent : 0 });
     check('Sin cuenta no hay número en «Mi cuenta»', (await n()) === 0);
     await conCuenta(p); await p.waitForTimeout(1800);
-    check('Con cuenta: 2 avisos sin leer', (await n()) === 2, String(await n()));
+    check('Con cuenta: 1 aviso sin leer, «Publica tu anuncio gratis» (v493: sin «¿Tienes un negocio en Pradera?»)', (await n()) === 1 && !/Tienes un negocio en Pradera/.test(await p.evaluate(() => nfPromos())), String(await n()));
     await p.evaluate(() => nfOpen()); await p.waitForTimeout(200); await p.evaluate(() => closeModal(1)); await p.waitForTimeout(1700);
     check('Al abrirlas queda solo «Publica tu anuncio gratis»', (await n()) === 1, String(await n()));
     await p.evaluate(() => { __fake.docs['community/c1'] = { id: 'c1', ownerKey: QH.key(), pl: 'free', ts: Date.now(), exp: Date.now() + 864e5, title: 'Vendo nevera', cat: 'hog', op: 'venta' }; __fake.notify('community/c1') }); await p.waitForTimeout(1700);
