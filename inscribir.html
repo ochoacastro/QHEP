@@ -14,7 +14,7 @@
 <style>
 /* v492: INSCRIPCIÓN DE TIENDAS (mipradera.com.co/inscribir). Página aparte, como ferreteria.html y muebleria.html.
    Quien tiene un negocio llena el formulario (sin cuenta: la página entra como sesión anónima) y queda en
-   Firestore inscripciones/<uid> (reglas v54). El administrador lo ve en el panel (pestaña «Inscripciones»,
+   Firestore inscripciones/<uid> (reglas v54; desde la v495, v55 con «sedes»). El administrador lo ve en el panel (pestaña «Inscripciones»,
    src/codigo/v492-inscripciones.js), crea la cuenta con una clave generada y la tienda, y le manda los datos por WhatsApp.
    Estilo de Mi Pradera (v457): letras Outfit y Onest, esquinas redondeadas, azul #0071e3; el único adorno es la tienda
    del encabezado, con el toldo en los cuatro colores de la marca (mango, guayaba, lulo y río). */
@@ -78,6 +78,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--a);background-color:v
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:420px){.two{grid-template-columns:1fr}}
 .add{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:10px;padding:8px 2px;border:0;background:none;color:var(--a);font-weight:500;cursor:pointer}
+/* v495: cada sede en su propia caja */
+.sede{position:relative;margin:14px 0 0;padding:14px 16px 16px;border:1.5px solid var(--line);border-radius:var(--r-m);min-width:0}
+.sede legend{padding:0 6px;font-weight:600;font-size:16px}
+.sede .f{margin-top:12px}.sede .f:first-of-type{margin-top:4px}
+.sede .sq{position:absolute;top:-6px;right:12px;min-height:36px;padding:6px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 /* opciones como píldoras */
 .pills{display:flex;flex-wrap:wrap;gap:8px}
 .pill{position:relative}
@@ -236,6 +241,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--a);background-color:v
         <input id="dir" type="text" maxlength="100" autocomplete="street-address" placeholder="Ej: Calle 5 # 8-20"></div>
       <div class="f"><label for="ref">Referencia de la dirección <span class="opt">(opcional)</span></label>
         <input id="ref" type="text" maxlength="120" placeholder="Ej: frente al parque, al lado de la droguería"></div>
+      <!-- v495: otras sedes del mismo negocio (cada una con su dirección y su teléfono) -->
+      <div class="f" id="sedes-w"><span class="lb">Otras sedes <span class="opt">(opcional)</span></span>
+        <p class="hint">¿Tu negocio tiene más de un local? Agrega cada sede con su dirección y su teléfono. La dirección de arriba es la sede principal.</p>
+        <div id="sedes"></div><p class="err" id="sedes-e" role="alert"></p>
+        <button type="button" class="add" id="sede-b"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar otra sede</button></div>
     </section>
 
     <section class="sec" aria-labelledby="s5">
@@ -337,6 +347,26 @@ function pintaZonas(sel) { const z = $('#zona'), v = sel ?? z.value, o = L => L.
   z.innerHTML = '<option value="">Elige el barrio o corregimiento</option><optgroup label="Zona urbana (barrios)">' + o(URB) + '</optgroup><optgroup label="Zona rural (corregimientos)">' + o(RUR) + `</optgroup><option value="__otro"${v === '__otro' || !conoce ? ' selected' : ''}>Otro lugar</option>`;
   if (!conoce) $('#zonaOtra').value = v; $('#zonaO-w').hidden = z.value !== '__otro'; }
 pintaZonas();
+/* v495: otras sedes. Cada sede: nombre (opcional), barrio, dirección, referencia y teléfono. Hasta 5 además de la principal.
+   Se envían en el campo «sedes» como un texto JSON (reglas v55, máximo 2.500 letras). */
+const SEDES_MAX = 5;
+const zOpts = v => { const o = L => L.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join(''), conoce = !v || URB.includes(v) || RUR.includes(v);
+  return '<option value="">Elige el barrio o corregimiento</option><optgroup label="Zona urbana (barrios)">' + o(URB) + '</optgroup><optgroup label="Zona rural (corregimientos)">' + o(RUR) + `</optgroup><option value="__otro"${conoce ? '' : ' selected'}>Otro lugar</option>`; };
+function sedeHTML(i, x = {}) { const id = 'sd' + i, z = x.zone || '', conoce = !z || URB.includes(z) || RUR.includes(z);
+  return `<fieldset class="sede" data-sede><legend>Sede ${i + 2}</legend><button type="button" class="sq" data-sedeq aria-label="Quitar la sede ${i + 2}">Quitar</button>
+  <div class="f"><label for="${id}-n">Nombre de la sede <span class="opt">(opcional)</span></label><input id="${id}-n" data-k="n" type="text" maxlength="40" value="${esc(x.n)}" placeholder="Ej: Sede Centro, Local 2"></div>
+  <div class="f"><label for="${id}-zs">Barrio o corregimiento</label><select id="${id}-zs" data-zs>${zOpts(z)}</select>
+    <input data-k="zone" type="text" maxlength="40" aria-label="Escribe el lugar de la sede ${i + 2}" placeholder="Escribe el lugar" value="${esc(conoce ? '' : z)}" style="margin-top:8px"${conoce ? ' hidden' : ''}></div>
+  <div class="f"><label for="${id}-a">Dirección de la sede</label><input id="${id}-a" data-k="addr" type="text" maxlength="100" value="${esc(x.addr)}" placeholder="Ej: Carrera 10 # 4-15"></div>
+  <div class="f"><label for="${id}-r">Referencia <span class="opt">(opcional)</span></label><input id="${id}-r" data-k="ref" type="text" maxlength="120" value="${esc(x.ref)}" placeholder="Ej: al lado de la iglesia"></div>
+  <div class="f"><label for="${id}-t">Teléfono o WhatsApp de la sede <span class="opt">(opcional)</span></label><input id="${id}-t" data-k="tel" type="tel" maxlength="20" inputmode="tel" value="${esc(x.tel)}" placeholder="300 123 4567"></div></fieldset>`; }
+function sedesLee() { return $$('#sedes [data-sede]').map(f => { const g = k => (f.querySelector(`[data-k="${k}"]`) || { value: '' }).value.trim().replace(/\s+/g, ' '), zs = f.querySelector('[data-zs]').value;
+  return { n: g('n').slice(0, 40), zone: (zs === '__otro' ? g('zone') : zs).slice(0, 40), addr: g('addr').slice(0, 100), ref: g('ref').slice(0, 120), tel: g('tel').slice(0, 20) }; }); }
+function sedesPinta(l) { $('#sedes').innerHTML = l.map((x, i) => sedeHTML(i, x)).join(''); $('#sede-b').hidden = l.length >= SEDES_MAX; }
+$('#sede-b').addEventListener('click', () => { const l = sedesLee(); if (l.length >= SEDES_MAX) return; l.push({}); sedesPinta(l); $('#sedes-e').textContent = ''; const f = $$('#sedes [data-sede]').pop(); f.querySelector('input').focus(); guarda(); });
+$('#sedes').addEventListener('click', e => { const b = e.target.closest('[data-sedeq]'); if (!b) return; const i = $$('#sedes [data-sede]').indexOf(b.closest('[data-sede]')), l = sedesLee(); l.splice(i, 1); sedesPinta(l); $('#sedes-e').textContent = ''; $('#sede-b').focus(); guarda(); });
+$('#sedes').addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true') { e.target.removeAttribute('aria-invalid'); $('#sedes-e').textContent = ''; } });
+$('#sedes').addEventListener('change', e => { const s = e.target.closest('[data-zs]'); if (!s) return; const i = s.parentNode.querySelector('[data-k="zone"]'); i.hidden = s.value !== '__otro'; if (!i.hidden) i.focus(); });
 $('#pagos').innerHTML = PAYS.map(([k, n, img]) => `<label class="pill"><input type="checkbox" name="pago" value="${k}"><span><i class="bx">${IC.chk}</i>${img ? `<img src="${img}" alt="">` : ''}${img && k !== 'nequi' ? `<b class="sr">${n}</b>` : n}</span></label>`).join('');
 $('#festH').innerHTML = hOpts('14:00');
 $('#hrs').innerHTML = DIAS.map((d, i) => `<div class="hr${i > 5 ? ' off' : ''}" data-d="${i}"><label class="dia"><input type="checkbox"${i > 5 ? '' : ' checked'} aria-label="Abro el ${d.toLowerCase()}">${d}</label>
@@ -396,7 +426,8 @@ function lee() { const zona = $('#zona').value, dom = radio('dom'), domG = dom =
   return { nombre: val('nombre').replace(/\s+/g, ' '), correo: val('correo').toLowerCase(), tel: val('tel'), tel2: $('#tel2-w').hidden ? '' : val('tel2'), negocio: val('negocio').replace(/\s+/g, ' '), desc: val('desc').replace(/\s+/g, ' '),
     zona: zona === '__otro' ? val('zonaOtra') : zona, dir: val('dir'), ref: val('ref'), fest: radio('fest'), festH: radio('fest') === 'hasta' ? $('#festH').value : '',
     dom, domG, domC: domG === 'paid' ? Math.min(999999, +dig($('#domC').value) || 0) : 0, pagos: $$('input[name=pago]:checked').map(i => i.value),
-    redes: { ig: val('ig'), fb: val('fb'), tt: val('tt'), web: val('web') }, hor: horario(), logo: IMG.logo, fotos: IMG.fotos.filter(Boolean) }; }
+    redes: { ig: val('ig'), fb: val('fb'), tt: val('tt'), web: val('web') }, hor: horario(), logo: IMG.logo, fotos: IMG.fotos.filter(Boolean),
+    ...(l => { while (l.length && JSON.stringify(l).length > 2500) l.pop(); return l.length ? { sedes: JSON.stringify(l) } : {}; })(sedesLee().filter(x => x.n || x.zone || x.addr || x.ref || x.tel)) /* v495: solo si hay sedes (sin sedes vale con las reglas v54) */ }; }
 function pon(d) { ['nombre', 'correo', 'tel', 'negocio', 'desc', 'dir', 'ref'].forEach(k => { if (d[k] != null) $('#' + k).value = d[k]; }); if (d.correo) $('#correo2').value = d.correo;
   if (d.tel2) { $('#tel2-w').hidden = false; $('#tel2-b').hidden = true; $('#tel2').value = d.tel2; }
   pintaZonas(d.zona || '');
@@ -411,6 +442,7 @@ function pon(d) { ['nombre', 'correo', 'tel', 'negocio', 'desc', 'dir', 'ref'].f
   if (typeof d.logo === 'string' && /^data:image\/(webp|jpeg);base64,/.test(d.logo)) IMG.logo = d.logo;
   if (Array.isArray(d.fotos)) IMG.fotos = [0, 1, 2].map(i => typeof d.fotos[i] === 'string' && /^data:image\/(webp|jpeg);base64,/.test(d.fotos[i]) ? d.fotos[i] : '');
   if ($('#acepta') && d.acepta) $('#acepta').checked = true;
+  if (typeof d.sedes === 'string') { let l = []; try { l = JSON.parse(d.sedes || '[]'); } catch (x) {} if (Array.isArray(l)) sedesPinta(l.filter(x => x && typeof x === 'object').slice(0, SEDES_MAX)); } /* v495 */
   pintaFotos(); muestra(); }
 /* borrador de los textos en este teléfono */
 let cargado = false;
@@ -426,6 +458,12 @@ function revisa(d) { const okC = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(d.correo),
     marca('desc', d.desc.length < 3 ? 'Escribe una descripción corta del negocio.' : ''),
     marca('tel', !t.length ? 'Escribe el teléfono del negocio (el de WhatsApp).' : t.length < 7 ? 'Revisa el teléfono: le faltan números.' : ''),
     marca('acepta', $('#acepta').checked ? '' : 'Para enviar tu inscripción, marca que aceptas los Términos y la Política de privacidad.')];
+  /* v495: cada sede necesita la dirección o el barrio; si tiene teléfono, completo */
+  let se = ''; $$('#sedes [data-sede]').forEach(f => f.querySelectorAll('input,select').forEach(i => i.removeAttribute('aria-invalid')));
+  sedesLee().forEach((x, i) => { if (se || !(x.n || x.zone || x.addr || x.ref || x.tel)) return; const f = $$('#sedes [data-sede]')[i];
+    if (!x.addr && !x.zone) { se = 'Sede ' + (i + 2) + ': escribe la dirección o elige el barrio (o quita esa sede).'; f.querySelector('[data-k="addr"]').setAttribute('aria-invalid', 'true'); }
+    else if (x.tel && dig(x.tel).length < 7) { se = 'Sede ' + (i + 2) + ': revisa el teléfono, le faltan números.'; f.querySelector('[data-k="tel"]').setAttribute('aria-invalid', 'true'); } });
+  $('#sedes-e').textContent = se; r.push(!se);
   if (!r.every(Boolean)) { const p = document.querySelector('[aria-invalid="true"]'); if (p) { p.focus({ preventScroll: true }); p.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } return false; }
   return true; }
 ['nombre', 'correo', 'correo2', 'negocio', 'desc', 'tel', 'acepta'].forEach(id => $('#' + id).addEventListener('input', () => { if ($('#' + id).getAttribute('aria-invalid') === 'true') marca(id, ''); }));
@@ -456,7 +494,7 @@ async function listas() {
     URB = URB.slice().sort((a, b) => a === 'Centro' ? -1 : b === 'Centro' ? 1 : a.localeCompare(b, 'es')); RUR = RUR.slice().sort((a, b) => a.localeCompare(b, 'es'));
   } catch (e) {}
   const zv = $('#zona').value === '__otro' ? val('zonaOtra') || '__otro' : $('#zona').value;
-  pintaZonas(zv); muestra(); }
+  pintaZonas(zv); if ($$('#sedes [data-sede]').length) sedesPinta(sedesLee()); /* v495: las sedes con la lista nueva */ muestra(); }
 
 /* ---------- enviar ---------- */
 $('#fi').addEventListener('submit', async e => { e.preventDefault(); const E = $('#enviar-e'), b = $('#enviar'); E.textContent = '';

@@ -2025,6 +2025,24 @@
  },
  {
   "t": "js",
+  "tag": "<script id=\"v495-sedes\">",
+  "f": "codigo/v495-sedes.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v496-inmueble-piso-parqueadero\">",
+  "f": "codigo/v496-inmueble-piso-parqueadero.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
   "tag": "<script>",
   "fs": [
    "codigo/principal/01-cats.js",

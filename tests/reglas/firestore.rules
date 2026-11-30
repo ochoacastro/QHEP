@@ -2,6 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // v55 (sobre v54): la inscripcion de tiendas acepta «sedes» (otras sedes del mismo negocio: nombre, barrio, direccion,
+    // referencia y telefono de cada una), en un solo texto JSON de hasta 2.500 letras. Es opcional. Lo demas es igual a v54.
     // v54 (sobre v53): inscripcion de tiendas (mipradera.com.co/inscribir): coleccion inscripciones/<uid> (datos del negocio
     // para que el administrador cree la tienda y la cuenta). La envia cualquier sesion (tambien anonima), una por sesion;
     // solo la leen quien la envio y el administrador. Lo demas es igual a v53.
@@ -957,6 +959,8 @@ service cloud.firestore {
     //   'creada' o 'descartada'), acepta (fecha en que acepto terminos y datos),
     //   nombre 2-60, correo (formato, max 100), tel 7-20, negocio 2-40, desc 3-80 (obligatorios);
     //   tel2, grupo, sub, subOtra, tipo, zona, dir, ref, fest, festH, dom, domG, domC, pagos, redes, hor, logo, fotos (opcionales).
+    //   v55: sedes (opcional): otras sedes del negocio en un texto JSON [{n, zone, addr, ref, tel}], hasta 2.500 letras.
+    //   Es texto y no lista para que quepa en el limite de expresiones; el panel lo lee con cuidado (v495-sedes.js).
     //   hor: horario en un solo texto, «dia=HH:MM-HH:MM[,HH:MM-HH:MM];» con dia 0 (lunes) a 6 (domingo); asi cabe en el
     //   limite de 1.000 expresiones de las reglas (revisar 7 dias uno por uno lo pasaba).
     //   logo y fotos son imagenes reducidas en data:image (la persona no tiene cuenta para subir a R2): logo max 90.000
@@ -966,7 +970,9 @@ service cloud.firestore {
     // Contiene datos personales (correo, telefono): solo la lee quien la envio y el administrador. Nadie lista salvo el admin.
     // Quien la envio la puede corregir o retirar mientras siga 'nueva'; no puede cambiar el estado, el uid ni ts.
     function insStr(d, k, mn, mx) {
-      return d.get(k, '') is string && d.get(k, '').size() >= mn && d.get(k, '').size() <= mx;
+      // v55: el campo se lee una sola vez (antes tres): con «sedes» la inscripcion completa pasaba el limite de 1.000 expresiones
+      let v = d.get(k, '');
+      return v is string && v.size() >= mn && v.size() <= mx;
     }
     function insFoto(f, i) {
       // sin expresion regular: en textos de 200 KB pasaba el limite de 1.000 expresiones. El panel solo muestra
@@ -977,7 +983,7 @@ service cloud.firestore {
       let r = d.get('redes', {});
       let f = d.get('fotos', []);
       return d.keys().hasOnly(['uid','ts','act','estado','acepta','nombre','correo','tel','tel2','negocio','desc','grupo','sub','subOtra',
-                               'tipo','zona','dir','ref','fest','festH','dom','domG','domC','pagos','redes','hor','logo','fotos'])
+                               'tipo','zona','dir','ref','fest','festH','dom','domG','domC','pagos','redes','hor','logo','fotos','sedes'])
           && d.keys().hasAll(['uid','ts','act','estado','acepta','nombre','correo','tel','negocio','desc'])
           && d.uid is string && d.ts is int && d.act is int && d.acepta is int
           && insStr(d, 'nombre', 2, 60) && insStr(d, 'negocio', 2, 40) && insStr(d, 'desc', 3, 80)
@@ -985,6 +991,7 @@ service cloud.firestore {
           && insStr(d, 'tel', 7, 20) && insStr(d, 'tel2', 0, 20)
           && insStr(d, 'grupo', 0, 40) && insStr(d, 'sub', 0, 40) && insStr(d, 'subOtra', 0, 40) && insStr(d, 'tipo', 0, 60)
           && insStr(d, 'zona', 0, 40) && insStr(d, 'dir', 0, 100) && insStr(d, 'ref', 0, 120)
+          && insStr(d, 'sedes', 0, 2500)
           && d.get('fest', '') in ['', 'si', 'no', 'hasta']
           && insStr(d, 'festH', 0, 5) && d.get('festH', '').matches('^([0-9]{2}:[0-9]{2})?$')
           && d.get('dom', '') in ['', 'si', 'recoger', 'convenir']

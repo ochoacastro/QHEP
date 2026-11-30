@@ -57,6 +57,7 @@ function tarjeta(x){var est=x.estado||'nueva',r=x.redes||{},hs=horTx(x.hor),foto
    blq('tel','Contacto',fila('Dueño o representante',E(x.nombre))+fila('Correo',E(x.correo))+fila('WhatsApp','<a href="'+E(waUrl(x.tel))+'" target="_blank" rel="noopener">'+E(x.tel)+'</a>')+fila('Otro teléfono',E(x.tel2)))+
    blq('bolsa','El negocio',fila('Descripción',E(x.desc))+fila('Categoría pedida',cat))+
    blq('pin','Dirección',fila('Barrio',E(x.zona))+fila('Dirección',E(x.dir))+fila('Referencia',E(x.ref)))+
+   (window.qhSedesInsc?qhSedesInsc(x).map(function(d,i){return blq('pin',d.n||'Sede '+(i+2),fila('Barrio',E(d.zone))+fila('Dirección',E(d.addr))+fila('Referencia',E(d.ref))+fila('Teléfono',E(d.tel)))}).join(''):'')/* v495: otras sedes */+
    blq('reloj','Horario',(hs.length?'<div class="inr"><dd>'+hs.map(E).join('<br>')+'</dd></div>':'')+fila('Festivos',E(festTx(x))))+
    blq('moto','Domicilios y pagos',fila('Domicilios',dom)+fila('Medios de pago',(x.pagos||[]).map(function(p){return E(PAYN[p]||p)}).join(', ')))+
    blq('red','Redes sociales',['ig','fb','tt','web'].map(function(k){return r[k]?fila({ig:'Instagram',fb:'Facebook',tt:'TikTok',web:'Web'}[k],E(r[k])):''}).join(''))+
@@ -124,7 +125,7 @@ async function hacer(){if(!CUR)return;var x=CUR.x,name=document.getElementById('
  /* 3. la tienda */
  paso('Creando la tienda…');var h=hrsDe(x.hor),r=x.redes||{},soc=function(k){try{return socUrl(k,r[k]||'')}catch(e){return ''}};
  var s={id:nuid?'b'+nuid:'s'+uid(),name:name.slice(0,40),cat:CUR.cat,logo:logo,emoji:'🏪',desc:desc.slice(0,80),owner:String(x.nombre||'Vecino').slice(0,30),wa:telCO(x.tel),wa2:telCO(x.tel2||''),
-  zone:String(x.zona||'').slice(0,40),age:'',days:Object.keys(h).map(Number).sort(function(p,q){return p-q}),open:'',close:'',hrs:Object.keys(h).length?h:null,addr:String(x.dir||'').slice(0,100),ref:String(x.ref||'').slice(0,120),plus:'',mapfix:false,lat:null,lng:null,
+  zone:String(x.zona||'').slice(0,40),age:'',days:Object.keys(h).map(Number).sort(function(p,q){return p-q}),open:'',close:'',hrs:Object.keys(h).length?h:null,addr:String(x.dir||'').slice(0,100),ref:String(x.ref||'').slice(0,120),plus:'',mapfix:false,lat:null,lng:null,sedes:window.qhSedesInsc?qhSedesInsc(x):[]/* v495 */,
   hol:['si','no','hasta'].indexOf(x.fest)>=0?x.fest:'',holC:x.fest==='hasta'&&/^\d\d:\d\d$/.test(x.festH||'')?x.festH:'',
   delivery:x.dom==='si'?DELIV[1]:x.dom==='recoger'?DELIV[2]:x.dom==='convenir'?DELIV[3]:'',dfee:x.dom==='si'&&(x.domG==='free'||x.domG==='paid')?x.domG:'',dcost:x.dom==='si'&&x.domG==='paid'&&x.domC>0?String(Math.min(+x.domC,999999)):''/* texto, como lo espera v413 */,
   pays:(x.pagos||[]).filter(function(p){return PAYN[p]}),tags:[],social:{ig:soc('ig'),fb:soc('fb'),tt:soc('tt'),web:soc('web')},gal:gal.slice(0,3),
