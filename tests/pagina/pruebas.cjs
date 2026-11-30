@@ -1894,6 +1894,150 @@ const PRUEBAS = {
     check('El administrador sigue abriendo «Crea tu tienda»', await p.evaluate(() => !!document.getElementById('f-name') && !window.__fue));
     sinErrores(p, 'Crear tienda (administrador)'); await p.cerrar();
   },
+  async sedes() { // v495: otras sedes del negocio en «Crea tu tienda» y «Editar tienda», y en la ficha de la tienda
+    const S1 = { n: 'Sede Norte', zone: 'La Libertad', addr: 'Carrera 10 # 4-15', ref: 'Al lado de la iglesia', tel: '3157654321' };
+    const seed = { 'stores/s1': { id: 's1', name: 'Panadería La Espiga', cat: 'Otros', wa: '3112223344', zone: 'Centro', addr: 'Calle 5 # 8-20', ownerKey: 'kA', ownerUid: 'uA', products: [], sedes: [S1], _o: 1 },
+      'stores/s2': { id: 's2', name: 'Droguería Sola', cat: 'Otros', wa: '3112223355', zone: 'Centro', addr: 'Calle 6 # 1-2', ownerKey: 'kB', ownerUid: 'uB', products: [], _o: 2 } };
+    let p = await abrir({ admin: true, seed });
+    await p.evaluate(() => { closeModal(1); cur = 's1'; view = 'store'; render() }); await p.waitForTimeout(500);
+    const f = await p.evaluate(() => { const r = [...document.querySelectorAll('.sinfo .si-r')].map(x => x.textContent.replace(/\s+/g, ' ').trim()), a = document.querySelector('.sinfo a.v495tel'); return { r, tel: a && a.getAttribute('href') } });
+    check('La ficha dice «Sede principal» y muestra la otra sede con su dirección, barrio, referencia y teléfono', f.r.some(x => /^Sede principal ?Calle 5 # 8-20/.test(x)) && f.r.some(x => /^Sede Norte ?Carrera 10 # 4-15 ?Barrio La Libertad ?Al lado de la iglesia ?Tel\. 315 765 4321/.test(x)) && f.tel === 'tel:+573157654321', JSON.stringify(f));
+    await p.evaluate(() => { cur = 's2'; render() }); await p.waitForTimeout(300);
+    check('Una tienda sin sedes sigue diciendo «Ubicación»', await p.evaluate(() => /Ubicación/.test(document.querySelector('.sinfo').textContent) && !/Sede principal/.test(document.querySelector('.sinfo').textContent)));
+    await p.evaluate(() => { cur = 's1'; editShop() }); await p.waitForTimeout(500);
+    check('«Editar tienda»: «Otras sedes» va en la pestaña Ubicación, debajo de la referencia, con la sede guardada', await p.evaluate(() => { const w = document.getElementById('x-sedes'); if (!w) return false; if (window.qhPasos) qhPasos.ver('#x-sedes');
+      const tab = document.querySelector('.wztab [aria-selected="true"]'); return w.previousElementSibling && w.previousElementSibling.id === 'x-ref' && (!tab || /Ubicación/.test(tab.textContent)) && w.offsetParent !== null && w.querySelectorAll('.v495s').length === 1 && document.getElementById('x-sd0-n').value === 'Sede Norte' && document.getElementById('x-sd0-zs').value === 'La Libertad' }));
+    await p.evaluate(() => { document.querySelector('[data-v495="agregar"]').click() }); await p.waitForTimeout(100);
+    check('«+ Agregar otra sede» agrega «Sede 3» con la lista de barrios', await p.evaluate(() => { const f = document.querySelectorAll('.v495s')[1]; return !!f && f.querySelector('legend').textContent === 'Sede 3' && f.querySelectorAll('select option').length > 5 && [...f.querySelectorAll('select option')].some(o => o.value === '@otro') }));
+    await p.evaluate(() => { document.getElementById('x-sd1-n').value = 'Local 3'; document.querySelector('[data-act="saveEditShop"]').click() }); await p.waitForTimeout(300);
+    check('Una sede sin dirección ni barrio no deja guardar y lo dice', await p.evaluate(() => /Sede 3: escribe la dirección/.test(document.getElementById('err').textContent) && !!document.getElementById('x-sedes') && S.stores.find(x => x.id === 's1').sedes.length === 1));
+    await p.evaluate(() => { const zs = document.getElementById('x-sd1-zs'); zs.value = '@otro'; zs.dispatchEvent(new Event('change', { bubbles: true })); document.getElementById('x-sd1-z').value = 'Vereda La Fría'; document.getElementById('x-sd1-a').value = 'Kilómetro 3'; document.getElementById('x-sd1-t').value = '316 00'; document.querySelector('[data-act="saveEditShop"]').click() }); await p.waitForTimeout(300);
+    check('Un número de la sede incompleto no deja guardar', await p.evaluate(() => /Sede 3: el número de contacto está incompleto/.test(document.getElementById('err').textContent)));
+    await p.evaluate(() => { document.getElementById('x-sd1-t').value = '+57 316 000 1122'; document.querySelector('[data-act="saveEditShop"]').click() }); await p.waitForTimeout(900);
+    const g = await p.evaluate(async () => ({ m: S.stores.find(x => x.id === 's1').sedes, d: (await firebase.firestore().collection('stores').doc('s1').get()).data().sedes }));
+    check('Guarda las dos sedes (con «Otro lugar» y el número sin +57), también en la base de datos', g.m.length === 2 && g.m[1].n === 'Local 3' && g.m[1].zone === 'Vereda La Fría' && g.m[1].addr === 'Kilómetro 3' && g.m[1].tel === '3160001122' && g.m[0].n === 'Sede Norte' && JSON.stringify(g.d) === JSON.stringify(g.m), JSON.stringify(g));
+    await p.evaluate(() => { closeModal(1); editShop() }); await p.waitForTimeout(400);
+    await p.evaluate(() => { document.querySelector('.v495s [data-v495="quitar"]').click() }); await p.waitForTimeout(100);
+    check('«Quitar» borra la sede y las demás se vuelven a numerar', await p.evaluate(() => document.querySelectorAll('.v495s').length === 1 && document.querySelector('.v495s legend').textContent === 'Sede 2' && document.querySelector('.v495s [data-v495k="n"]').value === 'Local 3'));
+    await p.evaluate(() => { for (let i = 0; i < 6; i++) { const a = document.querySelector('[data-v495="agregar"]'); if (!a.hidden) a.click() } }); await p.waitForTimeout(100);
+    check('Hasta 5 sedes además de la principal: después el botón se oculta', await p.evaluate(() => document.querySelectorAll('.v495s').length === 5 && document.querySelector('[data-v495="agregar"]').hidden));
+    await p.evaluate(() => { document.querySelector('[data-act="saveEditShop"]').click() }); await p.waitForTimeout(800);
+    check('Las sedes vacías no se guardan', await p.evaluate(() => { const l = S.stores.find(x => x.id === 's1').sedes; return l.length === 1 && l[0].n === 'Local 3' }));
+    sinErrores(p, 'Sedes (editar)'); await p.cerrar();
+    p = await abrir(); await conCuenta(p);
+    await p.evaluate(() => { closeModal(1); window.qhTiendaPropia = true; shopForm() }); await p.waitForTimeout(400);
+    check('«Crea tu tienda»: «Otras sedes» está en el paso Ubicación', await p.evaluate(() => { if (!window.qhPasos || !qhPasos.ver('#x-sedes')) return false; return /Ubicación/.test(document.querySelector('.wzt').textContent) && document.getElementById('x-sedes').offsetParent !== null }));
+    check('… y readHours las entrega para guardarlas con la tienda', await p.evaluate(() => { document.querySelector('[data-v495="agregar"]').click(); document.getElementById('x-sd0-a').value = 'Calle 1 # 2-3'; document.getElementById('x-sd0-t').value = '300 111 2233'; const h = readHours(); return h.sedes.length === 1 && h.sedes[0].addr === 'Calle 1 # 2-3' && h.sedes[0].tel === '3001112233' }));
+    sinErrores(p, 'Sedes (crear)'); await p.cerrar();
+  },
+  async sedesInscripcion() { // v495: las sedes en la inscripción (inscribir.html) y en el panel del administrador, hasta la tienda creada
+    const abrirIns = async ({ seed = {} } = {}) => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs\//, r => r.fulfill({ body: /app-compat/.test(r.request().url()) ? FB : '', contentType: 'application/javascript' }));
+      await ctx.route(/workers\.dev|googleapis|google\.com|fonts\./, r => r.fulfill({ status: 500, body: '' }));
+      await ctx.addInitScript(([s]) => { window.__seed = s; window.__authUser = { uid: 'anon', isAnonymous: true } }, [seed]);
+      const p = await ctx.newPage(); p.errores = []; p.on('pageerror', e => p.errores.push(e.message));
+      await p.goto(base + '/inscribir.html'); await p.waitForTimeout(1200); p.cerrar = () => ctx.close(); return p };
+    let p = await abrirIns({ seed: { 'meta/site': { zonas: { urb: ['Centro', 'El Prado'], rur: ['Bolo Azul'] } } } });
+    const llena = () => p.evaluate(() => { const v = (id, x) => { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })) };
+      v('nombre', 'Marta Gómez'); v('correo', 'marta@correo.co'); v('correo2', 'marta@correo.co'); v('negocio', 'Panadería La Espiga'); v('desc', 'Pan caliente y tortas'); v('tel', '300 123 4567'); document.getElementById('acepta').checked = true });
+    await llena();
+    check('«Otras sedes» está en la sección Dirección, con «Agregar otra sede»', await p.evaluate(() => { const w = document.getElementById('sedes-w'); return !!w && !!w.closest('section').querySelector('#dir') && /Agregar otra sede/.test(document.getElementById('sede-b').textContent) && !document.querySelector('[data-sede]') }));
+    await p.evaluate(() => { document.getElementById('enviar').click() }); await p.waitForTimeout(600);
+    check('Sin sedes, la inscripción no lleva el campo «sedes» (sirve con las reglas v54)', await p.evaluate(() => { const d = window.__fake.docs['inscripciones/anon']; return !!d && !('sedes' in d) }));
+    await p.evaluate(() => { document.getElementById('corregir').click() }); await p.waitForTimeout(200);
+    await p.evaluate(() => { document.getElementById('sede-b').click(); document.getElementById('sede-b').click() }); await p.waitForTimeout(100);
+    check('Agrega dos sedes («Sede 2», «Sede 3») con la lista de barrios de la página', await p.evaluate(() => { const f = document.querySelectorAll('[data-sede]'); return f.length === 2 && f[1].querySelector('legend').textContent === 'Sede 3' && [...f[0].querySelectorAll('select option')].map(o => o.textContent).join('|') === 'Elige el barrio o corregimiento|Centro|El Prado|Bolo Azul|Otro lugar' }));
+    await p.evaluate(() => { const f = document.querySelectorAll('[data-sede]'); f[0].querySelector('[data-k="n"]').value = 'Sede Norte'; f[0].querySelector('[data-zs]').value = 'El Prado'; f[0].querySelector('[data-k="addr"]').value = 'Carrera 10 # 4-15'; f[0].querySelector('[data-k="tel"]').value = '315 765 4321';
+      f[1].querySelector('[data-k="n"]').value = 'Local 3'; document.getElementById('enviar').click() }); await p.waitForTimeout(400);
+    check('Una sede sin dirección ni barrio: lo dice y no envía', await p.evaluate(() => /Sede 3: escribe la dirección/.test(document.getElementById('sedes-e').textContent) && document.querySelectorAll('[data-sede]')[1].querySelector('[data-k="addr"]').getAttribute('aria-invalid') === 'true' && !('sedes' in window.__fake.docs['inscripciones/anon'])));
+    await p.evaluate(() => { const f = document.querySelectorAll('[data-sede]')[1]; f.querySelector('[data-zs]').value = '__otro'; f.querySelector('[data-zs]').dispatchEvent(new Event('change', { bubbles: true })); f.querySelector('[data-k="zone"]').value = 'Vereda La Fría'; f.querySelector('[data-k="addr"]').value = 'Kilómetro 3'; document.getElementById('enviar').click() }); await p.waitForTimeout(700);
+    const d = await p.evaluate(() => window.__fake.docs['inscripciones/anon']);
+    check('Envía las dos sedes como texto, con «Otro lugar»', !!d && typeof d.sedes === 'string' && JSON.stringify(JSON.parse(d.sedes)) === JSON.stringify([{ n: 'Sede Norte', zone: 'El Prado', addr: 'Carrera 10 # 4-15', ref: '', tel: '315 765 4321' }, { n: 'Local 3', zone: 'Vereda La Fría', addr: 'Kilómetro 3', ref: '', tel: '' }]), d && d.sedes);
+    await p.evaluate(() => { document.getElementById('corregir').click() }); await p.waitForTimeout(200);
+    check('Al corregir salen las sedes que envió', await p.evaluate(() => { const f = document.querySelectorAll('[data-sede]'); return f.length === 2 && f[0].querySelector('[data-zs]').value === 'El Prado' && f[1].querySelector('[data-zs]').value === '__otro' && !f[1].querySelector('[data-k="zone"]').hidden && f[1].querySelector('[data-k="zone"]').value === 'Vereda La Fría' }));
+    if (p.errores.length) check('Inscripción con sedes: sin errores', false, p.errores.join(' | '));
+    await p.cerrar();
+    // el administrador las ve en la tarjeta y pasan a la tienda
+    const img = 'data:image/webp;base64,UklGRhYAAABXRUJQVlA4TAoAAAAvAAAAAAfQ//73';
+    const ins = { uid: 'anX', ts: 1, act: 2, estado: 'nueva', acepta: 1, nombre: 'Marta Gómez', correo: 'marta@correo.co', tel: '300 123 4567', negocio: 'Panadería La Espiga', desc: 'Pan caliente y tortas', zona: 'Centro', dir: 'Calle 5 # 8-20', logo: img, fotos: [],
+      sedes: JSON.stringify([{ n: 'Sede Norte', zone: 'El Prado', addr: 'Carrera 10 # 4-15', ref: '', tel: '315 765 4321' }, { n: '<b>x</b>', zone: '', addr: '', ref: '', tel: '' }, 'raro']) };
+    p = await abrir({ admin: true, seed: { 'inscripciones/anX': ins } });
+    await p.evaluate(() => { closeModal(1); view = 'admin'; at = 'ins'; render() }); await p.waitForTimeout(600);
+    check('La tarjeta de la inscripción muestra cada sede en su bloque (y descarta lo que no sirve)', await p.evaluate(() => { const d = document.querySelector('.insk[data-insk="anX"]'), H = [...d.querySelectorAll('.insb2 h4')].map(h => h.textContent).join('|'); return H === 'Contacto|El negocio|Dirección|Sede Norte|Logo y fotos' && /Carrera 10 # 4-15/.test(d.textContent) && /315 ?765 ?4321/.test(d.textContent) && !d.innerHTML.includes('<b>x</b>') }));
+    await p.evaluate(() => { window.__cuentas = []; window.authB = async () => ({ languageCode: '', createUserWithEmailAndPassword: async (e, pw) => { window.__cuentas.push([e, pw]); return { user: { uid: 'NU1', updateProfile: async () => {}, sendEmailVerification: async () => {} } } }, signOut: async () => {} });
+      window.r2up = async () => 'https://pub-419ea53b95de40199910716cc66fd035.r2.dev/u/adm/1-abcdef12.webp'; document.querySelector('[data-insc="crear"][data-id="anX"]').click() }); await p.waitForTimeout(400);
+    await p.evaluate(() => { const g = document.getElementById('ic-grp'); g.value = 'Comidas'; g.dispatchEvent(new Event('change', { bubbles: true })); const s = document.getElementById('ic-sub'); s.value = 'Panaderías y pastelerías'; s.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('[data-insc="hacer"]').click() }); await p.waitForTimeout(1500);
+    const s = await p.evaluate(() => window.__fake.docs['stores/bNU1']);
+    check('«Crear tienda y cuenta» pasa las sedes a la tienda', !!s && Array.isArray(s.sedes) && s.sedes.length === 1 && s.sedes[0].n === 'Sede Norte' && s.sedes[0].tel === '3157654321' && s.addr === 'Calle 5 # 8-20', JSON.stringify(s && s.sedes));
+    sinErrores(p, 'Sedes en el panel'); await p.cerrar();
+  },
+  async inmueblePisoParqueadero() { // v496: arriendo y venta: «Sin parqueadero» y el piso donde queda el inmueble
+    const ts = Date.now() - 864e5;
+    const seed = { 'ads/a1': { id: 'a1', type: 'arr', title: 'Apartamento de 2 habitaciones', price: 600000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts, _o: 1, f: { ptype: 'Apartamento', park: 1, parkT: 'Moto' } } };
+    const p = await abrir({ admin: true, seed });
+    const F = await p.evaluate(() => ['arr', 'casa'].map(t => { const F = ADT[t].F, k = F.map(x => x.k); return { t, iT: k.indexOf('parkT'), iP: k.indexOf('park'), iS: k.indexOf('piso'), iF: k.indexOf('floors'), o: F.find(x => x.k === 'parkT').o.join('|'), l: F.find(x => x.k === 'parkT').l, po: (F.find(x => x.k === 'piso') || { o: [] }).o } }));
+    check('«Parqueadero» va antes de la cantidad y tiene primero «Sin parqueadero» (arriendo y venta)', F.every(x => x.iT >= 0 && x.iT === x.iP - 1 && x.o === 'Sin parqueadero|Carro|Moto|Carro y moto' && x.l === 'Parqueadero'), JSON.stringify(F));
+    check('«Piso donde queda el inmueble»: de sótano a más arriba del piso 10; en arriendo después de los parqueaderos, en venta después del número de pisos', F[0].iS === F[0].iP + 1 && F[1].iS === F[1].iF + 1 && F[0].po[0] === 'Sótano o semisótano' && F[0].po[1] === 'Primer piso' && F[0].po[2] === 'Segundo piso' && F[0].po.length === 12, JSON.stringify(F));
+    await p.evaluate(() => { closeModal(1); editAd ? editAd('a1') : null }).catch(() => {});
+    if (!(await p.evaluate(() => !!document.getElementById('af-parkT')))) await p.evaluate(() => { closeModal(1); adForm('arr', S.ads.find(x => x.id === 'a1')) });
+    await p.waitForTimeout(400);
+    check('El anuncio de antes abre con «Moto» y la cantidad a la vista', await p.evaluate(() => document.getElementById('af-parkT').value === 'Moto' && !document.getElementById('af-park').closest('.fw').hidden));
+    const sel = (id, v) => p.evaluate(([id, v]) => { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })) }, [id, v]);
+    await sel('af-parkT', 'Sin parqueadero'); await p.waitForTimeout(100);
+    check('Con «Sin parqueadero» se oculta la cantidad', await p.evaluate(() => document.getElementById('af-park').closest('.fw').hidden));
+    await sel('af-ptype', 'Lote'); await p.waitForTimeout(100);
+    check('En un lote no se pregunta el piso', await p.evaluate(() => document.getElementById('af-piso').closest('.fw').hidden));
+    await sel('af-ptype', 'Apartamento'); await sel('af-piso', 'Segundo piso'); await p.waitForTimeout(100);
+    check('En un apartamento sí, con la lista de pisos', await p.evaluate(() => !document.getElementById('af-piso').closest('.fw').hidden && document.getElementById('af-piso').value === 'Segundo piso'));
+    await p.evaluate(() => document.querySelector('#ov [data-act="saveAd"]').click()); await p.waitForTimeout(800);
+    const d = await p.evaluate(async () => (await firebase.firestore().collection('ads').doc('a1').get()).data().f);
+    check('Guarda «Sin parqueadero», borra la cantidad y guarda el piso', d.parkT === 'Sin parqueadero' && d.park === '' && d.piso === 'Segundo piso', JSON.stringify(d));
+    await p.evaluate(() => { closeModal(1); curAd = 'a1'; view = 'ad'; render() }); await p.waitForTimeout(400);
+    const t = await p.evaluate(() => document.querySelector('.adview .spec').innerText.replace(/\s+/g, ' '));
+    check('El anuncio muestra «Parqueadero: Sin parqueadero» y «Piso donde queda el inmueble: Segundo piso»', /Parqueadero Sin parqueadero/.test(t) && /Piso donde queda el inmueble Segundo piso/.test(t) && !/Parqueaderos \(cantidad\)/.test(t), t);
+    sinErrores(p, 'Piso y parqueadero'); await p.cerrar();
+  },
+  async alquilerHorasNoche() { // v497: alquileres: bloques de horas que pone el dueño (desde 4 horas…) y servicio nocturno con su horario
+    const now = Date.now();
+    const seed = { 'plans/kA': { k: 'kA', name: 'Ana', email: 'ana@x.co', plan: 'free' },
+      'stores/al': { id: 'al', name: 'Alquileres Ana', cat: 'Alquiler de artículos', wa: '3001234567', ownerKey: 'kA', ownerUid: 'uA', pexp: now + 30 * 864e5, products: [], _o: 1 },
+      'products/al__s1': { id: 's1', sid: 'al', name: 'Sonido para fiestas', price: 120000, imgs: [], ownerKey: 'kA', ownerUid: 'uA', _o: 1, pu: 'h4', pt: { h4: 120000, h8: 200000, noche: 250000 }, pn: { de: '20:00', a: '06:00' } } };
+    const p = await abrir({ admin: true, seed });
+    await p.evaluate(() => { closeModal(1); view = 'store'; cur = 'al'; render() }); await p.waitForTimeout(600);
+    const c = () => p.evaluate(() => { const x = document.querySelector('#app .prod'), s = x.querySelector('select[data-v491u]'); return { precio: x.querySelector('.price').textContent.replace(/\s+/g, ' ').trim(), ops: s ? [...s.options].map(o => o.textContent) : [], lab: x.querySelector('input[data-v491n]').closest('label').querySelector('span').textContent, total: x.querySelector('.v491t').textContent, nl: (x.querySelector('.v497nl') || {}).textContent } });
+    const a = await c();
+    check('El cliente ve «Por 4 horas», «Por 8 horas» y «Servicio nocturno (de 8:00 p. m. a 6:00 a. m.)», sin «Por hora»', a.ops.length === 3 && /^Por 4 horas · \$\s?120\.000$/.test(a.ops[0]) && /^Por 8 horas/.test(a.ops[1]) && /^Servicio nocturno \(de 8:00 p\. m\. a 6:00 a\. m\.\) · \$\s?250\.000$/.test(a.ops[2]) && /120\.000 \/ 4 horas/.test(a.precio), JSON.stringify(a));
+    check('Pregunta cuántos bloques de 4 horas y muestra el horario de la noche', a.lab === '¿Cuántos bloques de 4 horas?' && /Total: \$\s?120\.000 \(1 bloque de 4 horas\)/.test(a.total) && a.nl === 'Servicio nocturno: de 8:00 p. m. a 6:00 a. m.', JSON.stringify(a));
+    await p.evaluate(() => { const s = document.querySelector('#app .prod select[data-v491u]'); s.value = 'noche'; s.dispatchEvent(new Event('change', { bubbles: true })) }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const n = document.querySelector('#app .prod input[data-v491n]'); n.value = '2'; n.dispatchEvent(new Event('input', { bubbles: true })) }); await p.waitForTimeout(300);
+    const b = await c();
+    check('Al elegir el servicio nocturno: «¿Cuántas noches?» y el total de 2 noches', b.lab === '¿Cuántas noches?' && /250\.000 \/ noche/.test(b.precio) && /Total: \$\s?500\.000 \(2 noches\)/.test(b.total), JSON.stringify(b));
+    await p.evaluate(() => document.querySelector('#app .prod [data-act="add"]').click()); await p.waitForTimeout(300);
+    check('El carrito guarda la noche, con su precio y el nombre «Servicio nocturno»', await p.evaluate(() => { const p = S.stores.find(x => x.id === 'al').products[0]; return S.cart['al|s1|alq:noche|'] === 2 && qhPr(p, 'al|s1|alq:noche|') === 250000 && vTx('al|s1|alq:noche|') === 'Servicio nocturno' }));
+    const wa = await p.evaluate(() => { const t = 'Hola Alquileres Ana, vi su tienda en Mi Pradera y quiero pedir:\n• 2 x Sonido para fiestas - Servicio nocturno ($ 500.000)\n• 1 x Sonido para fiestas - Por 8 horas ($ 200.000)\nTotal: $ 700.000'; return decodeURIComponent(qhAlqMsg('https://wa.me/573001234567?text=' + encodeURIComponent(t)).split('?text=')[1]) });
+    check('El mensaje de WhatsApp dice las noches con su horario y el bloque de 8 horas', /• Sonido para fiestas: 2 noches \(de 8:00 p\. m\. a 6:00 a\. m\.\) x \$\s?250\.000 = \$ 500\.000/.test(wa) && /• Sonido para fiestas: 1 bloque de 8 horas x \$\s?200\.000 = \$ 200\.000/.test(wa), wa);
+    // el formulario del dueño
+    await p.evaluate(() => { at = 'usr'; view = 'admin'; render() }); await p.waitForTimeout(500);
+    if (!(await p.evaluate(() => !!document.querySelector('[data-admedit="al"]')))) await p.evaluate(() => document.querySelector('#app').insertAdjacentHTML('beforeend', admShops('kA')));
+    await p.evaluate(() => document.querySelector('[data-admedit="al"]').click()); await p.waitForTimeout(500);
+    await p.evaluate(() => editForm('s1')); await p.waitForTimeout(400);
+    check('Al editar salen los bloques de 4 y 8 horas, la noche y su horario', await p.evaluate(() => { const r = [...document.querySelectorAll('[data-v497r]')].map(x => x.querySelector('[data-v497h]').value + ':' + x.querySelector('[data-v497v]').value.replace(/\D/g, '')); return r.join() === '4:120000,8:200000' && /250\.000/.test(document.getElementById('m-pt-noche').value) && document.getElementById('m-pn-de').value === '20:00' && document.getElementById('m-pn-a').value === '06:00' && !document.getElementById('m-pt-dia').value }));
+    await p.evaluate(() => { const r = document.querySelectorAll('[data-v497r]'); r[1].querySelector('[data-v497h]').value = '4'; document.querySelector('[data-act="saveEdit"]').click() }); await p.waitForTimeout(300);
+    check('Dos bloques con las mismas horas: lo dice y no guarda', await p.evaluate(() => /dos bloques de 4 horas/i.test(document.getElementById('err').textContent) && S.stores.find(x => x.id === 'al').products[0].pt.h8 === 200000));
+    await p.evaluate(() => { const r = document.querySelectorAll('[data-v497r]'); r[1].querySelector('[data-v497h]').value = '12'; document.getElementById('m-pn-a').value = '20:00'; document.querySelector('[data-act="saveEdit"]').click() }); await p.waitForTimeout(300);
+    check('El servicio nocturno que empieza y termina a la misma hora no se guarda', await p.evaluate(() => /misma/.test(document.getElementById('err').textContent)));
+    await p.evaluate(() => { document.getElementById('m-pn-a').value = '05:00'; document.querySelector('[data-v497="agregar"]').click(); const r = document.querySelectorAll('[data-v497r]'); r[2].querySelector('[data-v497h]').value = '1'; r[2].querySelector('[data-v497v]').value = '40.000'; document.getElementById('m-pt-dia').value = '300.000'; document.querySelector('[data-act="saveEdit"]').click() }); await p.waitForTimeout(800);
+    const q = await p.evaluate(() => { const q = S.stores.find(x => x.id === 'al').products[0]; return { pt: q.pt, pn: q.pn, pu: q.pu, price: q.price } });
+    check('Guarda 4 horas, 12 horas, 1 hora («hora»), el día y la noche de 8 p. m. a 5 a. m.; el precio de siempre es el del día', q.pt.h4 === 120000 && q.pt.h12 === 200000 && !q.pt.h8 && q.pt.hora === 40000 && q.pt.dia === 300000 && q.pt.noche === 250000 && q.pn.de === '20:00' && q.pn.a === '05:00' && q.pu === 'dia' && q.price === 300000, JSON.stringify(q));
+    await p.evaluate(() => { closeModal(1); editForm('s1') }); await p.waitForTimeout(400);
+    await p.evaluate(() => { document.getElementById('m-pt-noche').value = ''; document.querySelector('[data-act="saveEdit"]').click() }); await p.waitForTimeout(800);
+    check('Sin precio por noche se quita el servicio nocturno y su horario', await p.evaluate(() => { const q = S.stores.find(x => x.id === 'al').products[0]; return !q.pt.noche && !q.pn }));
+    await p.evaluate(() => { closeModal(1); view = 'store'; cur = 'al'; render() }); await p.waitForTimeout(500);
+    const o = await p.evaluate(() => [...document.querySelector('#app .prod select[data-v491u]').options].map(x => x.textContent.split(' · ')[0]));
+    check('En la tarjeta quedan en orden: Por hora, Por 4 horas, Por 12 horas, Por día', o.join('|') === 'Por hora|Por 4 horas|Por 12 horas|Por día', o.join('|'));
+    sinErrores(p, 'Alquiler por horas y noche'); await p.cerrar();
+  },
 };
 
 (async () => {

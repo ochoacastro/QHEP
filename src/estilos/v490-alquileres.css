@@ -17,3 +17,18 @@ html.dark .v490p{background:#3a2a10;color:#f6c77a}
 .v491 .qs-btn{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important;text-align:left;font-size:14px!important}
 .v491 .qs-btn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .v491t{overflow-wrap:anywhere}
+/* v497: bloques de horas editables y servicio nocturno en el formulario; horario de la noche en la tarjeta */
+.v497h,.v497n{margin:4px 0 8px;padding:10px 12px;border:1px solid var(--line,#d8dce5);border-radius:14px}
+.v497st{margin:0;font-weight:600;font-size:14px}
+.v497st small{font-weight:400;opacity:.75}
+.v497d{margin:2px 0 8px;font-size:13px;opacity:.8}
+.v497r{display:grid;grid-template-columns:68px auto minmax(0,1fr) 40px;align-items:center;gap:8px;margin:0 0 8px}
+.v497r input{width:100%;min-width:0}
+.v497r input[data-v497h]{text-align:center;padding-left:6px;padding-right:6px}
+.v497x{font-size:14px}
+.v497q{width:40px;height:40px;padding:0;border:1px solid var(--line,#d8dce5);border-radius:50%;background:none;color:inherit;font:inherit;font-size:15px;line-height:1;cursor:pointer}
+.v497a{width:100%}
+.v497ng{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:6px}
+.v497ng .v497np{grid-column:1/-1}
+.v497ng select{width:100%;min-width:0}
+.v497nl{margin:0;font-size:13px;opacity:.85}
