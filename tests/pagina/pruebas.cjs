@@ -493,15 +493,16 @@ const PRUEBAS = {
     const pide = async (nombre, abre, campo) => { await p.evaluate(a => { closeModal(1); after = null; eval(a) }, abre); await p.waitForTimeout(400); const x = await ov();
       check('Sin cuenta, ' + nombre + ' pide registrarse y dice por qué', /Registrarme/.test(x) && /Para publicar necesitas una cuenta/.test(x) && await p.evaluate(c => !document.querySelector(c), campo), x) };
     await pide('publicar un clasificado', 'comForm()', '#cm-t');
-    await pide('registrar una tienda', "gdOpen('shop')", '#f-name');
+    await p.evaluate(() => { closeModal(1); after = null; window.__qhIrInscribir = u => { window.__fue = u }; window.__fue = ''; gdOpen('shop') }); await p.waitForTimeout(400);
+    check('Sin cuenta, registrar una tienda lleva al formulario de inscripción, sin pedir registro (v494)', await p.evaluate(() => window.__fue === 'inscribir' && !document.querySelector('#ov .rgpn')), await ov());
     await pide('publicar un vehículo', "gdOpen('veh')", '#a-wa');
     await pide('publicar un inmueble', "gdOpen('arr')", '[data-gdad]');
     check('El aviso sale una sola vez y la pestaña «Iniciar sesión» sigue ahí', await p.evaluate(() => document.querySelectorAll('#ov .rgpn').length === 1 && !!document.querySelector('#ov [data-act="loginForm"]')));
     await p.evaluate(() => { closeModal(1); after = null }); await conCuenta(p); // v434: la ventana de sugerencias ya no existe (se unió con «Escríbenos»)
     await p.evaluate(() => { closeModal(1); comForm() }); await p.waitForTimeout(400);
     check('Con cuenta, el clasificado abre su formulario directo, sin aviso', await p.evaluate(() => !!document.querySelector('#ov #cm-t') && !document.querySelector('#ov .rgpn')), await ov());
-    await p.evaluate(() => { closeModal(1); gdOpen('shop') }); await p.waitForTimeout(700);
-    check('Con cuenta, la tienda abre su formulario directo', await p.evaluate(() => !!document.querySelector('#ov #f-name') && !document.querySelector('#ov .rgpn')), await ov());
+    await p.evaluate(() => { closeModal(1); window.__fue = ''; gdOpen('shop') }); await p.waitForTimeout(700);
+    check('Con cuenta, la tienda también va al formulario de inscripción (v494)', await p.evaluate(() => window.__fue === 'inscribir' && !document.querySelector('#ov #f-name')), await ov());
     await p.evaluate(() => { closeModal(1); S.user = null; save(); try { syncUI() } catch (e) {} comForm() }); await p.waitForTimeout(400);
     await conCuenta(p); await p.evaluate(() => { closeModal(1); const f = after; after = null; f() }); await p.waitForTimeout(500);
     check('Después de registrarse se abre solo el formulario del clasificado', await p.evaluate(() => !!document.querySelector('#ov #cm-t')), await ov());
@@ -579,7 +580,7 @@ const PRUEBAS = {
     check('Al volver al inicio, entra desde el otro lado', /mv-back/.test(await app()), await app());
     await p.waitForTimeout(400);
     check('La clase se quita al terminar', !/mv-/.test(await app()), await app());
-    await p.evaluate(() => { closeModal(1); shopForm() }); await p.waitForTimeout(700);
+    await p.evaluate(() => { closeModal(1); window.qhTiendaPropia = true; shopForm() }); await p.waitForTimeout(700);
     await p.fill('#f-name', 'Dulces'); await p.fill('#f-desc', 'Dulces caseros'); await p.click('[data-wz="sigue"]'); await p.waitForTimeout(80);
     const m = () => p.evaluate(() => document.querySelector('#ov .modal').className + ' | ' + (document.querySelector('.wzk') || {}).textContent);
     check('«Continuar» en un formulario por pasos trae el paso nuevo desde la derecha', /mv-next/.test(await m()) && /Paso 2/.test(await m()), await m());
@@ -618,7 +619,11 @@ const PRUEBAS = {
     check('Se puede crear la primera categoría', await p.evaluate(() => { const s = S.stores.find(x => x.id === 's1'); return Array.isArray(s.mc) && s.mc.length === 1 && s.mc[0].n === 'Dulces' }));
     sinErrores(p, 'Categorías'); await p.cerrar();
     // 2. llegar al panel por el enlace del botón «Publicar» sin cuenta: debe pedir la cuenta (v425), no abrir el formulario
-    for (const ruta of ['?panel#/clasificado', '?panel#/negocio', '?panel&reg=1#/negocio', '?panel#/publicar-inmueble']) {
+    for (const ruta of ['?panel#/negocio', '?panel&reg=1#/negocio']) { // v494: el negocio se inscribe en el formulario, sin cuenta
+      p = await abrir({ ruta }); await p.waitForTimeout(300);
+      check('Sin cuenta, ' + ruta + ' lleva al formulario de inscripción (v494)', /\/inscribir$/.test(p.url()), p.url()); await p.cerrar();
+    }
+    for (const ruta of ['?panel#/clasificado', '?panel#/publicar-inmueble']) {
       p = await abrir({ ruta }); const x = await p.evaluate(() => { const o = document.getElementById('ov'); return o ? (o.querySelector('h2') || {}).textContent + (o.querySelector('.rgpn') ? ' +aviso' : '') + (o.querySelector('#cm-t,#f-name,#a-wa') ? ' +FORMULARIO' : '') : '(sin ventana)' });
       check('Sin cuenta, ' + ruta + ' pide registrarse', x === 'Registrarme +aviso', x);
       if (ruta === '?panel#/clasificado') { await conCuenta(p); await p.evaluate(() => { closeModal(1); const f = after; after = null; f && f() }); await p.waitForTimeout(500);
@@ -827,7 +832,7 @@ const PRUEBAS = {
   },
   async porPasos() { // v417 «Crea tu tienda» y «Tus datos» por pasos, con Continuar, Omitir y Atrás
     const p = await abrir(); await conCuenta(p);
-    await p.evaluate(() => { closeModal(1); shopForm() }); await p.waitForTimeout(700);
+    await p.evaluate(() => { closeModal(1); window.qhTiendaPropia = true; shopForm() }); await p.waitForTimeout(700);
     const ve = sel => p.evaluate(s => { const e = document.querySelector(s); return !!e && !!e.offsetParent }, sel);
     const paso = () => p.evaluate(() => (document.querySelector('.wzk') || {}).textContent + ' · ' + (document.querySelector('.wzt') || {}).textContent);
     const bot = () => p.evaluate(() => [...document.querySelectorAll('.wzr button')].map(b => b.textContent).join(','));
@@ -955,7 +960,7 @@ const PRUEBAS = {
     check('Ya no se puede abrir un pago a otro usuario', await p.evaluate(() => !document.getElementById('ov')));
     await p.evaluate(a => brebPay({ to: a, toName: 'Mi Pradera', amt: 20000, what: 'Rol Comerciante', kind: 'rol', use: 'merc', m: 12 }), ADMIN_UID); await p.waitForTimeout(500);
     check('El pago de un rol a Mi Pradera se sigue abriendo', await p.evaluate(() => !!document.getElementById('ov') && /Rol Comerciante|Mi Pradera/.test(document.getElementById('ov').textContent)), await p.evaluate(() => JSON.stringify({ u: QH.authCur() && QH.authCur().uid, on: brebOn(), role: brebRoleOn(), t: (document.querySelector('.toast,#toast') || {}).textContent }) + ((document.getElementById('ov') || {}).textContent || 'sin ventana').slice(0, 120)));
-    await p.evaluate(() => { closeModal(1); shopForm() }); await p.waitForTimeout(700);
+    await p.evaluate(() => { closeModal(1); window.qhTiendaPropia = true; shopForm() }); await p.waitForTimeout(700);
     check('El formulario de la tienda ya no pregunta cómo recibir los pedidos', await p.evaluate(() => !!document.getElementById('x-pays') && !document.getElementById('x-om') && !/Por la aplicación/.test(document.querySelector('#ov').textContent)));
     check('«Tarjeta débito» está entre los medios de pago, después de la de crédito (v419)', await p.evaluate(() => [...document.querySelectorAll('#x-pays input')].map(i => i.value).join(',') === 'cash,bre,nequi,card,debit,siste' && paysTxt({ pays: ['card', 'debit'] }) === 'Tarjeta de crédito · Tarjeta débito'), await p.evaluate(() => [...document.querySelectorAll('#x-pays input')].map(i => i.value).join(',') + ' / ' + paysTxt({ pays: ['card', 'debit'] })));
     await p.evaluate(() => qhPasos.ver('#x-pays')); await p.waitForTimeout(200);
@@ -1862,10 +1867,32 @@ const PRUEBAS = {
       const at = h => { window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else { super(2026, 0, 12, h, 0) } } }; const t = openBadge(s); window.Date = D; return t };
       const a = at(10), b = at(15), c = (s.hol = 'no', at(10)); s.hol = 'hasta'; window.qhFestivo = f; return /Abierto hasta las 2:00/.test(a) && /Cerrado ahora \(festivo\)/.test(b) && /Cerrado hoy \(festivo\)/.test(c) }));
     check('Un día que no es festivo: el letrero de siempre', await p.evaluate(() => { const f = window.qhFestivo; window.qhFestivo = () => false; const t = openBadge(S.stores.find(x => x.id === 'f1')); window.qhFestivo = f; return !/festivo/.test(t) }));
-    await conCuenta(p); await p.evaluate(() => { closeModal(1); shopForm() }); await p.waitForTimeout(400);
+    await conCuenta(p); await p.evaluate(() => { closeModal(1); window.qhTiendaPropia = true; shopForm() }); await p.waitForTimeout(400);
     check('«Crea tu tienda» pregunta por los festivos en el paso del horario', await p.evaluate(() => { if (window.qhPasos) qhPasos.ver('#x-hol'); const a = document.getElementById('x-hol'), w = document.getElementById('x-holc-w'); if (!a || !w || !w.hidden) return false; a.value = 'hasta'; a.dispatchEvent(new Event('change', { bubbles: true })); return !w.hidden && a.offsetParent !== null && /Horario/.test((document.querySelector('.wzt,.wz h3') || {}).textContent || 'Horario') }));
     check('… y lo guarda con el horario (festRead en readHours)', await p.evaluate(() => { document.getElementById('x-holc').value = '12:30'; const h = readHours(); return h.hol === 'hasta' && h.holC === '12:30' }));
     sinErrores(p, 'Festivos'); await p.cerrar();
+  },
+  async crearTiendaInscripcion() { // v494: todo lo que abría «Crea tu tienda» lleva a la inscripción; el administrador sigue igual
+    let p = await abrir();
+    const fue = () => p.evaluate(() => { const v = window.__fue; window.__fue = ''; return v || '' });
+    await p.evaluate(() => { closeModal(1); window.__qhIrInscribir = u => { window.__fue = u } });
+    await p.evaluate(() => { pubWin && pubWin() }).catch(() => {}); await p.waitForTimeout(300);
+    const hay = await p.evaluate(() => !!document.querySelector('#ov [data-act="newShop"]'));
+    if (hay) { await p.evaluate(() => document.querySelector('#ov [data-act="newShop"]').click()); await p.waitForTimeout(200) }
+    else await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'newShop'; document.body.appendChild(b); b.click() });
+    check('Sin cuenta, «Mi negocio o tienda» lleva a la inscripción sin pedir registro', (await fue()) === 'inscribir' && !(await p.evaluate(() => /Registrarme/.test((document.querySelector('#ov h2') || {}).textContent || ''))));
+    await conCuenta(p);
+    await p.evaluate(() => { closeModal(1); shopForm() }); await p.waitForTimeout(200);
+    check('Con cuenta, «Crea tu tienda» (Mis tiendas, roles) lleva a la inscripción y no abre el formulario', (await fue()) === 'inscribir' && !(await p.evaluate(() => !!document.getElementById('f-name'))));
+    await p.evaluate(() => { pubSpecial('food') }); await p.waitForTimeout(200);
+    check('Restaurantes y peluquerías también van a la inscripción', (await fue()) === 'inscribir');
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'pub'; b.dataset.v = 'shop'; document.body.appendChild(b); b.click() }); await p.waitForTimeout(200);
+    check('El botón de publicar negocio (pub/shop) va directo a la inscripción', (await fue()) === 'inscribir');
+    sinErrores(p, 'Crear tienda → inscripción'); await p.cerrar();
+    p = await abrir({ admin: true });
+    await p.evaluate(() => { closeModal(1); window.__qhIrInscribir = u => { window.__fue = u }; shopForm() }); await p.waitForTimeout(500);
+    check('El administrador sigue abriendo «Crea tu tienda»', await p.evaluate(() => !!document.getElementById('f-name') && !window.__fue));
+    sinErrores(p, 'Crear tienda (administrador)'); await p.cerrar();
   },
 };
 
