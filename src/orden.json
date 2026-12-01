@@ -2267,6 +2267,24 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v518-avisos-destacados-css\">",
+  "f": "estilos/v518-avisos-destacados.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v518-avisos-destacados\">",
+  "f": "codigo/v518-avisos-destacados.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [

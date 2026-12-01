@@ -2394,6 +2394,25 @@ const PRUEBAS = {
     check('v517: tocar una tarjeta lleva a ese aviso y cambia la fila', await p.evaluate(() => { const s = document.querySelectorAll('.v517'); return s.length === 1 && s[0].dataset.de === 'e3' }));
     sinErrores(p, 'Empleos relacionados'); await p.cerrar();
   },
+  async avisosDestacados() { // v518: «Avisos destacados» en el inicio
+    const now = Date.now(), D = 864e5;
+    const ad = (id, type, ts, f, extra) => Object.assign({ id, type, title: 'Anuncio ' + id, price: 1000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts, _o: 1, f }, extra || {});
+    const seed = { 'ads/a1': ad('a1', 'arr', now - 10 * D, { ptype: 'Apartamento' }), 'ads/a2': ad('a2', 'veh', now - D, { vtype: 'Moto' }),
+      'community/c1': { id: 'c1', ownerKey: 'kC', owner: 'Luis', pl: 'c7', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: '', price: 1, zone: 'San José', wa: '3001234567', img: '', ts: now - 20 * D, exp: now + 7 * D },
+      'community/e1': { id: 'e1', ownerKey: 'kE', owner: 'Ana', pl: 'free', op: 'oemp', cat: 'emp', sub: 'Salud', title: 'Se busca: Enfermera', text: '', price: 0, zone: 'Centro', wa: '3112223344', img: '', ts: now - 2 * 36e5, exp: now + 7 * D } };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { view = 'home'; render(); scrollTo(0, 0) }); await p.waitForTimeout(600);
+    const r = await p.evaluate(() => { const s = document.querySelector('.v518'); return s ? { ids: [...s.querySelectorAll('.qmc')].map(b => b.dataset.id).join(','), tags: [...s.querySelectorAll('.qmt')].map(x => x.textContent).join(','), img: [...s.querySelectorAll('.qmi img')].map(i => i.getAttribute('src')).join(','), dots: s.querySelectorAll('.v518d i').length, after: !!(s.previousElementSibling && s.previousElementSibling.matches('.bzcs, .bzcw, section, div')) } : null });
+    check('v518: el inicio muestra «Avisos destacados» con el de plan pagado primero y luego los más recientes', !!r && r.ids === 'c1,e1,a2,a1', JSON.stringify(r));
+    check('v518: etiquetas «Destacado», «Reciente» o el tipo de anuncio', r && r.tags === 'Destacado,Reciente,Reciente,Arriendo', r && r.tags);
+    check('v518: los anuncios sin foto llevan su imagen de muestra', r && /img\/muestra\/moto\.webp/.test(r.img) && /img\/muestra\/apartamento\.webp/.test(r.img), r && r.img);
+    check('v518: debajo, una raya por tarjeta', r && r.dots === 4);
+    if (process.env.FOTO_V518) { await p.evaluate(() => document.querySelector('.v518').scrollIntoView({ block: 'center' })); await p.waitForTimeout(400); await p.screenshot({ path: process.env.FOTO_V518 }) }
+    await p.evaluate(() => document.querySelector('.v518 .qmc[data-id="a2"]').click()); await p.waitForTimeout(600);
+    check('v518: tocar un anuncio lo abre', await p.evaluate(() => view === 'ad' && curAd === 'a2'));
+    sinErrores(p, 'Avisos destacados'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });
