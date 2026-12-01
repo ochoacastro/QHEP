@@ -2173,6 +2173,25 @@ const PRUEBAS = {
     check('El aviso «Para publicar necesitas una cuenta» ofrece «Te lo publicamos»', await p.evaluate(() => { const n = document.querySelector('#ov .rgpn'); return !!n && !!n.querySelector('.v503l a[href="publicar"]') }));
     sinErrores(p, 'Te lo publicamos (página)'); await p.cerrar();
   },
+  async adminArrendadoVendido() { // v506: el administrador marca un anuncio como arrendado o vendido (o lo vuelve a publicar)
+    const ts = Date.now();
+    const seed = { 'ads/a1': { id: 'a1', type: 'arr', title: 'Casa de 2 habitaciones', price: 450000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts, _o: 1, f: { ptype: 'Casa' } },
+      'ads/a2': { id: 'a2', type: 'veh', title: 'Moto Yamaha', price: 7000000, zone: 'Centro', desc: '', imgs: [], owner: 'Luis', wa: '3001234568', ownerKey: 'kC', ownerUid: 'uC', ts, _o: 2, f: { vtype: 'Moto', brand: 'Yamaha', line: 'FZ', year: 2019 } } };
+    const p = await abrir({ admin: true, seed });
+    await p.evaluate(() => { closeModal(1); at = 'ver'; view = 'admin'; render() }); await p.waitForTimeout(500);
+    const bt = id => `.ci.adm [data-act="closeAd"][data-id="${id}"]`;
+    check('Publicaciones: el arriendo tiene «Marcar como arrendado» y el vehículo «Marcar como vendido»', await p.evaluate(([a, b]) => { const x = document.querySelector(a), y = document.querySelector(b); return !!x && x.textContent === 'Marcar como arrendado' && !!y && y.textContent === 'Marcar como vendido' }, [bt('a1'), bt('a2')]));
+    await p.evaluate(s => document.querySelector(s).click(), bt('a1')); await p.waitForTimeout(800);
+    const d = await p.evaluate(async () => (await firebase.firestore().collection('ads').doc('a1').get()).data());
+    check('Lo marca como arrendado (también en la base de datos) y el anuncio sigue siendo del dueño', d.closed === true && d.ownerKey === 'kB' && d.ownerUid === 'uB' && d.owner === 'Marta', JSON.stringify({ closed: d.closed, own: d.ownerKey }));
+    check('En la lista dice «· arrendado» y el botón pasa a «Volver a publicar»', await p.evaluate(s => { const x = document.querySelector(s); return !!x && x.textContent === 'Volver a publicar' && /· arrendado/.test(x.closest('.ci').textContent) }, bt('a1')));
+    await p.evaluate(() => { closeModal(1); curAd = 'a2'; view = 'ad'; render() }); await p.waitForTimeout(500);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('.adview .adme [data-act="closeAd"]')].find(x => /vendido/.test(x.textContent)); b.click() }); await p.waitForTimeout(600);
+    check('Dentro del anuncio, «Marcar como vendido» (administrador) lo marca y queda «Vendido»', await p.evaluate(() => S.ads.find(x => x.id === 'a2').closed === true && /Vendido/.test(document.querySelector('.adview').textContent) && /Volver a publicar/.test(document.querySelector('.adview .adme').textContent)));
+    await p.evaluate(() => document.querySelector('.adview .adme [data-act="closeAd"]').click()); await p.waitForTimeout(600);
+    check('«Volver a publicar» lo deja disponible otra vez', await p.evaluate(() => S.ads.find(x => x.id === 'a2').closed === false));
+    sinErrores(p, 'Arrendado o vendido (administrador)'); await p.cerrar();
+  },
 };
 
 (async () => {
