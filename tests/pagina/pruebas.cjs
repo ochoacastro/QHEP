@@ -2284,6 +2284,29 @@ const PRUEBAS = {
     check('v510: en el inicio no sale la fila', await p.evaluate(() => !document.querySelector('.v510')));
     sinErrores(p, 'Burbujas de barrio'); await p.cerrar();
   },
+  async nuevoDesdeTuVisita() { // v511: «Nuevo desde tu última visita» en «Lo más reciente» y aviso en la campana
+    const now = Date.now(), H = 36e5, D = 864e5;
+    const ad = (id, ts) => ({ id, type: 'arr', title: 'Casa ' + id, price: 450000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts, _o: 1, f: { ptype: 'Casa' } });
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], ts: now - 10 * D, _o: 1 },
+      'ads/a1': ad('a1', now - H), 'ads/a2': ad('a2', now - 5 * D),
+      'community/c1': { id: 'c1', ownerKey: 'kC', owner: 'Luis', pl: 'free', op: 'vendo', title: 'Vendo bicicleta', text: '', price: 0, img: '', cat: 'var', ts: now - 2 * H, exp: now + 5 * D } };
+    const p = await abrir({ seed });
+    check('v511: en la primera visita no se marca nada', await p.evaluate(() => !document.querySelector('.v511s,.tdr.v511')));
+    await conCuenta(p);
+    await p.evaluate(D => { localStorage.setItem('qh_ultvis', JSON.stringify({ prev: 0, ult: Date.now() - 2 * D })); const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'qh_ultvis') return f.call(this, k, v) } }, D); // como si la última visita hubiera terminado hace 2 días
+    const url = p.url().split('?')[0].split('#')[0];
+    await p.goto(url + '?r=1'); await p.waitForTimeout(3500);
+    const r = await p.evaluate(() => ({ s: (document.querySelector('.v511s') || {}).textContent || '', n: [...document.querySelectorAll('.tdr.v511')].map(b => b.dataset.id).sort().join(',') }));
+    check('v511: «Lo más reciente» dice cuántas publicaciones nuevas hay desde la última visita', /^2 publicaciones nuevas desde tu última visita \(hace 2 días\)$/.test(r.s), r.s);
+    check('v511: solo las publicaciones nuevas llevan la marca «Nuevo»', r.n === 'a1,c1', r.n);
+    if (process.env.FOTO_V511) { await p.evaluate(() => document.querySelector('.v511s').scrollIntoView({ block: 'start' })); await p.evaluate(() => scrollBy(0, -80)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V511 }) }
+    const nf = await p.evaluate(() => (JSON.parse(localStorage.getItem('qh_notif') || '[]')).filter(n => /publicaciones nuevas desde tu última visita/.test(n.m)).length);
+    check('v511: quien tiene cuenta recibe el aviso en la campana', nf === 1, String(nf));
+    await p.goto(url + '?r=2'); await p.waitForTimeout(3500);
+    const r2 = await p.evaluate(() => ({ s: !!document.querySelector('.v511s'), nf: (JSON.parse(localStorage.getItem('qh_notif') || '[]')).filter(n => /publicaciones nuevas/.test(n.m)).length }));
+    check('v511: al recargar en la misma visita se siguen viendo las nuevas, sin repetir el aviso de la campana', r2.s && r2.nf === 1, JSON.stringify(r2));
+    sinErrores(p, 'Nuevo desde tu visita'); await p.cerrar();
+  },
 };
 
 (async () => {

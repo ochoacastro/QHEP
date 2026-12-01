@@ -9024,6 +9024,59 @@ function arrancar(){var a=document.getElementById('app');if(!a)return;new Mutati
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar);else arrancar();
 })();
 </script>
+<style id="v511-nuevo-desde-tu-visita-css">/* v511: «Nuevo desde tu última visita» en «Lo más reciente» */
+.v511s{margin:2px 0 6px;padding:10px 14px;border-radius:14px;background:var(--bg,#f2f2f4);font-size:14px}
+.v511s b{font-weight:700}
+.tdr.v511 .tdb em::after{content:"Nuevo";display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--rio,#0071e3);color:#fff;font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
+</style>
+<script id="v511-nuevo-desde-tu-visita">/* v511: AVISOS DE PUBLICACIONES NUEVAS PARA LOS VECINOS («Nuevo desde tu última visita»). Recomendación aceptada por la dueña
+   (1 de diciembre de 2026), en su versión dentro de la página (sin avisos del teléfono).
+   - Cada teléfono recuerda cuándo fue su última visita (qh_ultvis en este navegador; nada se guarda en Firebase).
+   - En «Lo más reciente» del inicio sale arriba «3 publicaciones nuevas desde tu última visita (hace 2 días)» y cada
+     publicación nueva lleva la marca «Nuevo». Cuenta tiendas, servicios, inmuebles, vehículos, clasificados y noticias
+     publicados después de la última visita; no cuenta los propios.
+   - Quien tiene cuenta recibe además el aviso en la campana (una vez por visita).
+   - La primera visita no marca nada. Mientras dure la visita (aunque recargue la página) se sigue comparando con la visita
+     anterior; la visita cuenta como nueva cuando pasan 30 minutos sin abrir la página.
+   Envuelve hubTodo (v375) sin cambiarlo. Para quitarlo: borrar este archivo y su CSS de src/orden.json. */
+(function(){
+var K='qh_ultvis',PAUSA=30*60000,prev=0;
+/* qh_ultvis = {prev: último momento de la visita anterior, ult: último momento de esta visita} */
+function lee(){try{var o=JSON.parse(localStorage.getItem(K)||'null');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function guarda(t){try{localStorage.setItem(K,JSON.stringify({prev:prev,ult:t}))}catch(e){}}
+(function(){var o=lee(),t=Date.now();prev=o.ult&&t-o.ult<PAUSA?(Number(o.prev)||0):(Number(o.ult)||0);guarda(t)})();
+/* mientras la página siga abierta, la visita sigue viva */
+function vivo(){guarda(Date.now())}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')vivo()});setInterval(vivo,5*60000);
+window.qhUltVisita=function(){return prev};
+function T(x){var v=Number(x&&(x.ts||x.created||0));return isFinite(v)?v:0}
+function admin(){try{return typeof MODE!=='undefined'&&MODE==='admin'}catch(e){return false}}
+function mio(x){try{var k=QH.key();return !!k&&x.ownerKey===k}catch(e){return false}}
+/* las publicaciones nuevas, con la misma acción y el mismo id de su fila en «Lo más reciente» */
+function nuevas(){var N={};if(!prev||admin())return N;var add=function(a,x){if(T(x)>prev&&!mio(x))N[a+'|'+x.id]=1};
+ try{S.stores.forEach(function(s){if(vis(s)&&!ageBlock(s))add('open',s)})}catch(e){}
+ try{S.services.forEach(function(x){if(vis(x))add('serv',x)})}catch(e){}
+ try{S.ads.forEach(function(a){if(['veh','arr','casa'].includes(a.type)&&vis(a)&&!a.closed&&!expired(a))add('openAd',a)})}catch(e){}
+ try{(QH.COM||[]).forEach(function(a){if(comActive(a)&&!a.hid)add('cmxOpen',a)})}catch(e){}
+ try{(QH.NEWS||[]).forEach(function(n){add('nwOpen',n)})}catch(e){}
+ return N}
+function hace(t){var m=Math.floor((Date.now()-t)/60000),h=Math.floor(m/60),d=Math.floor(h/24);return d>=2?'hace '+d+' días':d===1?'ayer':h>=1?'hace '+h+(h===1?' hora':' horas'):'hace '+Math.max(m,1)+' min'}
+function frase(n){return n+(n===1?' publicación nueva':' publicaciones nuevas')+' desde tu última visita'}
+function envolver(){var f=window.hubTodo;if(typeof f!=='function'||f._v511)return;
+ var w=function(){var h=f.apply(this,arguments),N=nuevas(),n=Object.keys(N).length;if(!n)return h;
+  h=h.replace(/<button type="button" class="tdr" data-act="([^"]+)" data-id="([^"]+)">/g,function(m,a,id){return N[a+'|'+id]?m.replace('class="tdr"','class="tdr v511"'):m});
+  return '<p class="v511s" role="status"><b>'+frase(n)+'</b> ('+hace(prev)+')</p>'+h};
+ w._v511=1;window.hubTodo=w}
+envolver();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',envolver);
+/* campana: una vez por visita, cuando ya llegaron los datos */
+var avisado=false;
+function campana(){if(avisado)return;if(!prev){avisado=true;return}try{if(!S.user)return}catch(e){return}var n=Object.keys(nuevas()).length;avisado=true;
+ try{var cl='qh_ultvis_nf';if(localStorage.getItem(cl)===String(prev))return;localStorage.setItem(cl,String(prev))}catch(e){}
+ if(n&&typeof window.nfAdd==='function')nfAdd('Hay '+frase(n)+'. Míralas en «Lo más reciente» del inicio.',false)}
+function listo(){var sp=document.getElementById('splash');if(sp&&!sp.classList.contains('off'))return false;if(document.documentElement.classList.contains('qh-esq-wait'))return false;try{return (S.stores||[]).length+(S.ads||[]).length>0}catch(e){return false}}
+var vueltas=0,iv=setInterval(function(){if(avisado||++vueltas>60)return clearInterval(iv);if(listo())setTimeout(campana,1500)},1000);
+})();
+</script>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';

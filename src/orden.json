@@ -2168,6 +2168,24 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v511-nuevo-desde-tu-visita-css\">",
+  "f": "estilos/v511-nuevo-desde-tu-visita.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v511-nuevo-desde-tu-visita\">",
+  "f": "codigo/v511-nuevo-desde-tu-visita.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [
