@@ -2328,6 +2328,16 @@ const PRUEBAS = {
     check('v512: una tienda sin página conserva el enlace de siempre', /\?tienda=/.test(u[1]) && !/\/p\//.test(u[1]), u[1]);
     sinErrores(p, 'Página de tienda'); await p.cerrar();
   },
+  async preciosViejos() { // v513: «Guardar precios» deja guardados los precios que se ven y borra los viejos (codePrices)
+    const p = await abrir({ admin: true, seed: { 'meta/site': { name: 'Mi Pradera', comPrices: { c3: 2000, c7: 4000, c15: 6000, c30: 10000 }, codePrices: { store_1: 30000, home_1: 30000 } } } });
+    await p.evaluate(() => { closeModal(1); at = 'cod'; view = 'admin'; render() }); await p.waitForTimeout(500);
+    const v = await p.evaluate(() => (document.getElementById('cp-merc1-1') || {}).value);
+    check('v513: el panel muestra los precios que ve la gente (Comerciante un negocio, 1 mes: 25000)', v === '25000', String(v));
+    await p.evaluate(() => document.querySelector('[data-act="codePrices"]').click()); await p.waitForTimeout(1500);
+    const d = await p.evaluate(() => window.__fake.docs['meta/site']);
+    check('v513: al guardar quedan guardados los precios de hoy y se borran los viejos', d && d.accPrices && d.accPrices.merc1_1 === 25000 && d.accPrices.home1_1 === 15000 && !('codePrices' in d) && d.comPrices.c3 === 2000 && d.name === 'Mi Pradera', JSON.stringify(d).slice(0, 300));
+    sinErrores(p, 'Precios viejos'); await p.cerrar();
+  },
 };
 
 (async () => {
