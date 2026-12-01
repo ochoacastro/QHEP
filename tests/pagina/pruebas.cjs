@@ -2192,6 +2192,23 @@ const PRUEBAS = {
     check('«Volver a publicar» lo deja disponible otra vez', await p.evaluate(() => S.ads.find(x => x.id === 'a2').closed === false));
     sinErrores(p, 'Arrendado o vendido (administrador)'); await p.cerrar();
   },
+  async inicioSinVacios() { // v507: el inicio no muestra accesos a secciones vacías; el carrusel queda con 3 tarjetas
+    const now = Date.now();
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 },
+      'ads/a1': { id: 'a1', type: 'arr', title: 'Casa', price: 450000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts: now, _o: 1, f: { ptype: 'Casa' } } };
+    let p = await abrir({ seed });
+    const v = await p.evaluate(() => [...document.querySelectorAll('.hubg .hubt')].filter(b => !b.hidden && b.offsetParent !== null).map(b => b.textContent.trim()));
+    check('v507: solo se ven los accesos con algo publicado (Tiendas, Inmuebles) y Guías', v.join('|') === 'Tiendas|Inmuebles|Guías', v.join('|'));
+    const c = await p.evaluate(() => ({ h: [...document.querySelectorAll('.bzcs > .bzc h3')].map(h => h.textContent), d: document.querySelectorAll('.bzcd [data-bzdot]').length }));
+    check('v507: el carrusel queda con Inscribe tu negocio, Te lo publicamos y Publica tu anuncio gratis (sin inmuebles ni vehículos)', c.h.length === 3 && c.h[0] === 'Inscribe tu negocio' && c.h[1] === 'Te lo publicamos' && /Publica tu anuncio gratis/.test(c.h[2]) && c.d === 3, JSON.stringify(c));
+    await p.evaluate(() => { S.ads.push({ id: 'a9', type: 'veh', title: 'Moto', price: 1, zone: 'Centro', desc: '', imgs: [], owner: 'X', wa: '3001234567', ownerKey: 'kX', ts: Date.now(), f: { vtype: 'Moto' } }); render() }); await p.waitForTimeout(400);
+    check('v507: cuando llega algo a una sección, su acceso vuelve a salir', await p.evaluate(() => { const b = [...document.querySelectorAll('.hubg .hubt')].find(x => x.textContent.trim() === 'Vehículos'); return !!b && !b.hidden }));
+    sinErrores(p, 'Inicio sin vacíos'); await p.cerrar();
+    p = await abrir({ admin: true, seed });
+    await p.evaluate(() => { closeModal(1); view = 'home'; render() }); await p.waitForTimeout(400);
+    check('v507: en el modo administrador se ven todos los accesos', await p.evaluate(() => { const l = [...document.querySelectorAll('.hubg .hubt')]; return l.length >= 10 && l.every(b => !b.hidden) }));
+    sinErrores(p, 'Inicio sin vacíos (administrador)'); await p.cerrar();
+  },
 };
 
 (async () => {

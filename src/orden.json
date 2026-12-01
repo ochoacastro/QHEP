@@ -2124,6 +2124,15 @@
  },
  {
   "t": "js",
+  "tag": "<script id=\"v507-inicio-sin-vacios\">",
+  "f": "codigo/v507-inicio-sin-vacios.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
   "tag": "<script>",
   "fs": [
    "codigo/principal/01-cats.js",
