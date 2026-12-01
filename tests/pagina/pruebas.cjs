@@ -2490,6 +2490,26 @@ const PRUEBAS = {
     if (process.env.FOTO_V522) { await p.evaluate(() => document.querySelector('.si-h').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V522 }) }
     sinErrores(p, 'Horario ordenado'); await p.cerrar();
   },
+  async irArribaAbajo() { // v523: botones «Ir arriba» e «Ir abajo»
+    const p = await abrir({});
+    await p.evaluate(() => { const d = document.createElement('div'); d.style.height = '4000px'; d.id = 'largo'; document.getElementById('app').appendChild(d); scrollTo(0, 0) }); await p.waitForTimeout(400);
+    const st = () => p.evaluate(() => ({ up: document.querySelector('[data-v523="up"]').classList.contains('on'), dn: document.querySelector('[data-v523="dn"]').classList.contains('on') }));
+    let s = await st();
+    check('v523: arriba del todo solo sale «Ir abajo»', !s.up && s.dn, JSON.stringify(s));
+    await p.evaluate(() => document.querySelector('[data-v523="dn"]').click()); await p.waitForTimeout(1200);
+    s = await st(); const y = await p.evaluate(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 5);
+    check('v523: «Ir abajo» lleva al final y ahí solo sale «Ir arriba»', y && s.up && !s.dn, JSON.stringify(s));
+    await p.evaluate(() => document.querySelector('[data-v523="up"]').click()); await p.waitForTimeout(1200);
+    check('v523: «Ir arriba» vuelve al principio', await p.evaluate(() => scrollY === 0));
+    await p.evaluate(() => { scrollTo(0, 1500); modal('<h2>Prueba</h2>') }); await p.waitForTimeout(400);
+    s = await st();
+    check('v523: con una ventana abierta no salen', !s.up && !s.dn, JSON.stringify(s));
+    await p.evaluate(() => closeModal(1)); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => { const b = document.querySelector('.v523').getBoundingClientRect(), n = document.getElementById('bnav'), nb = n ? n.getBoundingClientRect() : { top: innerHeight }; return b.bottom <= nb.top && b.right <= innerWidth });
+    check('v523: en el celular quedan encima de la barra de abajo', r);
+    if (process.env.FOTO_V523) { await p.screenshot({ path: process.env.FOTO_V523 }) }
+    sinErrores(p, 'Ir arriba / abajo'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });

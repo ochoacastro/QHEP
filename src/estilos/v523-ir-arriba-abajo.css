@@ -1,0 +1,9 @@
+/* v523: «Ir arriba» e «Ir abajo». A la derecha, encima del WhatsApp (v341) y del carrito; en el computador, encima del WhatsApp */
+.v523{position:fixed;right:14px;bottom:calc(224px + env(safe-area-inset-bottom));z-index:33;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.v523b{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #d1d1d6;border-radius:50%;background:#fffffff2;color:#1d1d1f;box-shadow:0 6px 18px -6px #0004;cursor:pointer;opacity:0;transform:translateY(6px) scale(.94);visibility:hidden;transition:opacity .2s cubic-bezier(.23,1,.32,1),transform .2s cubic-bezier(.23,1,.32,1),visibility 0s linear .2s}
+.v523b.on{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .2s cubic-bezier(.23,1,.32,1),transform .2s cubic-bezier(.23,1,.32,1),visibility 0s}
+.v523b svg{width:22px;height:22px}
+.v523b:active{transform:scale(.94)}
+@media (hover:hover) and (pointer:fine){.v523b:hover{border-color:var(--rio,#0071e3);color:var(--rio,#0071e3)}}
+@media (min-width:901px){.v523{right:24px;bottom:104px}}
+@media (prefers-reduced-motion:reduce){.v523b,.v523b.on{transition:none;transform:none}}

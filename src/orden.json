@@ -2321,6 +2321,24 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v523-ir-arriba-abajo-css\">",
+  "f": "estilos/v523-ir-arriba-abajo.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v523-ir-arriba-abajo\">",
+  "f": "codigo/v523-ir-arriba-abajo.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [
