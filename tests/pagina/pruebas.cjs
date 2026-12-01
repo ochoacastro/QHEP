@@ -2357,6 +2357,27 @@ const PRUEBAS = {
     check('v515: con foto, la foto va a la derecha del afiche', await p.evaluate(() => !!document.querySelector('.cmc[data-cid="e1"] .v515r > img') && !document.querySelector('.cmc[data-cid="e1"] .v515m')));
     sinErrores(p, 'Afiche de empleo'); await p.cerrar();
   },
+  async postularEmpleo() { // v516: «Postular a este empleo» y «Elige cómo postular»
+    const now = Date.now(), D = 864e5;
+    const seed = { 'community/e1': { id: 'e1', ownerKey: 'kB', owner: 'Ana Pérez', pl: 'free', op: 'oemp', cat: 'emp', sub: 'Oficios varios', title: 'Se busca: Ayudante de bodega', text: 'Empresa: Bodega Central\nHojas de vida: por WhatsApp · al correo empleos@bodega.co', price: 0, zone: 'Centro', wa: '3112223344', img: '', ts: now, exp: now + 7 * D },
+      'community/e2': { id: 'e2', ownerKey: 'kC', owner: 'Luis', pl: 'free', op: 'bemp', cat: 'emp', sub: 'Oficios varios', title: 'Busco empleo: Jardinero', text: 'Jornada: Por días', price: 0, zone: 'Centro', wa: '3001234567', img: '', ts: now, exp: now + 7 * D } };
+    const p = await abrir({ seed }); await conCuenta(p);
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { view = 'com'; render() }); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => ({ p: !!document.querySelector('.cmc[data-cid="e1"] [data-v516]'), wa1: !!document.querySelector('.cmc[data-cid="e1"] [data-act="cmxWa"]'), g: !!document.querySelector('.cmc[data-cid="e1"] .v516g'), b: !!document.querySelector('.cmc[data-cid="e2"] [data-v516]'), wa2: !!document.querySelector('.cmc[data-cid="e2"] [data-act="cmxWa"]') }));
+    check('v516: «Ofrezco empleo» tiene «Postular a este empleo» y guardar, en vez de WhatsApp', r.p && r.g && !r.wa1, JSON.stringify(r));
+    check('v516: «Busco empleo» sigue con su WhatsApp', !r.b && r.wa2, JSON.stringify(r));
+    await p.evaluate(() => document.querySelector('.cmc[data-cid="e1"] [data-v516]').click()); await p.waitForTimeout(400);
+    const h = await p.evaluate(() => { const o = document.getElementById('ov'); return o ? o.textContent.replace(/\s+/g, ' ') : '' });
+    check('v516: sale «Elige cómo postular» con WhatsApp, llamar y correo', /Elige cómo postular/.test(h) && /Postular por WhatsApp ?311 222 3344/.test(h) && /Llamar al anunciante/.test(h) && /empleos@bodega\.co/.test(h) && /Vigente hasta/.test(h), h.slice(0, 300));
+    if (process.env.FOTO_V516) { await p.waitForTimeout(500); await p.screenshot({ path: process.env.FOTO_V516 }) }
+    await p.evaluate(() => { window.__wa = []; window.open = (u) => { __wa.push(String(u)); return null }; document.querySelector('[data-v516o="wa"]').click() }); await p.waitForTimeout(300);
+    const u = await p.evaluate(() => (__wa[0] || ''));
+    check('v516: «Postular por WhatsApp» abre WhatsApp con el mensaje de postulación', /wa\.me\/57?3112223344/.test(u) && /postularme/.test(decodeURIComponent(u)), u);
+    await p.evaluate(() => { closeModal(1); document.querySelector('.cmc[data-cid="e1"] .v516g').click() }); await p.waitForTimeout(400);
+    check('v516: guardar el aviso lo deja en Favoritos', await p.evaluate(() => S.favs.includes('com:e1') && favRows().some(x => x.k === 'com' && x.id === 'e1')));
+    sinErrores(p, 'Postular a este empleo'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });

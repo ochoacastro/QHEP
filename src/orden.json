@@ -2231,6 +2231,24 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v516-postular-empleo-css\">",
+  "f": "estilos/v516-postular-empleo.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v516-postular-empleo\">",
+  "f": "codigo/v516-postular-empleo.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [

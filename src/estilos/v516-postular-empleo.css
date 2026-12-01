@@ -1,0 +1,21 @@
+/* v516: «Postular a este empleo» y la ventana «Elige cómo postular» */
+.cmact .btn.v516p{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--rio,#0071e3);color:#fff;border-color:var(--rio,#0071e3)}
+.cmact .btn.v516g{flex:0 0 52px;min-width:52px;display:inline-grid;place-items:center;padding:10px}
+.v516p svg,.v516g svg{width:20px;height:20px}
+.v516g[aria-pressed="true"] svg{fill:currentColor}
+.v516h{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.v516i{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:#0b1f4d;color:#fff;font-weight:800;font-size:28px;margin-bottom:6px}
+.v516h h2{margin:0;font-size:19px;text-transform:uppercase;line-height:1.25}
+.v516h p{margin:0;display:inline-flex;align-items:center;gap:6px;opacity:.8}
+.v516h p svg{width:18px;height:18px}
+.v516t{margin:18px 0 10px;font-size:18px}
+.v516l{display:grid;gap:10px}
+.v516o{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-radius:18px;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.v516o>svg:first-child{width:28px;height:28px;flex:none}
+.v516o>svg:last-child{width:22px;height:22px;flex:none;margin-left:auto}
+.v516o b{display:block;font-size:16px}
+.v516o small{display:block;font-size:14px;opacity:.9}
+.v516o.wa{background:#15803d}
+.v516o.tel{background:var(--rio,#0071e3)}
+.v516o.mail{background:#5433eb}
+@media (hover:hover) and (pointer:fine){.v516o:hover{filter:brightness(1.06)}}
