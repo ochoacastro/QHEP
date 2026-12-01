@@ -9150,7 +9150,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <style id="v515-afiche-empleo-css">/* v515: afiche de los avisos de empleo (forma de afiche; colores de Mi Pradera: toldo de cuatro colores y azul oscuro).
    Los colores van en variables propias (--afa…) sin palabras como ink, bg o line, para que el modo oscuro automático (v219) no
    los cambie: el afiche se ve igual en claro y en oscuro. */
-.v515{--afa:#0b1f4d;--afb:#13307a;--afc:#ffffff;--afd:#c9d6f5;--afe:#ffa800;position:relative;display:grid;grid-template-columns:62% 38%;aspect-ratio:4/5;overflow:hidden;background:linear-gradient(160deg,var(--afb),var(--afa) 70%);color:var(--afc);font-size:12.5px;line-height:1.35}
+.v515{--afa:#0b1f4d;--afb:#13307a;--afc:#ffffff;--afd:#c9d6f5;--afe:#ffa800;position:relative;display:grid;grid-template-columns:62% 38%;aspect-ratio:4/5;overflow:hidden;overflow:clip;/* v526: «clip» deja que el afiche crezca si su contenido no cabe en 4:5 (antes se cortaban abajo el WhatsApp y «Vigente hasta») */background:linear-gradient(160deg,var(--afb),var(--afa) 70%);color:var(--afc);font-size:12.5px;line-height:1.35}
 .v515t{position:absolute;left:0;right:0;top:0;height:8px;z-index:2;background:linear-gradient(90deg,#ffa800 0 25%,#ff4d79 25% 50%,#14b88a 50% 75%,#38bdf8 75%)}
 .v515l{position:relative;z-index:1;display:flex;flex-direction:column;gap:7px;padding:20px 10px 14px 14px;min-width:0}
 .v515e{display:flex;align-items:center;gap:8px;min-width:0}
@@ -9159,7 +9159,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .v515z{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:3px 10px 3px 7px;border-radius:999px;background:#ffffff1f;font-weight:600;font-size:12px}
 .v515z svg,.v515w svg{width:14px;height:14px;flex:none}
 .v515 h3{margin:2px 0 0;font-size:16px;line-height:1.2;font-weight:800;text-transform:uppercase;letter-spacing:.01em;color:var(--afc);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.v515 dl{margin:0;padding:9px 10px;border-radius:12px;background:#ffffff14;display:grid;gap:1px;flex:1;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 85%,transparent);mask-image:linear-gradient(#000 85%,transparent)}
+.v515 dl{margin:0;padding:9px 10px;border-radius:12px;background:#ffffff14;display:grid;gap:1px;flex:1 0 auto}/* v526: la lista se ve entera (sin cortarla ni desvanecerla) */
 .v515 dt{font-weight:800;color:var(--afc)}
 .v515 dd{margin:0 0 3px;color:var(--afd);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .v515 dd::before{content:"• "}
