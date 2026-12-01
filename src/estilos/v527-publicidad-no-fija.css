@@ -1,0 +1,5 @@
+/* v527: en el computador la publicidad de arriba va debajo del encabezado fijo y baja con la página */
+@media (min-width:1024px){
+ body > #hbn{max-width:1200px;margin:14px auto 0;padding:0 16px;box-sizing:border-box}
+ body > #hbn .tb{margin:0}
+}

@@ -2533,6 +2533,22 @@ const PRUEBAS = {
     check('v524: en el computador el Muro va en una columna de 680 px y los datos del afiche quedan juntos arriba', m.w > 0 && m.w <= 680 && m.ac === 'start', JSON.stringify(m));
     sinErrores(p, 'Computador'); await p.cerrar();
   },
+  async publicidadNoFija() { // v527: en el computador la publicidad de arriba baja con la página (no se queda pegada al encabezado)
+    const im = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#1d6ff2"/></svg>').toString('base64');
+    const seed = { 'stores/s1': { id: 's1', name: 'Tienda', cat: 'Otros', wa: '3112223344', ownerKey: 'k', products: [], _o: 1 } };
+    let p = await abrir({ ancho: 1280, alto: 800, seed });
+    await p.evaluate(im => { S.topAds = [{ img: im }]; view = 'home'; cat = ''; shopsOpen = false; render(); scrollTo(0, 0) }, im); await p.waitForTimeout(800);
+    const a0 = await p.evaluate(() => ({ dentro: !!document.querySelector('header #hbn'), top: Math.round(document.querySelector('#hbn .tbs').getBoundingClientRect().top) }));
+    await p.evaluate(() => scrollTo(0, 900)); await p.waitForTimeout(500);
+    const a1 = await p.evaluate(() => Math.round(document.querySelector('#hbn .tbs').getBoundingClientRect().bottom));
+    check('v527: en el computador la publicidad va debajo del encabezado y sube al bajar la página', !a0.dentro && a1 < 120, JSON.stringify({ a0, a1 }));
+    if (process.env.FOTO_V527) { await p.screenshot({ path: process.env.FOTO_V527 }) }
+    sinErrores(p, 'Publicidad no fija (computador)'); await p.cerrar();
+    p = await abrir({ seed });
+    await p.evaluate(im => { S.topAds = [{ img: im }]; view = 'home'; cat = ''; shopsOpen = false; render() }, im); await p.waitForTimeout(500);
+    check('v527: en el celular la publicidad sigue en el encabezado, como antes', await p.evaluate(() => !!document.querySelector('header #hbn .tbs')));
+    sinErrores(p, 'Publicidad (celular)'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });
