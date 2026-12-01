@@ -2133,6 +2133,15 @@
  },
  {
   "t": "js",
+  "tag": "<script id=\"v508-estadisticas\">",
+  "f": "codigo/v508-estadisticas.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
   "tag": "<script>",
   "fs": [
    "codigo/principal/01-cats.js",

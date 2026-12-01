@@ -2,6 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // v57 (sobre v56): estadisticas para el comerciante (v508): coleccion vistas/<id de la tienda>_<AAAAMMDD> con v (personas
+    // que vieron la tienda), w (WhatsApp) y l (llamadas). Cualquier sesion (tambien anonima) suma de a 1 en una tienda que
+    // exista; solo leen el dueño de la tienda (ownerUid) y el administrador. Lo demas es igual a v56.
     // v56 (sobre v55): «Te lo publicamos» (mipradera.com.co/publicar): coleccion solicitudes/<uid>_<n> (n de 1 a 9). Quien no
     // quiere crear cuenta manda su anuncio (tambien con sesion anonima); solo lo leen quien lo envio y el administrador, que lo
     // publica con el formulario de siempre. Lo demas es igual a v55.
@@ -1008,6 +1011,28 @@ service cloud.firestore {
           && insStr(d, 'logo', 0, 90000)
           && f is list && f.size() <= 3 && insFoto(f, 0) && insFoto(f, 1) && insFoto(f, 2);
     }
+    // ---------- v57: Estadisticas para el comerciante (v508) ----------
+    // vistas/<sid>_<AAAAMMDD>: { v, w, l } enteros. Cada escritura suma exactamente 1 a uno solo de los tres.
+    // Nadie lista; el dueño lee los de su tienda (uno por uno, por su id) y el administrador todos.
+    function vistaOk(n, o) {
+      let k = n.diff(o).affectedKeys();
+      return n.keys().hasOnly(['v', 'w', 'l']) && k.size() == 1
+          && ((k.hasOnly(['v']) && n.v == o.get('v', 0) + 1)
+              || (k.hasOnly(['w']) && n.w == o.get('w', 0) + 1)
+              || (k.hasOnly(['l']) && n.l == o.get('l', 0) + 1));
+    }
+    match /vistas/{id} {
+      allow get: if isAdmin()
+        || (signed() && id.matches('^[A-Za-z0-9-]{2,60}_20[0-9]{6}$')
+            && get(/databases/$(database)/documents/stores/$(id.split('_')[0])).data.get('ownerUid', '') == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if signed() && id.matches('^[A-Za-z0-9-]{2,60}_20[0-9]{6}$')
+        && exists(/databases/$(database)/documents/stores/$(id.split('_')[0]))
+        && vistaOk(request.resource.data, {});
+      allow update: if signed() && vistaOk(request.resource.data, resource.data);
+      allow delete: if isAdmin();
+    }
+
     // ---------- v56: Te lo publicamos (mipradera.com.co/publicar, archivo publicar.html) ----------
     // Modelo: solicitudes/<uid>_<n>, n de 1 a 9 (hasta 9 anuncios por sesion; la pagina entra como anonima si no hay cuenta).
     //   uid, n, ts (creacion), act (ultima edicion), estado 'nueva' (el administrador pone 'publicada' o 'descartada'), acepta,

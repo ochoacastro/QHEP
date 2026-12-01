@@ -2209,6 +2209,34 @@ const PRUEBAS = {
     check('v507: en el modo administrador se ven todos los accesos', await p.evaluate(() => { const l = [...document.querySelectorAll('.hubg .hubt')]; return l.length >= 10 && l.every(b => !b.hidden) }));
     sinErrores(p, 'Inicio sin vacíos (administrador)'); await p.cerrar();
   },
+  async estadisticas() { // v508: estadísticas para el comerciante: personas que vieron la tienda, le escribieron y la llamaron
+    const hoy = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) })();
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', addr: 'Calle 5', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 },
+      'products/s1__p1': { id: 'p1', sid: 's1', name: 'Martillo', price: 20000, imgs: [], ownerKey: 'k1', ownerUid: 'u1', _o: 1 } };
+    let p = await abrir({ seed });
+    const doc = () => p.evaluate(h => window.__fake.docs['vistas/s1_' + h], hoy);
+    await p.evaluate(() => { view = 'store'; cur = 's1'; render() }); await p.waitForTimeout(400);
+    check('v508: abrir la tienda cuenta una visita de hoy', (await doc() || {}).v != null, JSON.stringify(await doc()));
+    await p.evaluate(() => { localStorage.removeItem('x'); view = 'prod'; curP = 'p1'; render() }); await p.waitForTimeout(300);
+    const n1 = await p.evaluate(() => Object.keys(localStorage).filter(k => /^qh_st_v_s1_/.test(k)).length);
+    check('v508: ver un producto de la misma tienda el mismo día no cuenta otra persona', n1 === 1, String(n1));
+    await p.evaluate(() => { try { waOpen0('3112223344', 'Hola') } catch (e) {} }); await p.waitForTimeout(300);
+    check('v508: escribir por WhatsApp a la tienda cuenta un WhatsApp', (await doc() || {}).w != null, JSON.stringify(await doc()));
+    await p.evaluate(() => { view = 'store'; render() }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const a = document.querySelector('#app a[href^="tel:"]'); if (a) { a.addEventListener('click', e => e.preventDefault(), { once: true }); a.click() } }); await p.waitForTimeout(300);
+    check('v508: tocar el teléfono de la tienda cuenta una llamada', (await doc() || {}).l != null, JSON.stringify(await doc()));
+    check('v508: un visitante no ve la tarjeta de estadísticas', await p.evaluate(() => !document.querySelector('.v508')));
+    sinErrores(p, 'Estadísticas (visitante)'); await p.cerrar();
+    // el dueño: no se cuenta a sí mismo y ve su tarjeta
+    const seed2 = Object.assign({}, seed, { ['vistas/s1_' + hoy]: { v: 12, w: 3, l: 1 } });
+    p = await abrir({ seed: seed2 }); await conCuenta(p);
+    await p.evaluate(() => { S.mine.push('s1'); view = 'store'; cur = 's1'; render() }); await p.waitForTimeout(800);
+    const t = await p.evaluate(() => { const s = document.querySelector('.v508'); return s ? s.textContent.replace(/\s+/g, ' ') : '' });
+    check('v508: el dueño ve «Tu tienda en los últimos 7 días» con las personas que la vieron, le escribieron y la llamaron', /Tu tienda en los últimos 7 días/.test(t) && /12 ?personas vieron tu tienda/.test(t) && /3 ?te escribieron por WhatsApp/.test(t) && /1 ?te llamó/.test(t) && /Hoy: 12 visitas · 3 WhatsApp · 1 llamada/.test(t), t);
+    check('v508: la tarjeta va arriba de la ficha de la tienda', await p.evaluate(() => { const s = document.querySelector('.v508'); return !!s && s.nextElementSibling && s.nextElementSibling.classList.contains('sinfo') }));
+    check('v508: las visitas del dueño a su tienda no se cuentan', await p.evaluate(h => window.__fake.docs['vistas/s1_' + h].v === 12 && !Object.keys(localStorage).some(k => /^qh_st_v_s1_/.test(k)), hoy));
+    sinErrores(p, 'Estadísticas (dueño)'); await p.cerrar();
+  },
 };
 
 (async () => {
