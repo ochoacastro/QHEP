@@ -7157,7 +7157,7 @@ function fill(){var lv=want();if(!lv)return;var op=document.getElementById('cm-o
 addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-empb]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
  try{sessionStorage.setItem(K,'1')}catch(x){}
  if(typeof MODE!=='undefined'&&MODE==='index'){location.href=PANEL_URL+'#/clasificado';return}
- if(typeof MODE!=='undefined'&&MODE==='admin'){done();return toast('Los anuncios se publican desde el panel de vendedores')}
+ if(typeof MODE!=='undefined'&&MODE==='admin'&&!window.qhAdmPub/* v519: el administrador sí publica a nombre de otra persona */){done();return toast('Los anuncios se publican desde el panel de vendedores')}
  try{closeModal(1)}catch(x){}if(typeof comForm==='function')comForm();setTimeout(fill,80)},true);
 })();
 </script>
@@ -9383,6 +9383,49 @@ document.addEventListener('scroll',function(e){var s=e.target;if(!s.classList||!
  var i=Math.round(s.scrollLeft/(c.offsetWidth+12)),d=s.parentNode.querySelectorAll('.v518d i');[].forEach.call(d,function(x,k){x.classList.toggle('on',k===i)})},true);
 })();
 </script>
+<script id="v519-admin-anuncios">/* v519: EL ADMINISTRADOR CREA, EDITA Y DA DE BAJA ANUNCIOS DE OTRAS PERSONAS. Pedido por la dueña (1 de diciembre de 2026).
+   En Administrador → Publicaciones:
+   - Antes de la lista de Clasificados, «Crear un anuncio a nombre de otra persona»: Arriendo, Venta de inmueble, Vehículo, Clasificado o Empleo. Abre el
+     formulario de siempre; se escriben el nombre y el WhatsApp de la persona (los que ven los vecinos). En el modo administrador
+     no se pide rol de inmuebles o vehículos (como «Te lo publicamos», v503) y el clasificado gratis no tiene el límite de 1 al día
+     (16-cmfeat.js, comFreeWait). El anuncio queda guardado con la cuenta del administrador, que lo puede editar y dar de baja.
+   - Cada clasificado tiene ahora «Editar» (el formulario del dueño, con sus datos), «Dar de baja» (deja de verse sin borrarse; el
+     botón pasa a «Volver a publicar») y «Eliminar», como antes. Al guardar lo editado, el clasificado conserva a su dueño
+     (01-cats.js, comPut: el administrador no se vuelve el dueño). Los arriendos, ventas y vehículos ya tenían «Editar» (v465),
+     «Marcar como arrendado/vendido» (v506), «Bloquear» y «Eliminar».
+   Las reglas no cambian: ya dejan al administrador escribir cualquier clasificado y anuncio.
+   Para quitarlo: borrar este archivo de src/orden.json (y lo marcado v519 en 01-cats.js, 16-cmfeat.js, 17-cmg.js y v324). */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+window.qhAdmPub=true;/* v324: deja abrir «Publicar empleo» en el modo administrador */
+function adm(){try{return typeof MODE!=='undefined'&&MODE==='admin'}catch(e){return false}}
+function COM(){return (typeof QH!=='undefined'&&QH.COM)||[]}
+/* en el modo administrador no se pide rol para publicar a nombre de otra persona (las reglas dejan al administrador) */
+function sinRol(){var m=window.planMsgExt;if(typeof m!=='function'||m._v519)return;var w=function(){if(adm())return '';return m.apply(this,arguments)};w._v519=1;w._v503=m._v503;window.planMsgExt=w}
+function crearHTML(){var b=function(v,t){return '<button type="button" class="btn ghost" data-v519n="'+v+'">'+t+'</button>'};
+ return '<div class="cg v519"><h3>Crear un anuncio a nombre de otra persona</h3><p class="muted">Abre el formulario de siempre. Escribe el nombre y el WhatsApp de la persona: son los que ven los vecinos. El anuncio queda en tu cuenta: tú lo puedes editar y dar de baja cuando ya no lo necesite.</p><div class="row">'+
+  b('arr','Arriendo')+b('casa','Venta de inmueble')+b('veh','Vehículo')+b('com','Clasificado')+b('emp','Empleo')+'</div></div>'}
+function envolverAdm(){var f=window.comAdm;if(typeof f!=='function'||f._v519)return;
+ var w=function(){var h=f.apply(this,arguments);try{h=h.replace(/<button class="btn ghost" data-act="cmxAdmDel" data-id="([^"]*)">Eliminar<\/button>/g,function(m,id){
+   var a=COM().find(function(x){return E(x.id)===id}),of=a&&a.hid;
+   return '<button class="btn" data-v519="ed" data-id="'+id+'">Editar</button><button class="btn'+(of?'':' ghost')+'" data-v519="baja" data-id="'+id+'">'+(of?'Volver a publicar':'Dar de baja')+'</button>'+m});
+  return crearHTML()+h}catch(e){return h}};
+ w._v519=1;window.comAdm=w;try{comAdm=w}catch(e){}}
+function arranca(){envolverAdm();sinRol()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arranca);else arranca();
+window.addEventListener('load',arranca);
+document.addEventListener('click',async function(e){var b=e.target.closest&&e.target.closest('[data-v519],[data-v519n]');if(!b||!adm())return;e.preventDefault();
+ var n=b.dataset.v519n;
+ if(n){sinRol();try{closeModal(1)}catch(x){}
+  if(n==='com'){comForm()}
+  else if(n==='emp'){var t=document.createElement('button');t.type='button';t.hidden=true;t.setAttribute('data-empb','1');document.body.appendChild(t);t.click();t.remove()}
+  else adForm(n);return}
+ var id=b.dataset.id,a=COM().find(function(x){return x.id===id});if(!a)return;
+ if(b.dataset.v519==='ed'){try{closeModal(1)}catch(x){}comForm(a);return}
+ if(b.dataset.v519==='baja'){var nh=!a.hid;if(nh&&!(await askC('¿Dar de baja «'+a.title+'»? Deja de verse en la página, pero no se borra: puedes volver a publicarlo.')))return;
+  b.disabled=true;QH.comPut(Object.assign({},a,{hid:nh,ed:Date.now()})).then(function(){toast(nh?'Anuncio dado de baja: ya no se ve en la página':'Anuncio publicado otra vez');try{render(true)}catch(x){}},function(x){b.disabled=false;try{comErr(x,'cambiar')}catch(y){toast('No se pudo cambiar')}})}});
+})();
+</script>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';
@@ -9598,7 +9641,7 @@ const QH=(function(){
  /* v104: Clasificados — coleccion community/<id>; listener propio, fuera del diff de want()/flush() */
  const COM=[];let comUn=null;
  function comListen(){if(comUn||!ready)return;comUn=db.collection('community').where('exp','>',Date.now()-2*DAY).onSnapshot(snap=>{COM.length=0;snap.forEach(d=>{const o=Object.assign({},d.data(),{id:d.id});COM.push(typeof cmNorm==='function'?cmNorm(typeof docFix==='function'?docFix('community',o):o/* v413 */):o)})/* v287: anuncios viejos a las categorías nuevas */;COM.sort((a,b)=>(b.ts||0)-(a.ts||0));if((view==='com'||view==='home'||(view==='admin'&&at==='ver'))&&!$('#ov'))render(true)},e=>{comUn=null;COM.length=0})}
- async function comPut(o){await authP;const u=auth&&auth.currentUser;if(!u||u.isAnonymous)throw{m:'Para publicar entra con tu correo y tu clave.'};o.ownerUid=u.uid;o.ttl=new Date(o.exp+2*DAY);await ref('community',o.id).set(o)}
+ async function comPut(o){await authP;const u=auth&&auth.currentUser;if(!u||u.isAnonymous)throw{m:'Para publicar entra con tu correo y tu clave.'};if(!(MODE==='admin'&&o.ownerUid))o.ownerUid=u.uid/* v519: si el administrador edita un clasificado ajeno, conserva a su dueño */;o.ttl=new Date(o.exp+2*DAY);await ref('community',o.id).set(o)}
  const comDel=async id=>{await authP;const o=COM.find(x=>x.id===id);await ref('community',id).delete();r2q(o);r2gc([want(),COM.filter(x=>x.id!==id),NEWS])};
 /* v163: Noticias — coleccion news/<id>; publican quienes tengan el acceso "news" (plans/<k>.acc.news, por código) */
 const NEWS=[];let nwUn=null,nwLoaded=false,nwLim=60,nwMoreF=false/* v250: «Ver más noticias» sube el límite de 30 en 30 */;
@@ -11056,7 +11099,7 @@ const comLeft=a=>{const m=(a.exp||0)-Date.now();if(m<=0)return 'Vencido';const h
 const comMine=()=>{const k=QH.key();return k?QH.COM.filter(a=>a.ownerKey===k):[]};
 const comTiers=()=>COM_USES.filter(accOn).sort((x,y)=>COM_DAYS[y]-COM_DAYS[x]);
 const comUsed=u=>comMine().filter(a=>a.pl===u&&comActive(a)).length;
-const comFreeWait=()=>{const f=comMine().filter(a=>a.pl==='free').sort((x,y)=>(y.ts||0)-(x.ts||0))[0];return f&&Date.now()-(f.ts||0)<DAY?Math.ceil(((f.ts||0)+DAY-Date.now())/36e5):0};
+const comFreeWait=()=>{if(MODE==='admin')return 0;/* v519: el administrador publica a nombre de otras personas sin el límite de 1 gratis al día */const f=comMine().filter(a=>a.pl==='free').sort((x,y)=>(y.ts||0)-(x.ts||0))[0];return f&&Date.now()-(f.ts||0)<DAY?Math.ceil(((f.ts||0)+DAY-Date.now())/36e5):0};
 const comCur=()=>comTiers()[0]||'free';
 let cmf={id:'',img:''},cmSel='free';
 document.head.insertAdjacentHTML('beforeend','<style>.cwz[hidden],.cwz-ft [hidden]{display:none!important}.cwz-steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 14px}.cwz-dot{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;opacity:.5}.cwz-dot i{font-style:normal;width:28px;height:28px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font-size:13px}.cwz-dot.on,.cwz-dot.done{opacity:1}.cwz-dot.on i{background:var(--rio);border-color:var(--rio);color:#fff}.cwz-dot.done i{background:var(--lulo);border-color:var(--lulo);color:#fff}.cwz-q{font-weight:800;font-size:18px;margin:4px 0 12px}.cwz-types{display:grid;gap:10px}.cwz-ty{display:grid;grid-template-columns:46px 1fr;column-gap:12px;align-items:center;text-align:left;padding:14px;min-height:68px;border:2px solid var(--line2);border-radius:14px;background:transparent;color:inherit;font:inherit;cursor:pointer}.cwz-ty span{grid-row:1/3;font-size:30px;text-align:center}.cwz-ty b{font-size:16px}.cwz-ty small{opacity:.75}.cwz-ty:hover,.cwz-ty.on{border-color:var(--rio);box-shadow:0 0 0 3px #3a5bff22}.cwz-n{float:right;font-weight:400;opacity:.65}.cwz-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.cwz-chip{border:1px solid var(--line2);background:transparent;color:inherit;border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}.cwz-pls{display:grid;gap:8px;margin:6px 0 10px}.cwz-pl{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:12px 14px;border:2px solid var(--line2);border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}.cwz-pl small{opacity:.75}.cwz-pl.on{border-color:var(--rio);box-shadow:0 0 0 3px #3a5bff22}.cwz-pv{margin-top:14px}.cwz-h{font-weight:800;margin:0 0 6px}.cwz-card{pointer-events:none;user-select:none}.cwz-card .cmc{margin-bottom:6px}.cwz-ft{display:flex;gap:8px;margin-top:12px}.cwz-ft .btn{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}</style>');
@@ -11100,7 +11143,7 @@ function comMineModal(){if(!S.user)return need(comMineModal);const l=comMine().s
  const row=a=>{const on=comActive(a),st=!on?'Vencido':(a.hid?'Oculto':'Visible')+' · '+comLeft(a);
   return `<div class="cmr${a.hid||!on?' off':''}"><img class="cmt" src="${esc(a.img)}" alt=""><div class="cmri"><b>${esc(a.title)}</b><small>${esc(st)}</small></div><div class="cmra"><button class="btn ghost" data-act="cmxEdit" data-id="${esc(a.id)}">Editar</button><button class="btn ghost" data-act="cmxRenew" data-id="${esc(a.id)}">Renovar</button>${on?`<button class="btn ghost" data-act="cmxHide" data-id="${esc(a.id)}">${a.hid?'Mostrar':'Ocultar'}</button>`:''}<button class="btn ghost" data-act="cmxDelMine" data-id="${esc(a.id)}">Eliminar</button></div></div>`};
  modal(`<h2>Mis clasificados</h2>${l.length?`<div class="cml">${l.map(row).join('')}</div>`:'<p class="muted">Todavía no tienes anuncios. Publica el primero.</p>'}<div class="row" style="margin-top:10px"><button class="btn pink" data-act="cmxNew">+ Nuevo anuncio</button><button class="btn ghost" data-act="close">Cerrar</button></div>`)}
-function comForm(a){if(!S.user&&!a&&MODE!=='admin'&&typeof window.qhPedirCuenta==='function')return qhPedirCuenta(()=>comForm());/* v429: para publicar hay que tener cuenta (v425); se pregunta aquí porque el panel abre #/clasificado al arrancar, antes de que un enganche externo alcance a ponerse */if(!S.user&&a)return need(()=>comForm(a))/* v255: sin cuenta se puede llenar un anuncio nuevo; al publicar se pide el registro */;
+function comForm(a){if(!S.user&&!a&&MODE!=='admin'&&typeof window.qhPedirCuenta==='function')return qhPedirCuenta(()=>comForm());/* v429: para publicar hay que tener cuenta (v425); se pregunta aquí porque el panel abre #/clasificado al arrancar, antes de que un enganche externo alcance a ponerse */if(!S.user&&a&&MODE!=='admin'/* v519: el administrador edita sin cuenta de vecino */)return need(()=>comForm(a))/* v255: sin cuenta se puede llenar un anuncio nuevo; al publicar se pide el registro */;
  let opts='',pls=[];
  if(!a){const w=comFreeWait();if(accOn('comu')){opts+='<option value="comu">Comunidad</option>';pls.push(['comu','🤝 Rol Comunidad','Aviso comunitario · dura 30 días · sin límite'])}if(!w){opts+='<option value="free">Gratis · dura '+qhGT()+'</option>';pls.push(['free','Gratis','Dura '+qhGT()+qhGF()])/* v509 */}comTiers().forEach(u=>{const q=COM_DAYS[u]-comUsed(u);if(q>0){opts+=`<option value="${u}">${COMU[u].n} · dura ${COM_DAYS[u]} días (te quedan ${q})</option>`;pls.push([u,COMU[u].n,'Dura '+COM_DAYS[u]+' días · te quedan '+q])}});
   if(!opts)return modal(`<h2>Ya usaste tu anuncio de hoy</h2><p>Tu anuncio gratis se renueva en unas ${w} h. Si quieres publicar ahora o que dure más, activa un plan.</p><div class="row" style="margin-top:8px"><button class="btn pink" data-act="cmxPlans">Ver planes</button><button class="btn ghost" data-act="close">Cerrar</button></div>`)}
@@ -11114,7 +11157,7 @@ async function comSave(b){const err=$('#err'),t=$('#cm-t').value.trim(),x=$('#cm
  const ex=cmf.mode==='img'?(cmf.imgs||[]).slice(1,3):[];if(cmf.img.length>700000||ex.some(m=>m.length>380000)||cmf.img.length+ex.join('').length>850000)return err.textContent='Las fotos pesan demasiado. Quita una o elige otras.';
  const xf={op:$('#cm-op').value,cat:$('#cm-cat').value,sub:$('#cm-sub').value,price:Number($('#cm-pr').value.replace(/\D/g,'').slice(0,12))||0,zone:z.slice(0,40),cond:$('#cm-cd').value,imgs:ex};
  let l='';if(l0){l=/^https?:\/\//i.test(l0)?l0:'https://'+l0;try{const u=new URL(l);if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.'))throw 0;l=u.href}catch(e){return err.textContent='El enlace no es válido.'}}
- if(!S.user&&!cmf.id){CMG={t,x,o,w,l,img:cmf.img,xf,ts:Date.now()};try{localStorage.setItem('qh_cmg',JSON.stringify(CMG))}catch(e){}return comGuestAsk()}
+ if(!S.user&&!cmf.id&&MODE!=='admin'/* v519 */){CMG={t,x,o,w,l,img:cmf.img,xf,ts:Date.now()};try{localStorage.setItem('qh_cmg',JSON.stringify(CMG))}catch(e){}return comGuestAsk()}
  const now=Date.now();let a;
  if(cmf.id){const old=QH.COM.find(z=>z.id===cmf.id);if(!old)return err.textContent='Ese anuncio ya no existe.';a=Object.assign({},old,{title:t,text:x,owner:o,wa:w,link:l,img:cmf.img,ed:now},xf)}
  else{const pl=$('#cm-p').value;if(pl==='free'?comFreeWait():pl==='comu'?!accOn('comu'):!(accOn(pl)&&comUsed(pl)<COM_DAYS[pl]))return err.textContent='Ese plan no está disponible ahora. Cierra y vuelve a intentarlo.';

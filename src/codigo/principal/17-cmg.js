@@ -5,7 +5,7 @@
  const ex=cmf.mode==='img'?(cmf.imgs||[]).slice(1,3):[];if(cmf.img.length>700000||ex.some(m=>m.length>380000)||cmf.img.length+ex.join('').length>850000)return err.textContent='Las fotos pesan demasiado. Quita una o elige otras.';
  const xf={op:$('#cm-op').value,cat:$('#cm-cat').value,sub:$('#cm-sub').value,price:Number($('#cm-pr').value.replace(/\D/g,'').slice(0,12))||0,zone:z.slice(0,40),cond:$('#cm-cd').value,imgs:ex};
  let l='';if(l0){l=/^https?:\/\//i.test(l0)?l0:'https://'+l0;try{const u=new URL(l);if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.'))throw 0;l=u.href}catch(e){return err.textContent='El enlace no es válido.'}}
- if(!S.user&&!cmf.id){CMG={t,x,o,w,l,img:cmf.img,xf,ts:Date.now()};try{localStorage.setItem('qh_cmg',JSON.stringify(CMG))}catch(e){}return comGuestAsk()}
+ if(!S.user&&!cmf.id&&MODE!=='admin'/* v519 */){CMG={t,x,o,w,l,img:cmf.img,xf,ts:Date.now()};try{localStorage.setItem('qh_cmg',JSON.stringify(CMG))}catch(e){}return comGuestAsk()}
  const now=Date.now();let a;
  if(cmf.id){const old=QH.COM.find(z=>z.id===cmf.id);if(!old)return err.textContent='Ese anuncio ya no existe.';a=Object.assign({},old,{title:t,text:x,owner:o,wa:w,link:l,img:cmf.img,ed:now},xf)}
  else{const pl=$('#cm-p').value;if(pl==='free'?comFreeWait():pl==='comu'?!accOn('comu'):!(accOn(pl)&&comUsed(pl)<COM_DAYS[pl]))return err.textContent='Ese plan no está disponible ahora. Cierra y vuelve a intentarlo.';

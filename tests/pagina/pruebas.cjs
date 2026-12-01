@@ -2413,6 +2413,31 @@ const PRUEBAS = {
     check('v518: tocar un anuncio lo abre', await p.evaluate(() => view === 'ad' && curAd === 'a2'));
     sinErrores(p, 'Avisos destacados'); await p.cerrar();
   },
+  async adminAnuncios() { // v519: el administrador crea, edita y da de baja clasificados de otras personas
+    const now = Date.now(), D = 864e5;
+    const seed = { 'community/c1': { id: 'c1', ownerKey: 'kB', ownerUid: 'uB', owner: 'Luis', pl: 'free', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: 'Poco uso', price: 450000, zone: 'Centro', wa: '3001234567', img: 'https://pub.example/nevera.webp', ts: now - D, exp: now + 6 * D } };
+    const p = await abrir({ admin: true, seed }); await conCuenta(p); // en el panel real el administrador entra con su cuenta
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { closeModal(1); at = 'ver'; view = 'admin'; render() }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => ({ crear: [...document.querySelectorAll('.v519 [data-v519n]')].map(b => b.textContent).join(','), ed: !!document.querySelector('[data-v519="ed"][data-id="c1"]'), baja: (document.querySelector('[data-v519="baja"][data-id="c1"]') || {}).textContent, del: !!document.querySelector('[data-act="cmxAdmDel"][data-id="c1"]') }));
+    check('v519: Publicaciones tiene «Crear un anuncio a nombre de otra persona» con los cinco tipos', r.crear === 'Arriendo,Venta de inmueble,Vehículo,Clasificado,Empleo', r.crear);
+    check('v519: cada clasificado tiene Editar, Dar de baja y Eliminar', r.ed && r.baja === 'Dar de baja' && r.del, JSON.stringify(r));
+    await p.evaluate(() => { window.askC = async () => true; document.querySelector('[data-v519="baja"][data-id="c1"]').click() }); await p.waitForTimeout(800);
+    const d = await p.evaluate(() => window.__fake.docs['community/c1']);
+    check('v519: «Dar de baja» lo oculta sin borrarlo y conserva a su dueño', d && d.hid === true && d.ownerUid === 'uB' && d.ownerKey === 'kB', JSON.stringify(d).slice(0, 200));
+    check('v519: el botón pasa a «Volver a publicar»', await p.evaluate(() => (document.querySelector('[data-v519="baja"][data-id="c1"]') || {}).textContent === 'Volver a publicar'));
+    await p.evaluate(() => document.querySelector('[data-v519="ed"][data-id="c1"]').click()); await p.waitForTimeout(700);
+    check('v519: «Editar» abre el formulario con los datos del aviso', await p.evaluate(() => (document.getElementById('cm-t') || {}).value === 'Vendo nevera' && (document.getElementById('cm-o') || {}).value === 'Luis'));
+    await p.evaluate(() => { const t = document.getElementById('cm-t'); t.value = 'Vendo nevera grande'; t.dispatchEvent(new Event('input', { bubbles: true })); const sb = document.getElementById('cm-sub'); if (sb && !sb.value) { sb.value = [...sb.options].find(o => o.value).value; sb.dispatchEvent(new Event('change', { bubbles: true })) } comSave(document.createElement('button')) }); await p.waitForTimeout(900);
+    const d2 = await p.evaluate(() => window.__fake.docs['community/c1']);
+    check('v519: al guardar lo editado, el aviso cambia y sigue siendo de su dueño', d2 && d2.title === 'Vendo nevera grande' && d2.ownerUid === 'uB' && d2.ownerKey === 'kB', JSON.stringify(d2).slice(0, 120) + await p.evaluate(() => ' ERR:' + ((document.getElementById('err') || {}).textContent || '') + ' OV:' + ((document.querySelector('#ov h2') || {}).textContent || '')));
+    await p.evaluate(() => { closeModal(1); at = 'ver'; view = 'admin'; render() }); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelector('[data-v519n="veh"]').click()); await p.waitForTimeout(600);
+    check('v519: «Vehículo» abre el formulario del anuncio sin pedir rol', await p.evaluate(() => /Vender mi vehículo/.test((document.querySelector('#ov h2') || {}).textContent || '') && !!document.querySelector('#ov [id^="af-"]') && !document.querySelector('#ov .rgpn')), await p.evaluate(() => [...document.querySelectorAll('#ov [id^="af-"]')].map(x => x.id).slice(0, 8).join(',')));
+    await p.evaluate(() => closeModal(1)); await p.waitForTimeout(300);
+    check('v519: en el modo administrador el clasificado gratis no tiene el límite de 1 al día', await p.evaluate(() => comFreeWait() === 0));
+    sinErrores(p, 'Administrador y anuncios'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });
