@@ -210,10 +210,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--a);background-color:v
     <section class="sec" aria-labelledby="s2">
       <h2 id="s2">Tu negocio</h2>
       <div class="f"><label for="negocio">Nombre del negocio <span class="req" aria-hidden="true">*</span></label>
-        <input id="negocio" type="text" maxlength="40" required aria-describedby="negocio-e" placeholder="Ej: Panadería La Espiga"><p class="err" id="negocio-e"></p></div>
-      <div class="f"><label for="desc">Descripción del negocio <span class="req" aria-hidden="true">*</span> <span class="cnt" id="desc-n" aria-hidden="true">0 / 80</span></label>
-        <textarea id="desc" maxlength="80" rows="2" required aria-describedby="desc-h desc-e" placeholder="Ej: Pan caliente, tortas y postres por encargo"></textarea>
-        <p class="hint" id="desc-h">Una frase corta que diga qué vendes o qué haces.</p><p class="err" id="desc-e"></p></div>
+        <input id="negocio" type="text" maxlength="80" required aria-describedby="negocio-e" placeholder="Ej: Panadería La Espiga"><p class="err" id="negocio-e"></p></div>
+      <div class="f"><label for="desc">Descripción del negocio <span class="req" aria-hidden="true">*</span> <span class="cnt" id="desc-n" aria-hidden="true">0 / 300</span></label>
+        <textarea id="desc" maxlength="300" rows="4" required aria-describedby="desc-h desc-e" placeholder="Ej: Pan caliente, tortas y postres por encargo"></textarea>
+        <p class="hint" id="desc-h">Cuenta qué vendes o qué haces (hasta 300 letras).</p><p class="err" id="desc-e"></p></div>
       <div class="f"><label for="tel">Teléfono del negocio con WhatsApp <span class="req" aria-hidden="true">*</span></label>
         <input id="tel" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required aria-describedby="tel-h tel-e" placeholder="300 123 4567">
         <p class="hint" id="tel-h">Aquí te escriben tus clientes y aquí te enviamos tu clave.</p><p class="err" id="tel-e"></p>
@@ -402,7 +402,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-quit
 const radio = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value || '';
 function muestra() { $('#festH-w').hidden = radio('fest') !== 'hasta'; const d = radio('dom') === 'si'; $('#domG-w').hidden = !d; $('#domC-w').hidden = !d || radio('domG') !== 'paid';
   $('#zonaO-w').hidden = $('#zona').value !== '__otro';
-  $$('.hr').forEach(r => r.classList.toggle('off', !r.querySelector('.dia input').checked)); $('#desc-n').textContent = $('#desc').value.length + ' / 80'; }
+  $$('.hr').forEach(r => r.classList.toggle('off', !r.querySelector('.dia input').checked)); $('#desc-n').textContent = $('#desc').value.length + ' / 300'; }
 document.addEventListener('change', () => { muestra(); guarda(); });
 document.addEventListener('input', e => { if (e.target.id === 'domC') { const n = e.target.value.replace(/\D/g, ''); e.target.value = n ? '$ ' + (+n).toLocaleString('es-CO') : ''; } muestra(); guarda(); });
 $('#tel2-b').addEventListener('click', () => { $('#tel2-w').hidden = false; $('#tel2-b').hidden = true; $('#tel2').focus(); });

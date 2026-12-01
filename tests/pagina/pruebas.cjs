@@ -2460,6 +2460,26 @@ const PRUEBAS = {
     check('v520: el arriendo sin foto lleva el afiche con la imagen de muestra', a.af && /Apartamento/.test(a.t) && /Habitaciones/.test(a.t) && /muestra\/apartamento\.webp/.test(a.mu || ''), JSON.stringify(a).slice(0, 300));
     sinErrores(p, 'Afiche para todos'); await p.cerrar();
   },
+  async adminCodigoPlusLargos() { // v521: el administrador edita el código plus en «Editar tienda»; nombre 80 y descripción 300 letras
+    const fs = require('fs'), path = require('path');
+    const tienda = { id: 's1', name: 'Asesoría en trámites de licencia de conducción', desc: 'Licencias de conducción moto y carro', cat: 'Otros', wa: '3112223344', ownerKey: 'kA', ownerUid: 'uA', addr: 'Cl. 5 # 9-56', zone: 'El Bolito', products: [], _o: 1 };
+    let p = await abrir({ seed: { 'stores/s1': tienda } }); await conCuenta(p);
+    await p.evaluate(() => { S.mine.push('s1'); closeModal(1); view = 'store'; cur = 's1'; render(); editShop() }); await p.waitForTimeout(500);
+    const d = await p.evaluate(() => ({ plus: document.getElementById('x-plus').type, n: document.getElementById('e-name').maxLength, nv: document.getElementById('e-name').value, ds: document.getElementById('e-desc').tagName + ':' + document.getElementById('e-desc').maxLength }));
+    check('v521: el dueño no ve el código plus', d.plus === 'hidden', d.plus);
+    check('v521: «Editar tienda» acepta el nombre completo (80 letras) y la descripción en varios renglones (300)', d.n === 80 && d.nv === 'Asesoría en trámites de licencia de conducción' && d.ds === 'TEXTAREA:300', JSON.stringify(d));
+    sinErrores(p, 'Largos (dueño)'); await p.cerrar();
+    p = await abrir({ admin: true, seed: { 'stores/s1': tienda } }); await conCuenta(p);
+    await p.evaluate(() => { closeModal(1); S.mine.push('s1'); view = 'store'; cur = 's1'; render(); editShop() }); await p.waitForTimeout(500);
+    await p.evaluate(() => qhPasos.ver('#x-plus')); await p.waitForTimeout(200);
+    const a = await p.evaluate(() => { const i = document.getElementById('x-plus'), l = document.querySelector('label[for="x-plus"]'); return { t: i.type, vis: i.offsetParent !== null, l: l && l.textContent } });
+    check('v521: en el modo administrador, Ubicación muestra «Código plus (solo el administrador)»', a.t === 'text' && a.vis && /Código plus \(solo el administrador\)/.test(a.l || ''), JSON.stringify(a));
+    await p.evaluate(() => { const i = document.getElementById('x-plus'); i.value = '6R5G+QX Pradera'; i.dispatchEvent(new Event('input', { bubbles: true })) });
+    check('v521: lo que escribe el administrador va en la tienda al guardar', await p.evaluate(() => readHours().plus === '6R5G+QX Pradera'));
+    sinErrores(p, 'Código plus (administrador)'); await p.cerrar();
+    const h = fs.readFileSync(path.join(ROOT, 'inscribir.html'), 'utf8');
+    check('v521: la inscripción acepta el nombre de 80 letras y la descripción de 300', /id="negocio" type="text" maxlength="80"/.test(h) && /id="desc" maxlength="300"/.test(h) && /' \/ 300'/.test(h));
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });

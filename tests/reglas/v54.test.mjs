@@ -27,7 +27,7 @@ await t('No se envía a nombre de otro uid',false,()=>setDoc(doc(Y,'inscripcione
 await t('No nace ya «creada»',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{estado:'creada'})));
 await t('Falta el correo: rechazada',false,()=>{const d=ins('anW');delete d.correo;return setDoc(doc(ctx('anW',anon),'inscripciones/anW'),d)});
 await t('Correo sin formato: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{correo:'marta-correo'})));
-await t('Descripción de más de 80 letras: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{desc:'x'.repeat(81)})));
+await t('Descripción de más de 300 letras: rechazada (v59; antes 80)',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{desc:'x'.repeat(301)})));
 await t('Campo de más: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{admin:true})));
 await t('Cuatro fotos: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{fotos:[img(10),img(10),img(10),img(10)]})));
 await t('Foto muy pesada: rechazada',false,()=>setDoc(doc(ctx('anW',anon),'inscripciones/anW'),ins('anW',{fotos:[img(300100)]})));

@@ -91,7 +91,7 @@ function subOpts(g,sel){var G=grupos().find(function(x){return x[0]===g});return
 function crearModal(x){var sub=x.sub&&CATS.some(function(c){return c[0]===x.sub})?x.sub:'',g0=sub?catGroupOf(sub):'';CUR={x:x,cat:sub,pw:clave()};
  var pide=x.subOtra?'Pidió una subcategoría nueva: <b>'+E(x.subOtra)+'</b>'+(x.grupo?' (grupo '+E(x.grupo)+')':'')+'. Si la quieres, créala en Categorías y vuelve; si no, elige la más parecida.':x.sub&&!sub?'Pidió «'+E(x.sub)+'», que ya no existe. Elige la más parecida.':x.grupo&&!x.sub?'Pidió el grupo «'+E(x.grupo)+'» sin subcategoría.':'';
  modal('<h2>Crear tienda y cuenta</h2><p class="muted">Para <b>'+E(x.negocio)+'</b>, de '+E(x.nombre)+'.</p>'+
-  '<label for="ic-name">Nombre de la tienda</label><input id="ic-name" type="text" maxlength="40" value="'+E(x.negocio)+'">'+
+  '<label for="ic-name">Nombre de la tienda</label><input id="ic-name" type="text" maxlength="80" value="'+E(x.negocio)+'">'+
   '<label for="ic-desc">Descripción corta</label><input id="ic-desc" type="text" maxlength="80" value="'+E(x.desc)+'">'+
   '<label for="ic-grp">Categoría</label><select id="ic-grp"><option value="">Elige la categoría</option>'+grupos().map(function(g){return '<option'+(g[0]===g0?' selected':'')+'>'+E(g[0])+'</option>'}).join('')+'</select>'+
   '<label for="ic-sub">Subcategoría</label><select id="ic-sub"'+(g0?'':' disabled')+'>'+subOpts(g0,sub)+'</select>'+
@@ -124,7 +124,7 @@ async function hacer(){if(!CUR)return;var x=CUR.x,name=document.getElementById('
  var fs0=(x.fotos||[]).filter(function(f){return IMG_RE.test(f)});for(var i=0;i<fs0.length;i++){var u=await up(fs0[i]);if(u)gal.push(u);else quedan.push(fs0[i])}
  /* 3. la tienda */
  paso('Creando la tienda…');var h=hrsDe(x.hor),r=x.redes||{},soc=function(k){try{return socUrl(k,r[k]||'')}catch(e){return ''}};
- var s={id:nuid?'b'+nuid:'s'+uid(),name:name.slice(0,40),cat:CUR.cat,logo:logo,emoji:'🏪',desc:desc.slice(0,80),owner:String(x.nombre||'Vecino').slice(0,30),wa:telCO(x.tel),wa2:telCO(x.tel2||''),
+ var s={id:nuid?'b'+nuid:'s'+uid(),name:name.slice(0,80)/* v521 */,cat:CUR.cat,logo:logo,emoji:'🏪',desc:desc.slice(0,300)/* v521 */,owner:String(x.nombre||'Vecino').slice(0,30),wa:telCO(x.tel),wa2:telCO(x.tel2||''),
   zone:String(x.zona||'').slice(0,40),age:'',days:Object.keys(h).map(Number).sort(function(p,q){return p-q}),open:'',close:'',hrs:Object.keys(h).length?h:null,addr:String(x.dir||'').slice(0,100),ref:String(x.ref||'').slice(0,120),plus:'',mapfix:false,lat:null,lng:null,sedes:window.qhSedesInsc?qhSedesInsc(x):[]/* v495 */,
   hol:['si','no','hasta'].indexOf(x.fest)>=0?x.fest:'',holC:x.fest==='hasta'&&/^\d\d:\d\d$/.test(x.festH||'')?x.festH:'',
   delivery:x.dom==='si'?DELIV[1]:x.dom==='recoger'?DELIV[2]:x.dom==='convenir'?DELIV[3]:'',dfee:x.dom==='si'&&(x.domG==='free'||x.domG==='paid')?x.domG:'',dcost:x.dom==='si'&&x.domG==='paid'&&x.domC>0?String(Math.min(+x.domC,999999)):''/* texto, como lo espera v413 */,
