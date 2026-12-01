@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://flat-lab-b020subir-imagenes.ronaldochoacastro.workers.dev https://*.googleapis.com https://*.google.com https://*.gstatic.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Publica tu anuncio en Mi Pradera sin crear cuenta: nos mandas los datos y nosotros lo publicamos.">
 <meta property="og:title" content="Te lo publicamos · Mi Pradera">
 <meta property="og:description" content="Arriendos, ventas, vehículos y clasificados: llena el formulario, sin cuenta, y Mi Pradera lo publica por ti.">
@@ -356,6 +356,10 @@ $('#acepta').addEventListener('change', () => marca('acepta', ''));
 document.querySelectorAll('input[name="tipo"]').forEach(r => r.addEventListener('change', () => marca('tipo', '')));
 
 /* conexión */
+/* v505: aviso por Telegram al administrador. Solo se manda el número: el worker (v14) lee el documento con esta misma sesión
+   y arma el mensaje. Si el worker aún no tiene /aviso o falla, no pasa nada: el envío ya quedó guardado. */
+const WORKER = 'https://flat-lab-b020subir-imagenes.ronaldochoacastro.workers.dev';
+function avisar(id) { try { auth.currentUser.getIdToken().then(t => fetch(WORKER + '/aviso', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ sol: id }) })).catch(() => {}); } catch (e) {} }
 async function conecta() {
   if (typeof firebase === 'undefined') throw new Error('nofb');
   if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(CFG);
@@ -394,6 +398,7 @@ $('#fp').addEventListener('submit', async e => { e.preventDefault(); const E = $
     const prev = MIS.find(x => x.n === n), now = Date.now();
     const doc = Object.fromEntries(Object.entries({ ...d, uid, n, ts: prev && prev.ts || now, act: now, estado: 'nueva', acepta: prev && prev.acepta || now }).filter(([k, v]) => v !== '' && !(k !== 'precio' && v === 0) && !(Array.isArray(v) && !v.length && k !== 'fotos')));
     await fs.collection('solicitudes').doc(uid + '_' + n).set(doc);
+    if (!prev) avisar(uid + '_' + n); /* v505: aviso por Telegram al administrador (worker v14, POST /aviso) */
     MIS = MIS.filter(x => x.n !== n).concat([{ ...doc, id: uid + '_' + n }]); edita = 0;
     try { localStorage.removeItem('qh_pub'); } catch (x) {}
     pantallaListo(); }
