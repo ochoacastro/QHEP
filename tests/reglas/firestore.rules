@@ -2,6 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // v59 (sobre v58): la inscripcion de tiendas acepta el nombre del negocio de hasta 80 letras (antes 40) y la descripcion de
+    // hasta 300 (antes 80), como la pagina (v521). Lo demas es igual a v58.
     // v58 (sobre v57): el clasificado gratis (pl 'free') puede durar hasta 7 dias y 1 hora (608400000 ms; antes 25 horas,
     // 90000000), al crearlo y al renovarlo. La pagina (v509) le pone 7 dias hasta el 31 de marzo de 2027 y despues vuelve a
     // 24 horas. Sigue siendo 1 gratis al dia (lo cuenta la pagina). Lo demas es igual a v57.
@@ -995,7 +997,7 @@ service cloud.firestore {
                                'tipo','zona','dir','ref','fest','festH','dom','domG','domC','pagos','redes','hor','logo','fotos','sedes'])
           && d.keys().hasAll(['uid','ts','act','estado','acepta','nombre','correo','tel','negocio','desc'])
           && d.uid is string && d.ts is int && d.act is int && d.acepta is int
-          && insStr(d, 'nombre', 2, 60) && insStr(d, 'negocio', 2, 40) && insStr(d, 'desc', 3, 80)
+          && insStr(d, 'nombre', 2, 60) && insStr(d, 'negocio', 2, 80) && insStr(d, 'desc', 3, 300)
           && insStr(d, 'correo', 6, 100) && d.correo.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
           && insStr(d, 'tel', 7, 20) && insStr(d, 'tel2', 0, 20)
           && insStr(d, 'grupo', 0, 40) && insStr(d, 'sub', 0, 40) && insStr(d, 'subOtra', 0, 40) && insStr(d, 'tipo', 0, 60)
