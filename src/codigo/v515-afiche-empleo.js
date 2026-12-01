@@ -31,6 +31,7 @@ var MU0=['#5433eb',SV('<rect x="8" y="22" width="48" height="30" rx="4"/><path d
 var IC={pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
  wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.3 2.4 2.6 4.8 5 5.2l1.2-1.3 2 1-.5 1.6c-3.6.4-8.6-4.6-8.2-8.2l1.6-.5 1 2z"/></svg>',
  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'};
+window.qhAfMu=function(sub){return MU[sub]||MU0}/* v517, v518: imagen de muestra de una subcategoría de Empleo */
 function esEmpleo(a){return !!a&&a.cat==='emp'&&(a.op==='oemp'||a.op==='bemp')}
 /* los renglones «Clave: valor» del texto */
 function renglones(t){var M={},otros=[];String(t||'').split('\n').forEach(function(l){l=l.trim();if(!l)return;

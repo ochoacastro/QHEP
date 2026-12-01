@@ -2378,6 +2378,22 @@ const PRUEBAS = {
     check('v516: guardar el aviso lo deja en Favoritos', await p.evaluate(() => S.favs.includes('com:e1') && favRows().some(x => x.k === 'com' && x.id === 'e1')));
     sinErrores(p, 'Postular a este empleo'); await p.cerrar();
   },
+  async empleosRelacionados() { // v517: «Empleos relacionados» debajo del aviso de empleo abierto
+    const now = Date.now(), D = 864e5, em = (id, sub, zone, ts) => ({ id, ownerKey: 'k' + id, owner: 'Ana', pl: 'free', op: 'oemp', cat: 'emp', sub, title: 'Se busca: Puesto ' + id, text: 'Empresa: Empresa ' + id, price: 0, zone, wa: '3112223344', img: '', ts, exp: now + 7 * D });
+    const seed = { 'community/e1': em('e1', 'Construcción', 'Centro', now - 9 * D), 'community/e2': em('e2', 'Construcción', 'Centro', now - 5 * D), 'community/e3': em('e3', 'Salud', 'Centro', now - D), 'community/e4': em('e4', 'Construcción', 'San José', now - 2 * D),
+      'community/x1': { id: 'x1', ownerKey: 'kx', owner: 'Luis', pl: 'free', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: '', price: 1, zone: 'Centro', wa: '3001234567', img: '', ts: now, exp: now + 7 * D } };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'cmxOpen'; b.dataset.id = 'e1'; document.body.appendChild(b); b.click() }); await p.waitForTimeout(900);
+    const r = await p.evaluate(() => { const s = document.querySelector('.v517'); return s ? { de: s.dataset.de, prev: s.previousElementSibling && s.previousElementSibling.dataset.cid, ids: [...s.querySelectorAll('.qmc')].map(b => b.dataset.id).join(','), tags: [...s.querySelectorAll('.qmt')].map(x => x.textContent).join(','), mu: s.querySelectorAll('.qmm').length } : null });
+    check('v517: al abrir un aviso de empleo sale «Empleos relacionados» justo debajo', !!r && r.de === 'e1' && r.prev === 'e1', JSON.stringify(r));
+    check('v517: primero los del mismo tipo y barrio, sin el mismo aviso ni otros clasificados', r && r.ids === 'e2,e4,e3', r && r.ids);
+    check('v517: cada tarjeta lleva su etiqueta («Reciente» los de 3 días o menos) y la imagen de muestra si no tiene foto', r && r.tags === 'Empleo,Reciente,Reciente' && r.mu === 3, r && r.tags + ' ' + r.mu);
+    if (process.env.FOTO_V517) { await p.evaluate(() => document.querySelector('.v517').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V517 }) }
+    await p.evaluate(() => document.querySelector('.v517 .qmc[data-id="e3"]').click()); await p.waitForTimeout(900);
+    check('v517: tocar una tarjeta lleva a ese aviso y cambia la fila', await p.evaluate(() => { const s = document.querySelectorAll('.v517'); return s.length === 1 && s[0].dataset.de === 'e3' }));
+    sinErrores(p, 'Empleos relacionados'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });
