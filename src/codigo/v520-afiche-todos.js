@@ -21,7 +21,7 @@ function txt(h){return String(h||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ')
 /* o = {quien, zona, titulo, S: [[clave, valor]], wa, vence, der (HTML de la derecha), aria} */
 function afiche(o){return '<div class="v515 v520" role="group" aria-label="'+E(o.aria||o.titulo)+'"><i class="v515t" aria-hidden="true"></i>'+
  '<div class="v515l"><div class="v515e"><span>'+E((String(o.quien||'M').trim().charAt(0)||'M').toUpperCase())+'</span><b>'+E(o.quien||'Vecino')+'</b></div>'+
- '<span class="v515z">'+IC.pin+E(o.zona||'Pradera')+'</span><h3>'+E(o.titulo)+'</h3>'+
+ (o.op?'<span class="v525op v525'+o.op[0]+'">'+E(o.op[1])+'</span>':'')/* v525: «Se arrienda» / «Se vende» */+'<span class="v515z">'+IC.pin+E(o.zona||'Pradera')+'</span><h3>'+E(o.titulo)+'</h3>'+
  (o.S.length?'<dl>'+o.S.slice(0,6).map(function(x){return '<dt>'+E(x[0])+':</dt><dd>'+E(x[1])+'</dd>'}).join('')+'</dl>':'<span class="v520f"></span>')+
  (o.wa?'<span class="v515w">'+IC.wa+E(o.wa)+'</span>':'')+'</div>'+
  '<div class="v515r">'+o.der+(o.vence?'<span class="v515v">'+IC.cal+'<span>Vigente hasta<b>'+E(o.vence)+'</b></span></span>':'')+'</div></div>'}
@@ -53,7 +53,7 @@ function poner(){if(typeof view==='undefined'||view!=='ad')return;var g=document
  var a=(S.ads||[]).find(function(x){return x.id===curAd});if(!a)return;var im=typeof pimgs==='function'?pimgs(a):[],mu=!im.length&&window.qhAdMuestra?qhAdMuestra(a):'';
  var der=im.length?'<button type="button" class="v520i" data-act="zoomAd" data-i="0" aria-label="Ampliar fotos de '+E(a.title)+'"><img src="'+E(im[0])+'" alt="">'+(im.length>1?'<span class="v520n">'+im.length+' fotos</span>':'')+'</button>':
   mu?'<div class="v520i v520mu"><img src="'+E(mu)+'" alt="Imagen de referencia: '+E((a.f&&(a.f.ptype||a.f.vtype))||'anuncio')+'"><small aria-hidden="true">Imagen de referencia</small></div>':'<div class="v515m" style="--mu:#5433eb"><small>Sin foto</small></div>';
- var h=afiche({quien:a.owner,zona:a.zone,titulo:a.title,S:datosAd(a),wa:tel(a.wa),vence:a.closed?'':vence(a),der:der,aria:(ADT[a.type]||{}).one+': '+a.title});
+ var h=afiche({op:a.type==='arr'?['arr','Se arrienda']:a.type==='casa'?['ven','Se vende']:a.type==='veh'?['veh','Se vende']:null/* v525 */,quien:a.owner,zona:a.zone,titulo:a.title,S:datosAd(a),wa:tel(a.wa),vence:a.closed?'':vence(a),der:der,aria:(ADT[a.type]||{}).one+': '+a.title});
  var z=g.querySelector(':scope > .zoom, :scope > .adpic');if(z)z.remove();g.insertAdjacentHTML('afterbegin',h)}
 var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{poner()}catch(e){}})}
 function arrancar(){var app=document.getElementById('app');if(!app)return;new MutationObserver(function(l){for(var i=0;i<l.length;i++){var t=l[i].target;if(t.closest&&t.closest('.v520'))continue;luego();return}}).observe(app,{childList:true,subtree:true});luego()}

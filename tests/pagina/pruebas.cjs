@@ -2454,9 +2454,13 @@ const PRUEBAS = {
     const v = await p.evaluate(() => { const g = document.querySelector('.adview > .gal'); return { af: !!g.querySelector('.v520'), t: (g.querySelector('.v520') || {}).textContent || '', zoom: !!g.querySelector('.v520 [data-act="zoomAd"]'), grande: !!g.querySelector(':scope > .zoom'), thumbs: !!g.querySelector('.thumbs2') } });
     check('v520: el vehículo abierto muestra el afiche con sus datos, en vez de la foto grande', v.af && /Vendo moto AKT 125/.test(v.t) && /AKT/.test(v.t) && /2021/.test(v.t) && /311 222 3344/.test(v.t) && !v.grande, JSON.stringify(v).slice(0, 300));
     check('v520: la foto del afiche se amplía y las miniaturas siguen debajo', v.zoom && v.thumbs);
+    check('v525: el vehículo dice «Se vende» y «Moto en venta»', await p.evaluate(() => (document.querySelector('.adview .v525op') || {}).textContent === 'Se vende' && (document.querySelector('.adview .tag') || {}).textContent === 'Moto en venta'));
     if (process.env.FOTO_V520B) { await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V520B }) }
     await p.evaluate(() => { curAd = 'a1'; render(); scrollTo(0, 0) }); await p.waitForTimeout(700);
     const a = await p.evaluate(() => { const g = document.querySelector('.adview > .gal'); return { af: !!g.querySelector('.v520'), t: (g.querySelector('.v520') || {}).textContent || '', mu: (g.querySelector('.v520mu img') || {}).getAttribute && g.querySelector('.v520mu img').getAttribute('src') } });
+    const op = await p.evaluate(() => ({ chip: (document.querySelector('.adview .v525op') || {}).textContent || '', tag: (document.querySelector('.adview .tag') || {}).textContent || '' }));
+    check('v525: el arriendo dice «Se arrienda» en el afiche y «Apartamento en arriendo» en la etiqueta', op.chip === 'Se arrienda' && op.tag === 'Apartamento en arriendo', JSON.stringify(op));
+    if (process.env.FOTO_V525) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V525 }) }
     check('v520: el arriendo sin foto lleva el afiche con la imagen de muestra', a.af && /Apartamento/.test(a.t) && /Habitaciones/.test(a.t) && /muestra\/apartamento\.webp/.test(a.mu || ''), JSON.stringify(a).slice(0, 300));
     sinErrores(p, 'Afiche para todos'); await p.cerrar();
   },
