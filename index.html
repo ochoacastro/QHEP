@@ -2274,6 +2274,9 @@ html.dark .vf.vfb .vfs{color:#10B981}
 .si-v small{display:block;font-size:13.5px;color:#6e6e73;margin-top:1px}
 .si-st{font-style:normal;font-size:11.5px;letter-spacing:0;text-transform:none;padding:2px 8px;font-weight:800}.si-st.on{background:#dcfce7;color:#166534}.si-st.off{background:#fee2e2;color:#991b1b}
 .si-h{list-style:none;margin:0;padding:0;display:grid;gap:4px}.si-h li{display:grid;grid-template-columns:minmax(76px,auto) 1fr;gap:10px;font-size:14.5px}.si-h b{font-weight:700}.si-h span{color:#3a3a3c}
+/* v522: cada tramo del horario en su renglón y sin partirse; días y horas alineados arriba */
+.si-h li{align-items:baseline}
+.si-h span i{display:block;font-style:normal;white-space:nowrap}
 .si-pay{display:flex;flex-wrap:wrap;gap:6px}.si-pay span{font-size:13.5px;font-weight:700;padding:4px 10px;border:1px solid #d2d2d7}
 .si-hid{margin:0;padding:10px 16px;background:#fee2e2;color:#991b1b;font-weight:800}
 html.dark .banner.promo.sinfo-b{background:#1c1c1e!important;border-color:#3a3a3c!important;color:#f5f5f7!important}
@@ -5325,6 +5328,9 @@ var IC={pin:SV('<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.20
  card:SV('<rect width="20" height="14" x="2" y="5" rx="0"/><path d="M2 10h20"/>')};
 function row(ic,lb,val,extra){return '<div class="si-r"><span class="si-i">'+ic+'</span><div class="si-v"><div class="si-l">'+lb+(extra||'')+'</div>'+val+'</div></div>'}
 function txt(h){var d=document.createElement('div');d.innerHTML=h||'';return d.textContent.replace(/^[\s·•]+/,'').trim()}
+/* v522: horario ordenado (cada tramo en su renglón, sin partirse); también lo usa la caja de compra del producto (13-af.js) */
+function qhTr(h){return String(h).split(' y ').map(function(t){return '<i>'+E(t.replace(/ a (?=\d)/,' – '))+'</i>'}).join('')}
+window.qhHorasUL=function(s){var h=typeof hoursTxt==='function'?hoursTxt(s):'';return h?'<ul class="si-h">'+String(h).split(' · ').map(function(x){var k=x.indexOf(': ');return k>0?'<li><b>'+E(x.slice(0,k))+'</b><span>'+qhTr(x.slice(k+2))+'</span></li>':'<li><span>'+E(x)+'</span></li>'}).join('')+'</ul>':''};
 window.shopInfo=function(s){var o='<div class="sinfo">';
  o+='<div class="si-hd"><h3>'+E(s.name)+'</h3>'+(s.desc?'<p>'+E(s.desc)+'</p>':'')+
   ((s.tags||[]).length?'<div class="si-tags">'+s.tags.map(function(t){return '<span>#'+E(t)+'</span>'}).join('')+'</div>':'')+
@@ -5334,7 +5340,8 @@ window.shopInfo=function(s){var o='<div class="sinfo">';
  if(s.addr||s.zone)rows+=row(IC.pin,sd?'Sede principal':'Ubicación','<div class="si-t">'+E(s.addr||s.zone)+'</div>'+(s.addr&&s.zone?'<small>Barrio '+E(s.zone)+'</small>':'')+(s.addr&&s.ref?'<small>'+E(s.ref)+'</small>':'')/* v462: referencia */);
  rows+=sd;
  var ht=hoursTxt(s);if(ht){var st=txt(openBadge(s)),on=/abierto/i.test(st);
-  var L=String(ht).split(' · ').map(function(x){var k=x.indexOf(': ');return k>0?'<li><b>'+E(x.slice(0,k))+'</b><span>'+E(x.slice(k+2))+'</span></li>':'<li><span>'+E(x)+'</span></li>'}).join('');
+  var tr=function(h){return String(h).split(' y ').map(function(t){return '<i>'+E(t.replace(/ a (?=\d)/,' – '))+'</i>'}).join('')}/* v522: cada tramo en su renglón, sin partirse («8:00 a. m. – 11:00 a. m.») */;
+  var L=String(ht).split(' · ').map(function(x){var k=x.indexOf(': ');return k>0?'<li><b>'+E(x.slice(0,k))+'</b><span>'+tr(x.slice(k+2))+'</span></li>':'<li><span>'+E(x)+'</span></li>'}).join('');
   rows+=row(IC.clock,'Horario','<ul class="si-h">'+L+'</ul>',st?'<em class="si-st '+(on?'on':'off')+'">'+E(st)+'</em>':'')}
  if(typeof festTxt==='function'&&festTxt(s))rows+=row(IC.clock,'Festivos','<div class="si-t">'+E(festTxt(s))+'</div>');/* v492 */
  if(s.wa){var d=String(s.wa).replace(/\D/g,'');if(d.length===12&&d.slice(0,2)==='57')d=d.slice(2);/* v458: el teléfono principal (el de WhatsApp) también se muestra; antes solo salía «Otro teléfono» */
@@ -9517,6 +9524,55 @@ function poner(){if(!adm())return;var i=document.getElementById('x-plus');if(!i|
 new MutationObserver(function(){try{poner()}catch(e){}}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+<style id="v523-ir-arriba-abajo-css">/* v523: «Ir arriba» e «Ir abajo». A la derecha, encima del WhatsApp (v341) y del carrito; en el computador, encima del WhatsApp */
+.v523{position:fixed;right:14px;bottom:calc(224px + env(safe-area-inset-bottom));z-index:33;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.v523b{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #d1d1d6;border-radius:50%;background:#fffffff2;color:#1d1d1f;box-shadow:0 6px 18px -6px #0004;cursor:pointer;opacity:0;transform:translateY(6px) scale(.94);visibility:hidden;transition:opacity .2s cubic-bezier(.23,1,.32,1),transform .2s cubic-bezier(.23,1,.32,1),visibility 0s linear .2s}
+.v523b.on{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .2s cubic-bezier(.23,1,.32,1),transform .2s cubic-bezier(.23,1,.32,1),visibility 0s}
+.v523b svg{width:22px;height:22px}
+.v523b:active{transform:scale(.94)}
+@media (hover:hover) and (pointer:fine){.v523b:hover{border-color:var(--rio,#0071e3);color:var(--rio,#0071e3)}}
+@media (min-width:901px){.v523{right:24px;bottom:104px}}
+@media (prefers-reduced-motion:reduce){.v523b,.v523b.on{transition:none;transform:none}}
+</style>
+<script id="v523-ir-arriba-abajo">/* v523: «IR ARRIBA» E «IR ABAJO». Pedido por la dueña (1 de diciembre de 2026).
+   Dos botones redondos a la derecha, uno encima del otro, en las páginas largas (más de una pantalla y media):
+   - «Ir arriba» sale cuando ya se bajó un poco (más de 300 px); «Ir abajo» sale mientras falte más de 300 px para el final.
+   - En el celular van encima del botón de WhatsApp y del carrito (que están abajo a la derecha); en el computador, encima del WhatsApp.
+   - No salen con una ventana abierta. Aparecen y se van con un fundido corto; con «reducir movimiento» el salto es directo.
+   Para quitarlo: borrar este archivo y v523-ir-arriba-abajo.css de src/orden.json. */
+(function(){
+var I=function(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'};
+var w=null,up=null,dn=null,pend=0;
+function quieto(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+function crear(){if(w||!document.body)return;w=document.createElement('div');w.className='v523';
+ w.innerHTML='<button type="button" class="v523b" data-v523="up" aria-label="Ir arriba" title="Ir arriba">'+I('<path d="m18 15-6-6-6 6"/><path d="M6 5h12"/>')+'</button>'+
+  '<button type="button" class="v523b" data-v523="dn" aria-label="Ir abajo" title="Ir abajo">'+I('<path d="m6 9 6 6 6-6"/><path d="M6 19h12"/>')+'</button>';
+ document.body.appendChild(w);up=w.firstChild;dn=w.lastChild;
+ w.addEventListener('click',function(e){var b=e.target.closest('[data-v523]');if(!b)return;var h=document.documentElement.scrollHeight;
+  scrollTo({top:b.dataset.v523==='up'?0:h,behavior:quieto()?'auto':'smooth'})})}
+function poner(){pend=0;crear();if(!w)return;var h=document.documentElement.scrollHeight,vh=innerHeight,y=scrollY||0,larga=h>vh*1.5,ov=!!document.getElementById('ov');
+ up.classList.toggle('on',larga&&!ov&&y>300);dn.classList.toggle('on',larga&&!ov&&y+vh<h-300);
+ up.tabIndex=up.classList.contains('on')?0:-1;dn.tabIndex=dn.classList.contains('on')?0:-1}
+function luego(){if(!pend)pend=requestAnimationFrame(poner)}
+addEventListener('scroll',luego,{passive:true});addEventListener('resize',luego);
+new MutationObserver(luego).observe(document.documentElement,{childList:true,subtree:true});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',luego);else luego();
+})();
+</script>
+<style id="v524-computador-css">/* v524: ARREGLOS PARA COMPUTADOR (revisión a 1280 px pedida por la dueña el 1 de diciembre de 2026).
+   1. El afiche (v515/v520): los datos van juntos arriba; antes, cuando el afiche era más alto que su contenido (en el
+      computador las tarjetas son anchas), los renglones se separaban con espacios enormes.
+   2. El Muro en el computador: una columna centrada de 680 px (como el muro de Facebook), no las tarjetas a 1200 px de ancho.
+   3. «Lo más buscado» del inicio: en el computador se ve entero (antes se cortaba en 460 px).
+   4. El horario de la caja de compra del producto (v522): título y lista ordenados. */
+.v515 dl{align-content:start}
+@media (min-width:901px){
+ .mu{max-width:680px;margin-left:auto;margin-right:auto}
+ body .hubsrch+.hneed{max-width:none;justify-content:center}
+}
+.pvb .pvhh{display:block;margin-top:2px}
+.pvb .si-h{margin:4px 0 2px}
+</style>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';
@@ -10703,7 +10759,7 @@ const c=catOf(s.cat),mine=S.mine.includes(s.id),li=LISTING.includes(s.cat),g=gal
 off=p.price>0&&p.old>p.price?Math.round((1-p.price/p.old)*100):0,
 bul=[p.d].concat((p.spec||'').split('\n').map(x=>x.trim())).filter(Boolean),
 feats=[['Marca',p.brand],['SKU (solo tú lo ves)',S.mine.includes(s.id)?skuOf(p,(pSel[p.id]||{}).co):''],['Estado',p.cond],['Color',p.color],['Tipo',p.vtype],['Combustible',p.fuel],['Unidades disponibles',p.stock>0&&!(vars(s,p).z.length||vars(s,p).c.length)?p.stock:'']].filter(x=>x[1]),
-dl=[s.delivery?`Domicilios: ${esc(s.delivery)}${delFeeTxt(s)}`:'',s.addr?`Retira en la tienda: ${esc(s.addr)}${s.zone?' · '+esc(s.zone):''}`:'',hoursTxt(s)?`Horario: ${esc(hoursTxt(s))} ${openBadge(s)}`:''].filter(Boolean),
+dl=[s.delivery?`Domicilios: ${esc(s.delivery)}${delFeeTxt(s)}`:'',s.addr?`Retira en la tienda: ${esc(s.addr)}${s.zone?' · '+esc(s.zone):''}`:'',hoursTxt(s)?(window.qhHorasUL?`<span class="pvhh">Horario ${openBadge(s)}</span>${qhHorasUL(s)}`/* v522: horario ordenado */:`Horario: ${esc(hoursTxt(s))} ${openBadge(s)}`):''].filter(Boolean),
 pays=(s.pays||[]).map(k=>(PAYS.find(y=>y[0]===k)||[])[1]).filter(Boolean),
 more=[];S.stores.forEach(x=>{if(!vis(x)||ageBlock(x))return;(x.products||[]).forEach(y=>{if(y.id!==p.id&&(x.id===s.id||x.cat===s.cat))more.push({p:y,s:x})})});more.sort((u,w)=>(u.s.id===s.id?0:1)-(w.s.id===s.id?0:1));
 return `<button class="back" data-act="open" data-id="${s.id}">← Volver a ${esc(s.name)}</button>

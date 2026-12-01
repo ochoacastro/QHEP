@@ -17,6 +17,9 @@
 .si-v small{display:block;font-size:13.5px;color:#6e6e73;margin-top:1px}
 .si-st{font-style:normal;font-size:11.5px;letter-spacing:0;text-transform:none;padding:2px 8px;font-weight:800}.si-st.on{background:#dcfce7;color:#166534}.si-st.off{background:#fee2e2;color:#991b1b}
 .si-h{list-style:none;margin:0;padding:0;display:grid;gap:4px}.si-h li{display:grid;grid-template-columns:minmax(76px,auto) 1fr;gap:10px;font-size:14.5px}.si-h b{font-weight:700}.si-h span{color:#3a3a3c}
+/* v522: cada tramo del horario en su renglón y sin partirse; días y horas alineados arriba */
+.si-h li{align-items:baseline}
+.si-h span i{display:block;font-style:normal;white-space:nowrap}
 .si-pay{display:flex;flex-wrap:wrap;gap:6px}.si-pay span{font-size:13.5px;font-weight:700;padding:4px 10px;border:1px solid #d2d2d7}
 .si-hid{margin:0;padding:10px 16px;background:#fee2e2;color:#991b1b;font-weight:800}
 html.dark .banner.promo.sinfo-b{background:#1c1c1e!important;border-color:#3a3a3c!important;color:#f5f5f7!important}

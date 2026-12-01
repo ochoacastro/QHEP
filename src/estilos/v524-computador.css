@@ -1,0 +1,13 @@
+/* v524: ARREGLOS PARA COMPUTADOR (revisión a 1280 px pedida por la dueña el 1 de diciembre de 2026).
+   1. El afiche (v515/v520): los datos van juntos arriba; antes, cuando el afiche era más alto que su contenido (en el
+      computador las tarjetas son anchas), los renglones se separaban con espacios enormes.
+   2. El Muro en el computador: una columna centrada de 680 px (como el muro de Facebook), no las tarjetas a 1200 px de ancho.
+   3. «Lo más buscado» del inicio: en el computador se ve entero (antes se cortaba en 460 px).
+   4. El horario de la caja de compra del producto (v522): título y lista ordenados. */
+.v515 dl{align-content:start}
+@media (min-width:901px){
+ .mu{max-width:680px;margin-left:auto;margin-right:auto}
+ body .hubsrch+.hneed{max-width:none;justify-content:center}
+}
+.pvb .pvhh{display:block;margin-top:2px}
+.pvb .si-h{margin:4px 0 2px}

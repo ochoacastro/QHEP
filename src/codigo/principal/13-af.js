@@ -89,7 +89,7 @@ const c=catOf(s.cat),mine=S.mine.includes(s.id),li=LISTING.includes(s.cat),g=gal
 off=p.price>0&&p.old>p.price?Math.round((1-p.price/p.old)*100):0,
 bul=[p.d].concat((p.spec||'').split('\n').map(x=>x.trim())).filter(Boolean),
 feats=[['Marca',p.brand],['SKU (solo tú lo ves)',S.mine.includes(s.id)?skuOf(p,(pSel[p.id]||{}).co):''],['Estado',p.cond],['Color',p.color],['Tipo',p.vtype],['Combustible',p.fuel],['Unidades disponibles',p.stock>0&&!(vars(s,p).z.length||vars(s,p).c.length)?p.stock:'']].filter(x=>x[1]),
-dl=[s.delivery?`Domicilios: ${esc(s.delivery)}${delFeeTxt(s)}`:'',s.addr?`Retira en la tienda: ${esc(s.addr)}${s.zone?' · '+esc(s.zone):''}`:'',hoursTxt(s)?`Horario: ${esc(hoursTxt(s))} ${openBadge(s)}`:''].filter(Boolean),
+dl=[s.delivery?`Domicilios: ${esc(s.delivery)}${delFeeTxt(s)}`:'',s.addr?`Retira en la tienda: ${esc(s.addr)}${s.zone?' · '+esc(s.zone):''}`:'',hoursTxt(s)?(window.qhHorasUL?`<span class="pvhh">Horario ${openBadge(s)}</span>${qhHorasUL(s)}`/* v522: horario ordenado */:`Horario: ${esc(hoursTxt(s))} ${openBadge(s)}`):''].filter(Boolean),
 pays=(s.pays||[]).map(k=>(PAYS.find(y=>y[0]===k)||[])[1]).filter(Boolean),
 more=[];S.stores.forEach(x=>{if(!vis(x)||ageBlock(x))return;(x.products||[]).forEach(y=>{if(y.id!==p.id&&(x.id===s.id||x.cat===s.cat))more.push({p:y,s:x})})});more.sort((u,w)=>(u.s.id===s.id?0:1)-(w.s.id===s.id?0:1));
 return `<button class="back" data-act="open" data-id="${s.id}">← Volver a ${esc(s.name)}</button>

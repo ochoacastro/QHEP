@@ -2480,6 +2480,51 @@ const PRUEBAS = {
     const h = fs.readFileSync(path.join(ROOT, 'inscribir.html'), 'utf8');
     check('v521: la inscripción acepta el nombre de 80 letras y la descripción de 300', /id="negocio" type="text" maxlength="80"/.test(h) && /id="desc" maxlength="300"/.test(h) && /' \/ 300'/.test(h));
   },
+  async horarioOrdenado() { // v522: cada tramo del horario en su renglón, sin partirse
+    const h = '08:00-11:00,13:30-16:00';
+    const tienda = { id: 's1', name: 'Asesoría en trámites', cat: 'Otros', wa: '3112223344', ownerKey: 'kA', addr: 'Cl. 5 # 9-56', zone: 'El Bolito', products: [], _o: 1, hrs: { 0: h, 1: h, 2: h, 3: h, 4: h, 5: '08:00-11:00' }, days: [0, 1, 2, 3, 4, 5] };
+    const p = await abrir({ seed: { 'stores/s1': tienda } });
+    await p.evaluate(() => { view = 'store'; cur = 's1'; render() }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => [...document.querySelectorAll('.si-h li')].map(li => (li.querySelector('b') || {}).textContent + '=' + [...li.querySelectorAll('span i')].map(i => i.textContent + (i.getClientRects().length === 1 ? '' : '(partido)')).join('|')));
+    check('v522: el horario va con cada tramo en su renglón y sin partirse', r.join(' / ') === 'Lun a Vie=8:00 a. m. – 11:00 a. m.|1:30 p. m. – 4:00 p. m. / Sáb=8:00 a. m. – 11:00 a. m.', r.join(' / '));
+    if (process.env.FOTO_V522) { await p.evaluate(() => document.querySelector('.si-h').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V522 }) }
+    sinErrores(p, 'Horario ordenado'); await p.cerrar();
+  },
+  async irArribaAbajo() { // v523: botones «Ir arriba» e «Ir abajo»
+    const p = await abrir({});
+    await p.evaluate(() => { const d = document.createElement('div'); d.style.height = '4000px'; d.id = 'largo'; document.getElementById('app').appendChild(d); scrollTo(0, 0) }); await p.waitForTimeout(400);
+    const st = () => p.evaluate(() => ({ up: document.querySelector('[data-v523="up"]').classList.contains('on'), dn: document.querySelector('[data-v523="dn"]').classList.contains('on') }));
+    let s = await st();
+    check('v523: arriba del todo solo sale «Ir abajo»', !s.up && s.dn, JSON.stringify(s));
+    await p.evaluate(() => document.querySelector('[data-v523="dn"]').click()); await p.waitForTimeout(1200);
+    s = await st(); const y = await p.evaluate(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 5);
+    check('v523: «Ir abajo» lleva al final y ahí solo sale «Ir arriba»', y && s.up && !s.dn, JSON.stringify(s));
+    await p.evaluate(() => document.querySelector('[data-v523="up"]').click()); await p.waitForTimeout(1200);
+    check('v523: «Ir arriba» vuelve al principio', await p.evaluate(() => scrollY === 0));
+    await p.evaluate(() => { scrollTo(0, 1500); modal('<h2>Prueba</h2>') }); await p.waitForTimeout(400);
+    s = await st();
+    check('v523: con una ventana abierta no salen', !s.up && !s.dn, JSON.stringify(s));
+    await p.evaluate(() => closeModal(1)); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => { const b = document.querySelector('.v523').getBoundingClientRect(), n = document.getElementById('bnav'), nb = n ? n.getBoundingClientRect() : { top: innerHeight }; return b.bottom <= nb.top && b.right <= innerWidth });
+    check('v523: en el celular quedan encima de la barra de abajo', r);
+    if (process.env.FOTO_V523) { await p.screenshot({ path: process.env.FOTO_V523 }) }
+    sinErrores(p, 'Ir arriba / abajo'); await p.cerrar();
+  },
+  async computador() { // v524: arreglos para computador (1280 px); v522: horario ordenado en la caja de compra
+    const h = '08:00-11:00,13:30-16:00';
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería', cat: 'Ferreterías', wa: '3112223344', ownerKey: 'kA', addr: 'Calle 5', zone: 'Centro', products: [], _o: 1, hrs: { 0: h, 5: '08:00-11:00' }, days: [0, 5] },
+      'products/s1__p1': { id: 'p1', sid: 's1', name: 'Taladro', price: 189000, imgs: [], ownerKey: 'kA', _o: 1 },
+      'community/c1': { id: 'c1', ownerKey: 'kC', owner: 'Luis', pl: 'free', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: '', price: 1, zone: 'Centro', wa: '3001234567', img: 'https://pub.example/n.webp', ts: Date.now(), exp: Date.now() + 864e5 } };
+    const p = await abrir({ seed, ancho: 1280, alto: 800 });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1200);
+    await p.evaluate(() => { view = 'prod'; cur = 's1'; curP = 'p1'; render() }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => [...document.querySelectorAll('.pvb .si-h li')].map(li => li.querySelector('b').textContent + '=' + li.querySelectorAll('span i').length).join(','));
+    check('v522: la caja de compra del producto muestra el horario ordenado', r === 'Lun=2,Sáb=1', r);
+    await p.evaluate(() => { view = 'com'; render() }); await p.waitForTimeout(600);
+    const m = await p.evaluate(() => { const mu = document.querySelector('.mu'), dl = document.querySelector('.v515 dl'); return { w: mu ? Math.round(mu.getBoundingClientRect().width) : 0, ac: dl ? getComputedStyle(dl).alignContent : '' } });
+    check('v524: en el computador el Muro va en una columna de 680 px y los datos del afiche quedan juntos arriba', m.w > 0 && m.w <= 680 && m.ac === 'start', JSON.stringify(m));
+    sinErrores(p, 'Computador'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });
