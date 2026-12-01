@@ -2480,6 +2480,16 @@ const PRUEBAS = {
     const h = fs.readFileSync(path.join(ROOT, 'inscribir.html'), 'utf8');
     check('v521: la inscripción acepta el nombre de 80 letras y la descripción de 300', /id="negocio" type="text" maxlength="80"/.test(h) && /id="desc" maxlength="300"/.test(h) && /' \/ 300'/.test(h));
   },
+  async horarioOrdenado() { // v522: cada tramo del horario en su renglón, sin partirse
+    const h = '08:00-11:00,13:30-16:00';
+    const tienda = { id: 's1', name: 'Asesoría en trámites', cat: 'Otros', wa: '3112223344', ownerKey: 'kA', addr: 'Cl. 5 # 9-56', zone: 'El Bolito', products: [], _o: 1, hrs: { 0: h, 1: h, 2: h, 3: h, 4: h, 5: '08:00-11:00' }, days: [0, 1, 2, 3, 4, 5] };
+    const p = await abrir({ seed: { 'stores/s1': tienda } });
+    await p.evaluate(() => { view = 'store'; cur = 's1'; render() }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => [...document.querySelectorAll('.si-h li')].map(li => (li.querySelector('b') || {}).textContent + '=' + [...li.querySelectorAll('span i')].map(i => i.textContent + (i.getClientRects().length === 1 ? '' : '(partido)')).join('|')));
+    check('v522: el horario va con cada tramo en su renglón y sin partirse', r.join(' / ') === 'Lun a Vie=8:00 a. m. – 11:00 a. m.|1:30 p. m. – 4:00 p. m. / Sáb=8:00 a. m. – 11:00 a. m.', r.join(' / '));
+    if (process.env.FOTO_V522) { await p.evaluate(() => document.querySelector('.si-h').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V522 }) }
+    sinErrores(p, 'Horario ordenado'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });

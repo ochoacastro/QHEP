@@ -21,7 +21,8 @@ window.shopInfo=function(s){var o='<div class="sinfo">';
  if(s.addr||s.zone)rows+=row(IC.pin,sd?'Sede principal':'Ubicación','<div class="si-t">'+E(s.addr||s.zone)+'</div>'+(s.addr&&s.zone?'<small>Barrio '+E(s.zone)+'</small>':'')+(s.addr&&s.ref?'<small>'+E(s.ref)+'</small>':'')/* v462: referencia */);
  rows+=sd;
  var ht=hoursTxt(s);if(ht){var st=txt(openBadge(s)),on=/abierto/i.test(st);
-  var L=String(ht).split(' · ').map(function(x){var k=x.indexOf(': ');return k>0?'<li><b>'+E(x.slice(0,k))+'</b><span>'+E(x.slice(k+2))+'</span></li>':'<li><span>'+E(x)+'</span></li>'}).join('');
+  var tr=function(h){return String(h).split(' y ').map(function(t){return '<i>'+E(t.replace(/ a (?=\d)/,' – '))+'</i>'}).join('')}/* v522: cada tramo en su renglón, sin partirse («8:00 a. m. – 11:00 a. m.») */;
+  var L=String(ht).split(' · ').map(function(x){var k=x.indexOf(': ');return k>0?'<li><b>'+E(x.slice(0,k))+'</b><span>'+tr(x.slice(k+2))+'</span></li>':'<li><span>'+E(x)+'</span></li>'}).join('');
   rows+=row(IC.clock,'Horario','<ul class="si-h">'+L+'</ul>',st?'<em class="si-st '+(on?'on':'off')+'">'+E(st)+'</em>':'')}
  if(typeof festTxt==='function'&&festTxt(s))rows+=row(IC.clock,'Festivos','<div class="si-t">'+E(festTxt(s))+'</div>');/* v492 */
  if(s.wa){var d=String(s.wa).replace(/\D/g,'');if(d.length===12&&d.slice(0,2)==='57')d=d.slice(2);/* v458: el teléfono principal (el de WhatsApp) también se muestra; antes solo salía «Otro teléfono» */

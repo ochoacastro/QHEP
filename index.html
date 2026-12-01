@@ -2274,6 +2274,9 @@ html.dark .vf.vfb .vfs{color:#10B981}
 .si-v small{display:block;font-size:13.5px;color:#6e6e73;margin-top:1px}
 .si-st{font-style:normal;font-size:11.5px;letter-spacing:0;text-transform:none;padding:2px 8px;font-weight:800}.si-st.on{background:#dcfce7;color:#166534}.si-st.off{background:#fee2e2;color:#991b1b}
 .si-h{list-style:none;margin:0;padding:0;display:grid;gap:4px}.si-h li{display:grid;grid-template-columns:minmax(76px,auto) 1fr;gap:10px;font-size:14.5px}.si-h b{font-weight:700}.si-h span{color:#3a3a3c}
+/* v522: cada tramo del horario en su renglón y sin partirse; días y horas alineados arriba */
+.si-h li{align-items:baseline}
+.si-h span i{display:block;font-style:normal;white-space:nowrap}
 .si-pay{display:flex;flex-wrap:wrap;gap:6px}.si-pay span{font-size:13.5px;font-weight:700;padding:4px 10px;border:1px solid #d2d2d7}
 .si-hid{margin:0;padding:10px 16px;background:#fee2e2;color:#991b1b;font-weight:800}
 html.dark .banner.promo.sinfo-b{background:#1c1c1e!important;border-color:#3a3a3c!important;color:#f5f5f7!important}
@@ -5334,7 +5337,8 @@ window.shopInfo=function(s){var o='<div class="sinfo">';
  if(s.addr||s.zone)rows+=row(IC.pin,sd?'Sede principal':'Ubicación','<div class="si-t">'+E(s.addr||s.zone)+'</div>'+(s.addr&&s.zone?'<small>Barrio '+E(s.zone)+'</small>':'')+(s.addr&&s.ref?'<small>'+E(s.ref)+'</small>':'')/* v462: referencia */);
  rows+=sd;
  var ht=hoursTxt(s);if(ht){var st=txt(openBadge(s)),on=/abierto/i.test(st);
-  var L=String(ht).split(' · ').map(function(x){var k=x.indexOf(': ');return k>0?'<li><b>'+E(x.slice(0,k))+'</b><span>'+E(x.slice(k+2))+'</span></li>':'<li><span>'+E(x)+'</span></li>'}).join('');
+  var tr=function(h){return String(h).split(' y ').map(function(t){return '<i>'+E(t.replace(/ a (?=\d)/,' – '))+'</i>'}).join('')}/* v522: cada tramo en su renglón, sin partirse («8:00 a. m. – 11:00 a. m.») */;
+  var L=String(ht).split(' · ').map(function(x){var k=x.indexOf(': ');return k>0?'<li><b>'+E(x.slice(0,k))+'</b><span>'+tr(x.slice(k+2))+'</span></li>':'<li><span>'+E(x)+'</span></li>'}).join('');
   rows+=row(IC.clock,'Horario','<ul class="si-h">'+L+'</ul>',st?'<em class="si-st '+(on?'on':'off')+'">'+E(st)+'</em>':'')}
  if(typeof festTxt==='function'&&festTxt(s))rows+=row(IC.clock,'Festivos','<div class="si-t">'+E(festTxt(s))+'</div>');/* v492 */
  if(s.wa){var d=String(s.wa).replace(/\D/g,'');if(d.length===12&&d.slice(0,2)==='57')d=d.slice(2);/* v458: el teléfono principal (el de WhatsApp) también se muestra; antes solo salía «Otro teléfono» */
