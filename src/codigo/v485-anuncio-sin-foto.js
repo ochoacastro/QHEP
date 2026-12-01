@@ -15,7 +15,7 @@ function clave(a){var f=(a&&a.f)||{},t=String(f.ptype||f.vtype||'');
  if(a&&a.type==='veh')return /moto/i.test(t)?'moto':/bici/i.test(t)?'bici':/camioneta|campero/i.test(t)?'camioneta':'carro';
  if(/apartaestudio/i.test(t))return 'aptoest';if(/oficina/i.test(t))return 'oficina';if(/apart/i.test(t))return 'apto';if(/habitaci/i.test(t))return 'hab';if(/local/i.test(t))return 'local';if(/bodega/i.test(t))return 'bodega';
  if(/finca/i.test(t))return 'finca';if(/lote/i.test(t))return 'lote';return 'casa'}
-window.qhAdMuestra=function(a){var k=clave(a);return IMG[k]?'img/muestra/'+IMG[k]+'.webp':''}/* v518: imagen de muestra de un anuncio sin foto («Avisos destacados») */
+window.qhAdMuestra=function(a){var k=clave(a);return IMG[k]?'/img/muestra/'+IMG[k]+'.webp':''}/* v518: imagen de muestra de un anuncio sin foto («Avisos destacados») */
 function anuncio(n){var b=n.closest('[data-act="openAd"][data-id]'),id=b?b.getAttribute('data-id'):(typeof curAd!=='undefined'?curAd:'');
  try{return (S.ads||[]).find(function(x){return x.id===id})||null}catch(e){return null}}
 function poner(){var L=document.querySelectorAll('.adpic>.nop:not(.v485)');for(var i=0;i<L.length;i++){var n=L[i],a=anuncio(n);if(!a)continue;

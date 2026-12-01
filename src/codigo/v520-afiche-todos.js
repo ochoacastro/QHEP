@@ -52,7 +52,7 @@ function vence(a){try{var ms=typeof AD_MS==='number'?AD_MS:(typeof AD_DAYS==='nu
 function poner(){if(typeof view==='undefined'||view!=='ad')return;var g=document.querySelector('#app .adview > .gal');if(!g||g.querySelector('.v520'))return;
  var a=(S.ads||[]).find(function(x){return x.id===curAd});if(!a)return;var im=typeof pimgs==='function'?pimgs(a):[],mu=!im.length&&window.qhAdMuestra?qhAdMuestra(a):'';
  var der=im.length?'<button type="button" class="v520i" data-act="zoomAd" data-i="0" aria-label="Ampliar fotos de '+E(a.title)+'"><img src="'+E(im[0])+'" alt="">'+(im.length>1?'<span class="v520n">'+im.length+' fotos</span>':'')+'</button>':
-  mu?'<div class="v520i v520mu"><img src="'+E(mu)+'" alt=""><small>Imagen de referencia</small></div>':'<div class="v515m" style="--mu:#5433eb"><small>Sin foto</small></div>';
+  mu?'<div class="v520i v520mu"><img src="'+E(mu)+'" alt="Imagen de referencia: '+E((a.f&&(a.f.ptype||a.f.vtype))||'anuncio')+'"><small aria-hidden="true">Imagen de referencia</small></div>':'<div class="v515m" style="--mu:#5433eb"><small>Sin foto</small></div>';
  var h=afiche({quien:a.owner,zona:a.zone,titulo:a.title,S:datosAd(a),wa:tel(a.wa),vence:a.closed?'':vence(a),der:der,aria:(ADT[a.type]||{}).one+': '+a.title});
  var z=g.querySelector(':scope > .zoom, :scope > .adpic');if(z)z.remove();g.insertAdjacentHTML('afterbegin',h)}
 var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{poner()}catch(e){}})}
