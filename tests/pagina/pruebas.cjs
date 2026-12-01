@@ -2257,6 +2257,33 @@ const PRUEBAS = {
     check('v509: desde el 1 de abril de 2027 el gratis vuelve a 24 horas', d.d === 1 && d.t === '24 horas' && d.f === '', JSON.stringify(d));
     sinErrores(p, 'Gratis de 7 días'); await p.cerrar();
   },
+  async burbujasBarrio() { // v510: burbujas de barrio arriba de las listas de tiendas, servicios, inmuebles y vehículos
+    const now = Date.now(), st = (id, n, zone, _o) => ({ id, name: n, cat: 'Ferreterías', wa: '3112223344', zone, ownerKey: 'k' + id, ownerUid: 'u' + id, products: [], _o }),
+      ad = (id, type, zone) => ({ id, type, title: 'Casa ' + id, price: 450000, zone, desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts: now, _o: 1, f: { ptype: 'Casa' } });
+    const seed = { 'stores/s1': st('s1', 'Ferretería Uno', 'Centro', 1), 'stores/s2': st('s2', 'Ferretería Dos', 'Centro', 2), 'stores/s3': st('s3', 'Ferretería Tres', 'La Esperanza', 3), 'stores/s4': st('s4', 'Ferretería Cuatro', 'Bolo Azul', 4),
+      'ads/a1': ad('a1', 'arr', 'Centro'), 'ads/a2': ad('a2', 'arr', 'San José'), 'ads/a3': ad('a3', 'veh', 'Centro') };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { view = 'home'; cat = 'Ferreterías'; render() }); await p.waitForTimeout(500);
+    const b = () => p.evaluate(() => [...document.querySelectorAll('.v510 .chip')].map(x => x.textContent + (x.getAttribute('aria-pressed') === 'true' ? '*' : '')).join('|'));
+    check('v510: arriba de la lista de tiendas salen Todos, las zonas y cada barrio con su número (primero el que más tiene)', await b() === 'Todos*|Zona urbana (3)|Zona rural (1)|Centro (2)|Bolo Azul (1)|La Esperanza (1)', await b());
+    check('v510: la fila va justo arriba de la lista', await p.evaluate(() => { const w = document.querySelector('.v510'); return !!w && w.nextElementSibling === document.getElementById('grid') }));
+    if (process.env.FOTO_V510) { await p.evaluate(() => document.querySelector('.v510').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V510 }) }
+    await p.evaluate(() => [...document.querySelectorAll('.v510 .chip')].find(x => /La Esperanza/.test(x.textContent)).click()); await p.waitForTimeout(500);
+    const n1 = await p.evaluate(() => document.querySelectorAll('#grid .shop').length);
+    check('v510: tocar un barrio deja solo sus tiendas, lo marca y pone el mismo barrio en el filtro', n1 === 1 && /La Esperanza \(1\)\*/.test(await b()) && await p.evaluate(() => zoneF === 'La Esperanza' && (document.getElementById('t-zone') || {}).value === 'La Esperanza'), n1 + ' ' + await b());
+    await p.evaluate(() => [...document.querySelectorAll('.v510 .chip')].find(x => /Zona rural/.test(x.textContent)).click()); await p.waitForTimeout(500);
+    check('v510: «Zona rural» deja solo las de corregimientos', await p.evaluate(() => zoneF === '@rur' && document.querySelectorAll('#grid .shop').length === 1));
+    await p.evaluate(() => [...document.querySelectorAll('.v510 .chip')].find(x => x.textContent === 'Todos').click()); await p.waitForTimeout(500);
+    check('v510: «Todos» quita el filtro', await p.evaluate(() => zoneF === '' && document.querySelectorAll('#grid .shop').length === 4));
+    await p.evaluate(() => { zoneF = ''; view = 'arr'; render() }); await p.waitForTimeout(500);
+    check('v510: en Arriendos salen los barrios de los arriendos', await b() === 'Todos*|Centro (1)|San José (1)', await b());
+    check('v510: la fila de arriendos va arriba de la lista', await p.evaluate(() => { const w = document.querySelector('.v510'); return !!w && w.nextElementSibling === document.getElementById('adgrid') }));
+    await p.evaluate(() => { view = 'veh'; render() }); await p.waitForTimeout(500);
+    check('v510: con un solo barrio (vehículos en Centro) no sale la fila', await p.evaluate(() => !document.querySelector('.v510')));
+    await p.evaluate(() => { view = 'home'; cat = ''; shopsOpen = false; render() }); await p.waitForTimeout(500);
+    check('v510: en el inicio no sale la fila', await p.evaluate(() => !document.querySelector('.v510')));
+    sinErrores(p, 'Burbujas de barrio'); await p.cerrar();
+  },
 };
 
 (async () => {

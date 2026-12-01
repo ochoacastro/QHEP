@@ -2150,6 +2150,24 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v510-burbujas-barrio-css\">",
+  "f": "estilos/v510-burbujas-barrio.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v510-burbujas-barrio\">",
+  "f": "codigo/v510-burbujas-barrio.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [
