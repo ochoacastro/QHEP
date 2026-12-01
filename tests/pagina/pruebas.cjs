@@ -1706,8 +1706,8 @@ const PRUEBAS = {
     check('v489: apartaestudio, oficina y bodega tienen su propia imagen de muestra', g('i6').src === '/img/muestra/apartaestudio.webp' && g('i7').src === '/img/muestra/oficina.webp' && g('i8').src === '/img/muestra/bodega.webp', JSON.stringify([g('i6'), g('i7'), g('i8')]));
     if (process.env.FOTO_V485) { await p.evaluate(() => document.querySelector('[data-act="openAd"]').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V485 }) }
     await p.evaluate(() => { curAd = 'i1'; view = 'ad'; render() }); await p.waitForTimeout(500);
-    const v = await p.evaluate(() => { const n = document.querySelector('.adview .adpic>.nop'), im = n && n.querySelector('img'); return { src: im && im.getAttribute('src'), alt: n && n.getAttribute('aria-label') } });
-    check('v488: el anuncio abierto también muestra la imagen de muestra', v.src === '/img/muestra/casa.webp' && /imagen de referencia/.test(v.alt), JSON.stringify(v));
+    const v = await p.evaluate(() => { const n = document.querySelector('.adview .adpic>.nop'), im = n ? n.querySelector('img') : document.querySelector('.adview .v520mu img'); return { src: im && im.getAttribute('src'), alt: n ? n.getAttribute('aria-label') : im && im.getAttribute('alt') } }); // v520: ahora la imagen de muestra va dentro del afiche
+    check('v488: el anuncio abierto también muestra la imagen de muestra', v.src === '/img/muestra/casa.webp' && /imagen de referencia/i.test(v.alt), JSON.stringify(v));
     if (process.env.FOTO_V485B) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V485B }) }
     await p.evaluate(() => { view = 'casa'; render() }); await p.waitForTimeout(600);
     check('v488: la finca y el lote en venta muestran sus imágenes de muestra', await p.evaluate(() => { const s = id => (document.querySelector('[data-act="openAd"][data-id="' + id + '"] .adpic>.nop img') || {}).getAttribute ? document.querySelector('[data-act="openAd"][data-id="' + id + '"] .adpic>.nop img').getAttribute('src') : ''; return s('c1') === '/img/muestra/finca.webp' && s('c2') === '/img/muestra/lote.webp' }));
@@ -2337,6 +2337,128 @@ const PRUEBAS = {
     const d = await p.evaluate(() => window.__fake.docs['meta/site']);
     check('v513: al guardar quedan guardados los precios de hoy y se borran los viejos', d && d.accPrices && d.accPrices.merc1_1 === 25000 && d.accPrices.home1_1 === 15000 && !('codePrices' in d) && d.comPrices.c3 === 2000 && d.name === 'Mi Pradera', JSON.stringify(d).slice(0, 300));
     sinErrores(p, 'Precios viejos'); await p.cerrar();
+  },
+  async aficheEmpleo() { // v515: afiche de los avisos de empleo
+    const now = Date.now(), D = 864e5;
+    const txt = 'Trabajo informal\nEmpresa: Restaurante El Fogón\nForma de trabajo: Por días · Jornada: Medio tiempo\nHorario: Lunes a sábado de 7 a. m. a 1 p. m.\nPago: $50.000 por día\nFunciones: Lavar loza, apoyar en la cocina y mantener el orden.\nRequisitos: Responsable y puntual';
+    const seed = { 'community/e1': { id: 'e1', ownerKey: 'kB', owner: 'Ana Pérez', pl: 'free', op: 'oemp', cat: 'emp', sub: 'Restaurantes y cocina', title: 'Se busca: Auxiliar de cocina', text: txt, price: 50000, zone: 'Centro', wa: '3112223344', img: '', ts: now - 3600e3, exp: now + 7 * D },
+      'community/e2': { id: 'e2', ownerKey: 'kC', owner: 'Luis', pl: 'free', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: 'Poco uso', price: 450000, zone: 'Centro', wa: '3001234567', img: '', ts: now - 7200e3, exp: now + 7 * D } };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { view = 'com'; render() }); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => { const c = document.querySelector('.cmc[data-cid="e1"]'), o = document.querySelector('.cmc[data-cid="e2"]'); return { a: !!(c && c.querySelector('.v515')), t: c ? c.querySelector('.v515').textContent : '', img: c ? !!c.querySelector('img.cmi') : true, p: c ? getComputedStyle(c.querySelector('.cmb>p:not(.cmpr)') || document.body).display : '', o: !!(o && o.querySelector('.v515')) } });
+    check('v515: el aviso de empleo muestra el afiche en vez de la imagen', r.a && !r.img, JSON.stringify(r).slice(0, 200));
+    check('v515: el afiche trae empresa, barrio, puesto, funciones, jornada, horario, sueldo, WhatsApp y «Vigente hasta»', /Restaurante El Fogón/.test(r.t) && /Centro/.test(r.t) && /Auxiliar de cocina/.test(r.t) && /Lavar loza/.test(r.t) && /Medio tiempo/.test(r.t) && /Lunes a sábado/.test(r.t) && /\$50\.000 por día/.test(r.t) && /311 222 3344/.test(r.t) && /Vigente hasta/.test(r.t), r.t);
+    check('v515: sin foto lleva la imagen de muestra con «Imagen de referencia»', /Imagen de referencia/.test(r.t));
+    check('v515: el texto no se repite debajo del afiche', r.p === 'none', r.p);
+    check('v515: los demás clasificados no cambian', !r.o);
+    if (process.env.FOTO_V515) { await p.evaluate(() => document.querySelector('.cmc[data-cid="e1"]').scrollIntoView({ block: 'start' })); await p.evaluate(() => scrollBy(0, -70)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V515 }) }
+    await p.evaluate(() => { const a = QH.COM.find(x => x.id === 'e1'); a.imgs = ['data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="#c97"/></svg>')]; render() }); await p.waitForTimeout(400);
+    check('v515: con foto, la foto va a la derecha del afiche', await p.evaluate(() => !!document.querySelector('.cmc[data-cid="e1"] .v515r > img') && !document.querySelector('.cmc[data-cid="e1"] .v515m')));
+    sinErrores(p, 'Afiche de empleo'); await p.cerrar();
+  },
+  async postularEmpleo() { // v516: «Postular a este empleo» y «Elige cómo postular»
+    const now = Date.now(), D = 864e5;
+    const seed = { 'community/e1': { id: 'e1', ownerKey: 'kB', owner: 'Ana Pérez', pl: 'free', op: 'oemp', cat: 'emp', sub: 'Oficios varios', title: 'Se busca: Ayudante de bodega', text: 'Empresa: Bodega Central\nHojas de vida: por WhatsApp · al correo empleos@bodega.co', price: 0, zone: 'Centro', wa: '3112223344', img: '', ts: now, exp: now + 7 * D },
+      'community/e2': { id: 'e2', ownerKey: 'kC', owner: 'Luis', pl: 'free', op: 'bemp', cat: 'emp', sub: 'Oficios varios', title: 'Busco empleo: Jardinero', text: 'Jornada: Por días', price: 0, zone: 'Centro', wa: '3001234567', img: '', ts: now, exp: now + 7 * D } };
+    const p = await abrir({ seed }); await conCuenta(p);
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { view = 'com'; render() }); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => ({ p: !!document.querySelector('.cmc[data-cid="e1"] [data-v516]'), wa1: !!document.querySelector('.cmc[data-cid="e1"] [data-act="cmxWa"]'), g: !!document.querySelector('.cmc[data-cid="e1"] .v516g'), b: !!document.querySelector('.cmc[data-cid="e2"] [data-v516]'), wa2: !!document.querySelector('.cmc[data-cid="e2"] [data-act="cmxWa"]') }));
+    check('v516: «Ofrezco empleo» tiene «Postular a este empleo» y guardar, en vez de WhatsApp', r.p && r.g && !r.wa1, JSON.stringify(r));
+    check('v516: «Busco empleo» sigue con su WhatsApp', !r.b && r.wa2, JSON.stringify(r));
+    await p.evaluate(() => document.querySelector('.cmc[data-cid="e1"] [data-v516]').click()); await p.waitForTimeout(400);
+    const h = await p.evaluate(() => { const o = document.getElementById('ov'); return o ? o.textContent.replace(/\s+/g, ' ') : '' });
+    check('v516: sale «Elige cómo postular» con WhatsApp, llamar y correo', /Elige cómo postular/.test(h) && /Postular por WhatsApp ?311 222 3344/.test(h) && /Llamar al anunciante/.test(h) && /empleos@bodega\.co/.test(h) && /Vigente hasta/.test(h), h.slice(0, 300));
+    if (process.env.FOTO_V516) { await p.waitForTimeout(500); await p.screenshot({ path: process.env.FOTO_V516 }) }
+    await p.evaluate(() => { window.__wa = []; window.open = (u) => { __wa.push(String(u)); return null }; document.querySelector('[data-v516o="wa"]').click() }); await p.waitForTimeout(300);
+    const u = await p.evaluate(() => (__wa[0] || ''));
+    check('v516: «Postular por WhatsApp» abre WhatsApp con el mensaje de postulación', /wa\.me\/57?3112223344/.test(u) && /postularme/.test(decodeURIComponent(u)), u);
+    await p.evaluate(() => { closeModal(1); document.querySelector('.cmc[data-cid="e1"] .v516g').click() }); await p.waitForTimeout(400);
+    check('v516: guardar el aviso lo deja en Favoritos', await p.evaluate(() => S.favs.includes('com:e1') && favRows().some(x => x.k === 'com' && x.id === 'e1')));
+    sinErrores(p, 'Postular a este empleo'); await p.cerrar();
+  },
+  async empleosRelacionados() { // v517: «Empleos relacionados» debajo del aviso de empleo abierto
+    const now = Date.now(), D = 864e5, em = (id, sub, zone, ts) => ({ id, ownerKey: 'k' + id, owner: 'Ana', pl: 'free', op: 'oemp', cat: 'emp', sub, title: 'Se busca: Puesto ' + id, text: 'Empresa: Empresa ' + id, price: 0, zone, wa: '3112223344', img: '', ts, exp: now + 7 * D });
+    const seed = { 'community/e1': em('e1', 'Construcción', 'Centro', now - 9 * D), 'community/e2': em('e2', 'Construcción', 'Centro', now - 5 * D), 'community/e3': em('e3', 'Salud', 'Centro', now - D), 'community/e4': em('e4', 'Construcción', 'San José', now - 2 * D),
+      'community/x1': { id: 'x1', ownerKey: 'kx', owner: 'Luis', pl: 'free', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: '', price: 1, zone: 'Centro', wa: '3001234567', img: '', ts: now, exp: now + 7 * D } };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'cmxOpen'; b.dataset.id = 'e1'; document.body.appendChild(b); b.click() }); await p.waitForTimeout(900);
+    const r = await p.evaluate(() => { const s = document.querySelector('.v517'); return s ? { de: s.dataset.de, prev: s.previousElementSibling && s.previousElementSibling.dataset.cid, ids: [...s.querySelectorAll('.qmc')].map(b => b.dataset.id).join(','), tags: [...s.querySelectorAll('.qmt')].map(x => x.textContent).join(','), mu: s.querySelectorAll('.qmm').length } : null });
+    check('v517: al abrir un aviso de empleo sale «Empleos relacionados» justo debajo', !!r && r.de === 'e1' && r.prev === 'e1', JSON.stringify(r));
+    check('v517: primero los del mismo tipo y barrio, sin el mismo aviso ni otros clasificados', r && r.ids === 'e2,e4,e3', r && r.ids);
+    check('v517: cada tarjeta lleva su etiqueta («Reciente» los de 3 días o menos) y la imagen de muestra si no tiene foto', r && r.tags === 'Empleo,Reciente,Reciente' && r.mu === 3, r && r.tags + ' ' + r.mu);
+    if (process.env.FOTO_V517) { await p.evaluate(() => document.querySelector('.v517').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V517 }) }
+    await p.evaluate(() => document.querySelector('.v517 .qmc[data-id="e3"]').click()); await p.waitForTimeout(900);
+    check('v517: tocar una tarjeta lleva a ese aviso y cambia la fila', await p.evaluate(() => { const s = document.querySelectorAll('.v517'); return s.length === 1 && s[0].dataset.de === 'e3' }));
+    sinErrores(p, 'Empleos relacionados'); await p.cerrar();
+  },
+  async avisosDestacados() { // v518: «Avisos destacados» en el inicio
+    const now = Date.now(), D = 864e5;
+    const ad = (id, type, ts, f, extra) => Object.assign({ id, type, title: 'Anuncio ' + id, price: 1000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts, _o: 1, f }, extra || {});
+    const seed = { 'ads/a1': ad('a1', 'arr', now - 10 * D, { ptype: 'Apartamento' }), 'ads/a2': ad('a2', 'veh', now - D, { vtype: 'Moto' }),
+      'community/c1': { id: 'c1', ownerKey: 'kC', owner: 'Luis', pl: 'c7', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: '', price: 1, zone: 'San José', wa: '3001234567', img: '', ts: now - 20 * D, exp: now + 7 * D },
+      'community/e1': { id: 'e1', ownerKey: 'kE', owner: 'Ana', pl: 'free', op: 'oemp', cat: 'emp', sub: 'Salud', title: 'Se busca: Enfermera', text: '', price: 0, zone: 'Centro', wa: '3112223344', img: '', ts: now - 2 * 36e5, exp: now + 7 * D } };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { view = 'home'; render(); scrollTo(0, 0) }); await p.waitForTimeout(600);
+    const r = await p.evaluate(() => { const s = document.querySelector('.v518'); return s ? { ids: [...s.querySelectorAll('.qmc')].map(b => b.dataset.id).join(','), tags: [...s.querySelectorAll('.qmt')].map(x => x.textContent).join(','), img: [...s.querySelectorAll('.qmi img')].map(i => i.getAttribute('src')).join(','), dots: s.querySelectorAll('.v518d i').length, after: !!(s.previousElementSibling && s.previousElementSibling.matches('.bzcs, .bzcw, section, div')) } : null });
+    check('v518: el inicio muestra «Avisos destacados» con el de plan pagado primero y luego los más recientes', !!r && r.ids === 'c1,e1,a2,a1', JSON.stringify(r));
+    check('v518: etiquetas «Destacado», «Reciente» o el tipo de anuncio', r && r.tags === 'Destacado,Reciente,Reciente,Arriendo', r && r.tags);
+    check('v518: los anuncios sin foto llevan su imagen de muestra', r && /img\/muestra\/moto\.webp/.test(r.img) && /img\/muestra\/apartamento\.webp/.test(r.img), r && r.img);
+    check('v518: debajo, una raya por tarjeta', r && r.dots === 4);
+    if (process.env.FOTO_V518) { await p.evaluate(() => document.querySelector('.v518').scrollIntoView({ block: 'center' })); await p.waitForTimeout(400); await p.screenshot({ path: process.env.FOTO_V518 }) }
+    await p.evaluate(() => document.querySelector('.v518 .qmc[data-id="a2"]').click()); await p.waitForTimeout(600);
+    check('v518: tocar un anuncio lo abre', await p.evaluate(() => view === 'ad' && curAd === 'a2'));
+    sinErrores(p, 'Avisos destacados'); await p.cerrar();
+  },
+  async adminAnuncios() { // v519: el administrador crea, edita y da de baja clasificados de otras personas
+    const now = Date.now(), D = 864e5;
+    const seed = { 'community/c1': { id: 'c1', ownerKey: 'kB', ownerUid: 'uB', owner: 'Luis', pl: 'free', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: 'Poco uso', price: 450000, zone: 'Centro', wa: '3001234567', img: 'https://pub.example/nevera.webp', ts: now - D, exp: now + 6 * D } };
+    const p = await abrir({ admin: true, seed }); await conCuenta(p); // en el panel real el administrador entra con su cuenta
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { closeModal(1); at = 'ver'; view = 'admin'; render() }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => ({ crear: [...document.querySelectorAll('.v519 [data-v519n]')].map(b => b.textContent).join(','), ed: !!document.querySelector('[data-v519="ed"][data-id="c1"]'), baja: (document.querySelector('[data-v519="baja"][data-id="c1"]') || {}).textContent, del: !!document.querySelector('[data-act="cmxAdmDel"][data-id="c1"]') }));
+    check('v519: Publicaciones tiene «Crear un anuncio a nombre de otra persona» con los cinco tipos', r.crear === 'Arriendo,Venta de inmueble,Vehículo,Clasificado,Empleo', r.crear);
+    check('v519: cada clasificado tiene Editar, Dar de baja y Eliminar', r.ed && r.baja === 'Dar de baja' && r.del, JSON.stringify(r));
+    await p.evaluate(() => { window.askC = async () => true; document.querySelector('[data-v519="baja"][data-id="c1"]').click() }); await p.waitForTimeout(800);
+    const d = await p.evaluate(() => window.__fake.docs['community/c1']);
+    check('v519: «Dar de baja» lo oculta sin borrarlo y conserva a su dueño', d && d.hid === true && d.ownerUid === 'uB' && d.ownerKey === 'kB', JSON.stringify(d).slice(0, 200));
+    check('v519: el botón pasa a «Volver a publicar»', await p.evaluate(() => (document.querySelector('[data-v519="baja"][data-id="c1"]') || {}).textContent === 'Volver a publicar'));
+    await p.evaluate(() => document.querySelector('[data-v519="ed"][data-id="c1"]').click()); await p.waitForTimeout(700);
+    check('v519: «Editar» abre el formulario con los datos del aviso', await p.evaluate(() => (document.getElementById('cm-t') || {}).value === 'Vendo nevera' && (document.getElementById('cm-o') || {}).value === 'Luis'));
+    await p.evaluate(() => { const t = document.getElementById('cm-t'); t.value = 'Vendo nevera grande'; t.dispatchEvent(new Event('input', { bubbles: true })); const sb = document.getElementById('cm-sub'); if (sb && !sb.value) { sb.value = [...sb.options].find(o => o.value).value; sb.dispatchEvent(new Event('change', { bubbles: true })) } comSave(document.createElement('button')) }); await p.waitForTimeout(900);
+    const d2 = await p.evaluate(() => window.__fake.docs['community/c1']);
+    check('v519: al guardar lo editado, el aviso cambia y sigue siendo de su dueño', d2 && d2.title === 'Vendo nevera grande' && d2.ownerUid === 'uB' && d2.ownerKey === 'kB', JSON.stringify(d2).slice(0, 120) + await p.evaluate(() => ' ERR:' + ((document.getElementById('err') || {}).textContent || '') + ' OV:' + ((document.querySelector('#ov h2') || {}).textContent || '')));
+    await p.evaluate(() => { closeModal(1); at = 'ver'; view = 'admin'; render() }); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelector('[data-v519n="veh"]').click()); await p.waitForTimeout(600);
+    check('v519: «Vehículo» abre el formulario del anuncio sin pedir rol', await p.evaluate(() => /Vender mi vehículo/.test((document.querySelector('#ov h2') || {}).textContent || '') && !!document.querySelector('#ov [id^="af-"]') && !document.querySelector('#ov .rgpn')), await p.evaluate(() => [...document.querySelectorAll('#ov [id^="af-"]')].map(x => x.id).slice(0, 8).join(',')));
+    await p.evaluate(() => closeModal(1)); await p.waitForTimeout(300);
+    check('v519: en el modo administrador el clasificado gratis no tiene el límite de 1 al día', await p.evaluate(() => comFreeWait() === 0));
+    sinErrores(p, 'Administrador y anuncios'); await p.cerrar();
+  },
+  async aficheTodos() { // v520: el afiche en todos los clasificados y en el anuncio abierto de arriendos, ventas y vehículos
+    const now = Date.now(), D = 864e5, foto = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="#c97"/></svg>').toString('base64');
+    const seed = { 'community/c1': { id: 'c1', ownerKey: 'kB', owner: 'Luis Gómez', pl: 'free', op: 'vendo', cat: 'hog', sub: '', title: 'Vendo nevera Haceb', text: 'Poco uso, 300 litros', price: 450000, cond: 'Usado', zone: 'Centro', wa: '3001234567', img: foto, ts: now - D, exp: now + 6 * D },
+      'ads/v1': { id: 'v1', type: 'veh', title: 'Vendo moto AKT 125', price: 4500000, zone: 'San José', desc: 'Al día', imgs: [foto, foto], owner: 'Marta', wa: '3112223344', ownerKey: 'kM', ownerUid: 'uM', ts: now - D, _o: 1, f: { vtype: 'Moto', brand: 'AKT', line: 'NKD 125', year: 2021 } },
+      'ads/a1': { id: 'a1', type: 'arr', title: 'Apartamento de 2 habitaciones', price: 800000, zone: 'Centro', desc: '', imgs: [], owner: 'Rosa', wa: '3159998877', ownerKey: 'kR', ownerUid: 'uR', ts: now - D, _o: 1, f: { ptype: 'Apartamento', beds: 2, baths: 1 } } };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { view = 'com'; render() }); await p.waitForTimeout(700);
+    const c = await p.evaluate(() => { const k = document.querySelector('.cmc[data-cid="c1"]'); return k ? { af: !!k.querySelector('.v520'), t: (k.querySelector('.v520') || {}).textContent || '', zoom: !!k.querySelector('.v520 [data-act="cmxZoom"] img'), texto: getComputedStyle(k.querySelector('.cmb>p:not(.cmpr)')).display } : null });
+    check('v520: el clasificado muestra el afiche con tipo, categoría, precio, estado, WhatsApp y «Vigente hasta»', c && c.af && /Vendo nevera Haceb/.test(c.t) && /Vendo/.test(c.t) && /\$450\.000/.test(c.t) && /Usado/.test(c.t) && /300 123 4567/.test(c.t) && /Vigente hasta/.test(c.t), JSON.stringify(c).slice(0, 300));
+    check('v520: la foto del clasificado se sigue ampliando y el texto sigue debajo', c && c.zoom && c.texto !== 'none', JSON.stringify(c && { z: c.zoom, t: c.texto }));
+    if (process.env.FOTO_V520) { await p.evaluate(() => document.querySelector('.cmc[data-cid="c1"]').scrollIntoView({ block: 'start' })); await p.evaluate(() => scrollBy(0, -70)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V520 }) }
+    await p.evaluate(() => { view = 'ad'; curAd = 'v1'; render(); scrollTo(0, 0) }); await p.waitForTimeout(700);
+    const v = await p.evaluate(() => { const g = document.querySelector('.adview > .gal'); return { af: !!g.querySelector('.v520'), t: (g.querySelector('.v520') || {}).textContent || '', zoom: !!g.querySelector('.v520 [data-act="zoomAd"]'), grande: !!g.querySelector(':scope > .zoom'), thumbs: !!g.querySelector('.thumbs2') } });
+    check('v520: el vehículo abierto muestra el afiche con sus datos, en vez de la foto grande', v.af && /Vendo moto AKT 125/.test(v.t) && /AKT/.test(v.t) && /2021/.test(v.t) && /311 222 3344/.test(v.t) && !v.grande, JSON.stringify(v).slice(0, 300));
+    check('v520: la foto del afiche se amplía y las miniaturas siguen debajo', v.zoom && v.thumbs);
+    if (process.env.FOTO_V520B) { await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V520B }) }
+    await p.evaluate(() => { curAd = 'a1'; render(); scrollTo(0, 0) }); await p.waitForTimeout(700);
+    const a = await p.evaluate(() => { const g = document.querySelector('.adview > .gal'); return { af: !!g.querySelector('.v520'), t: (g.querySelector('.v520') || {}).textContent || '', mu: (g.querySelector('.v520mu img') || {}).getAttribute && g.querySelector('.v520mu img').getAttribute('src') } });
+    check('v520: el arriendo sin foto lleva el afiche con la imagen de muestra', a.af && /Apartamento/.test(a.t) && /Habitaciones/.test(a.t) && /muestra\/apartamento\.webp/.test(a.mu || ''), JSON.stringify(a).slice(0, 300));
+    sinErrores(p, 'Afiche para todos'); await p.cerrar();
   },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };

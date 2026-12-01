@@ -7157,7 +7157,7 @@ function fill(){var lv=want();if(!lv)return;var op=document.getElementById('cm-o
 addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-empb]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
  try{sessionStorage.setItem(K,'1')}catch(x){}
  if(typeof MODE!=='undefined'&&MODE==='index'){location.href=PANEL_URL+'#/clasificado';return}
- if(typeof MODE!=='undefined'&&MODE==='admin'){done();return toast('Los anuncios se publican desde el panel de vendedores')}
+ if(typeof MODE!=='undefined'&&MODE==='admin'&&!window.qhAdmPub/* v519: el administrador sí publica a nombre de otra persona */){done();return toast('Los anuncios se publican desde el panel de vendedores')}
  try{closeModal(1)}catch(x){}if(typeof comForm==='function')comForm();setTimeout(fill,80)},true);
 })();
 </script>
@@ -7947,6 +7947,7 @@ function clave(a){var f=(a&&a.f)||{},t=String(f.ptype||f.vtype||'');
  if(a&&a.type==='veh')return /moto/i.test(t)?'moto':/bici/i.test(t)?'bici':/camioneta|campero/i.test(t)?'camioneta':'carro';
  if(/apartaestudio/i.test(t))return 'aptoest';if(/oficina/i.test(t))return 'oficina';if(/apart/i.test(t))return 'apto';if(/habitaci/i.test(t))return 'hab';if(/local/i.test(t))return 'local';if(/bodega/i.test(t))return 'bodega';
  if(/finca/i.test(t))return 'finca';if(/lote/i.test(t))return 'lote';return 'casa'}
+window.qhAdMuestra=function(a){var k=clave(a);return IMG[k]?'/img/muestra/'+IMG[k]+'.webp':''}/* v518: imagen de muestra de un anuncio sin foto («Avisos destacados») */
 function anuncio(n){var b=n.closest('[data-act="openAd"][data-id]'),id=b?b.getAttribute('data-id'):(typeof curAd!=='undefined'?curAd:'');
  try{return (S.ads||[]).find(function(x){return x.id===id})||null}catch(e){return null}}
 function poner(){var L=document.querySelectorAll('.adpic>.nop:not(.v485)');for(var i=0;i<L.length;i++){var n=L[i],a=anuncio(n);if(!a)continue;
@@ -9139,6 +9140,364 @@ function inicia(){if(inicia.ya)return;inicia.ya=1;try{app();cuerpo()}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia);else inicia();
 })();
 </script>
+<style id="v515-afiche-empleo-css">/* v515: afiche de los avisos de empleo (forma de afiche; colores de Mi Pradera: toldo de cuatro colores y azul oscuro).
+   Los colores van en variables propias (--afa…) sin palabras como ink, bg o line, para que el modo oscuro automático (v219) no
+   los cambie: el afiche se ve igual en claro y en oscuro. */
+.v515{--afa:#0b1f4d;--afb:#13307a;--afc:#ffffff;--afd:#c9d6f5;--afe:#ffa800;position:relative;display:grid;grid-template-columns:62% 38%;aspect-ratio:4/5;overflow:hidden;background:linear-gradient(160deg,var(--afb),var(--afa) 70%);color:var(--afc);font-size:12.5px;line-height:1.35}
+.v515t{position:absolute;left:0;right:0;top:0;height:8px;z-index:2;background:linear-gradient(90deg,#ffa800 0 25%,#ff4d79 25% 50%,#14b88a 50% 75%,#38bdf8 75%)}
+.v515l{position:relative;z-index:1;display:flex;flex-direction:column;gap:7px;padding:20px 10px 14px 14px;min-width:0}
+.v515e{display:flex;align-items:center;gap:8px;min-width:0}
+.v515e span{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--afc);color:var(--afa);font-weight:800;font-size:17px}
+.v515e b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v515z{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:3px 10px 3px 7px;border-radius:999px;background:#ffffff1f;font-weight:600;font-size:12px}
+.v515z svg,.v515w svg{width:14px;height:14px;flex:none}
+.v515 h3{margin:2px 0 0;font-size:16px;line-height:1.2;font-weight:800;text-transform:uppercase;letter-spacing:.01em;color:var(--afc);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.v515 dl{margin:0;padding:9px 10px;border-radius:12px;background:#ffffff14;display:grid;gap:1px;flex:1;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 85%,transparent);mask-image:linear-gradient(#000 85%,transparent)}
+.v515 dt{font-weight:800;color:var(--afc)}
+.v515 dd{margin:0 0 3px;color:var(--afd);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.v515 dd::before{content:"• "}
+.v515w{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--afc);color:var(--afa);font-weight:800;font-size:13px}
+.v515r{position:relative;min-width:0}
+.v515r>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.v515m{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(170deg,var(--mu),var(--afa));color:var(--afc)}
+.v515m svg{width:64%;height:auto;opacity:.95}
+.v515m small{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#0006}
+.v515v{position:absolute;left:8px;right:8px;bottom:12px;display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:12px;background:#0b1f4dd9;font-size:11px;line-height:1.2}
+.v515v svg{width:20px;height:20px;flex:none}
+.v515v b{display:block;color:var(--afe);font-size:12px}
+/* el texto del aviso ya va en el afiche: no se repite debajo */
+.cmc.v515a .cmb>p:not(.cmpr){display:none}
+</style>
+<script id="v515-afiche-empleo">/* v515: AFICHE DE LOS AVISOS DE EMPLEO. Pedido por la dueña (1 de diciembre de 2026) con capturas de una app de avisos; se tomó la
+   forma (afiche con los datos a la izquierda y la foto a la derecha), no su marca ni sus colores: el afiche lleva el toldo de cuatro
+   colores y el azul de Mi Pradera.
+   - En los clasificados de Empleo («Ofrezco empleo» y «Busco empleo») la imagen de la tarjeta se cambia por el afiche, armado con
+     los renglones que deja la plantilla de empleo (v288): «Empresa: …», «Jornada: …», «Pago: …», «Funciones: …». Sirve también
+     para los avisos ya publicados. Arriba, la empresa (o quien publica) con su inicial, el barrio y el título; en el centro Puesto,
+     Funciones, Jornada, Horario, Sueldo, Requisitos y Lugar; abajo el WhatsApp y «Vigente hasta».
+   - A la derecha va la foto que subió quien publica (la primera de las fotos extra); si no subió, una imagen de muestra según la
+     subcategoría del empleo (dibujo de línea propio), con la etiqueta «Imagen de referencia».
+   - El texto del aviso no se repite debajo del afiche (el afiche ya lo muestra); el título y los botones siguen igual.
+   Envuelve comCard (16-cmfeat.js) cuando carga el programa principal; no cambia cómo se guarda nada.
+   Para quitarlo: borrar este archivo y v515-afiche-empleo.css de src/orden.json. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var SV=function(p){return '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'};
+/* imágenes de muestra por subcategoría de Empleo (15-norm.js): color de fondo y dibujo */
+var MU={
+ 'Ventas y atención al cliente':['#ff4d79',SV('<path d="M14 22h36l-3 32H17z"/><path d="M24 22v-4a8 8 0 0 1 16 0v4"/><path d="M26 36a6 6 0 0 0 12 0"/>')],
+ 'Oficios varios':['#ffa800',SV('<path d="M40 12a10 10 0 0 0-11 14L12 43a4 4 0 0 0 6 6l17-17a10 10 0 0 0 14-11l-6 6-6-2-2-6z"/><path d="M44 40l8 8M38 46l8 8"/>')],
+ 'Construcción':['#f97316',SV('<path d="M10 40a22 22 0 0 1 44 0"/><path d="M6 40h52v6H6z"/><path d="M26 18v10M38 18v10"/><path d="M12 54h14v-6H12zM30 54h22v-6H30z"/>')],
+ 'Restaurantes y cocina':['#ef4444',SV('<path d="M20 34a10 10 0 1 1 6-18 10 10 0 0 1 12 0 10 10 0 1 1 6 18v12H20z"/><path d="M20 40h24"/><path d="M14 54h36"/>')],
+ 'Conductores y domicilios':['#38bdf8',SV('<circle cx="16" cy="46" r="7"/><circle cx="48" cy="46" r="7"/><path d="M23 46h18l6-14h-9l-6 8H20"/><path d="M38 32l-4-10h-6"/><path d="M8 22h14v12H8z"/>')],
+ 'Campo y agro':['#14b88a',SV('<path d="M32 56V28"/><path d="M32 36c-10 0-16-6-16-16 10 0 16 6 16 16z"/><path d="M32 30c0-10 6-16 16-16 0 10-6 16-16 16z"/><path d="M12 56h40"/>')],
+ 'Oficina y administración':['#5433eb',SV('<rect x="8" y="22" width="48" height="30" rx="4"/><path d="M24 22v-6h16v6"/><path d="M8 34h48"/><path d="M30 34v4h4v-4"/>')],
+ 'Salud':['#ff4d79',SV('<path d="M32 54S10 41 10 25a11 11 0 0 1 22-4 11 11 0 0 1 22 4c0 16-22 29-22 29z"/><path d="M32 24v14M25 31h14"/>')],
+ 'Educación':['#5433eb',SV('<path d="M8 16c8-3 16-3 24 2 8-5 16-5 24-2v34c-8-3-16-3-24 2-8-5-16-5-24-2z"/><path d="M32 18v34"/>')],
+ 'Servicio doméstico':['#14b88a',SV('<path d="M8 30L32 10l24 20"/><path d="M14 26v26h36V26"/><path d="M27 52V38h10v14"/>')],
+ 'Trabajo temporal':['#ffa800',SV('<rect x="10" y="14" width="44" height="40" rx="4"/><path d="M10 26h44M22 8v10M42 8v10"/><circle cx="32" cy="40" r="7"/><path d="M32 37v3l2 2"/>')],
+ 'Prácticas':['#38bdf8',SV('<path d="M4 26l28-12 28 12-28 12z"/><path d="M16 31v12c8 6 24 6 32 0V31"/><path d="M60 26v14"/>')]};
+var MU0=['#5433eb',SV('<rect x="8" y="22" width="48" height="30" rx="4"/><path d="M24 22v-6h16v6"/><path d="M8 34h48"/>')];
+var IC={pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+ wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.3 2.4 2.6 4.8 5 5.2l1.2-1.3 2 1-.5 1.6c-3.6.4-8.6-4.6-8.2-8.2l1.6-.5 1 2z"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'};
+window.qhAfMu=function(sub){return MU[sub]||MU0}/* v517, v518: imagen de muestra de una subcategoría de Empleo */
+function esEmpleo(a){return !!a&&a.cat==='emp'&&(a.op==='oemp'||a.op==='bemp')}
+/* los renglones «Clave: valor» del texto */
+function renglones(t){var M={},otros=[];String(t||'').split('\n').forEach(function(l){l=l.trim();if(!l)return;
+ l.split(' · ').forEach(function(p){var m=p.match(/^([A-Za-zÁÉÍÓÚÑáéíóúñ ]{3,24}):\s*(.+)$/);if(m)M[m[1].trim().toLowerCase()]=m[2].trim();else otros.push(p)})});return {M:M,otros:otros}}
+var MES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+function fecha(t){var d=new Date(t);return isNaN(d)?'':d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear()}
+function tel(w){var d=String(w||'').replace(/\D/g,'').slice(-10);return d.length===10?d.slice(0,3)+' '+d.slice(3,6)+' '+d.slice(6):''}
+function foto(a){var l=Array.isArray(a.imgs)?a.imgs:[];var u=l.find(function(x){return typeof x==='string'&&/^(https:|data:image\/)/.test(x)});return u||''}
+window.qhAfiche=function(a){var R=renglones(a.text),M=R.M,of=a.op==='oemp';
+ var cargo=String(a.title||'').replace(/^(Se busca|Busco empleo)\s*:\s*/i,'').trim()||a.title||'';
+ var quien=M['empresa']||a.owner||'Vecino';
+ var S=[];var add=function(k,v){if(v&&S.length<6)S.push([k,v])};
+ if(of){add('Puesto',cargo);add('Funciones',M['funciones']);add('Jornada',[M['jornada'],M['contrato']||M['forma de trabajo']].filter(Boolean).join(' · '));add('Horario',M['horario']);
+  add('Sueldo',M['salario']||M['pago']||(Number(a.price)?'$'+Number(a.price).toLocaleString('es-CO'):''));add('Requisitos',M['requisitos']||M['experiencia'])}
+ else{add('Busco trabajo de',cargo);add('Sé hacer',M['sé hacer']);add('Jornada',M['jornada']);add('Experiencia',M['experiencia']);add('Aspiración',M['aspiración salarial']);add('Estudios',M['estudios'])}
+ if(!S.length&&R.otros.length)add('Detalles',R.otros.join(' '));
+ add('Lugar',(a.zone?a.zone+', ':'')+'Pradera');
+ var f=foto(a),mu=MU[a.sub]||MU0,w=tel(a.wa),v=a.exp?fecha(a.exp):'';
+ var der=f?'<img src="'+E(f)+'" alt="" loading="lazy">':'<div class="v515m" style="--mu:'+mu[0]+'">'+mu[1]+'<small>Imagen de referencia</small></div>';
+ return '<div class="v515" role="img" aria-label="'+E((of?'Empleo: ':'Busco empleo: ')+cargo+(a.zone?' en '+a.zone:''))+'"><i class="v515t" aria-hidden="true"></i>'+
+  '<div class="v515l"><div class="v515e"><span>'+E(quien.trim().charAt(0).toUpperCase()||'M')+'</span><b>'+E(quien)+'</b></div>'+
+  '<span class="v515z">'+IC.pin+E(a.zone||'Pradera')+'</span><h3>'+E(of?(a.title||''):'Busco empleo: '+cargo)+'</h3>'+
+  '<dl>'+S.map(function(x){return '<dt>'+E(x[0])+':</dt><dd>'+E(x[1])+'</dd>'}).join('')+'</dl>'+
+  (w?'<span class="v515w">'+IC.wa+E(w)+'</span>':'')+'</div>'+
+  '<div class="v515r">'+der+(v?'<span class="v515v">'+IC.cal+'<span>Vigente hasta<b>'+E(v)+'</b></span></span>':'')+'</div></div>'};
+function envolver(){if(typeof comCard!=='function'||comCard._v515)return;var f0=comCard;
+ var w=function(a,k){var h=f0.apply(this,arguments);try{if(!esEmpleo(a)||(typeof cmVid==='function'&&cmVid(a.link)))return h;
+  h=h.replace(/<img class="cmi" data-act="cmxZoom"[^>]*>(<div class="cmths">[\s\S]*?<\/div>)?/,function(){return qhAfiche(a)});
+  return h.replace('<article class="cmc','<article class="cmc v515a')}catch(e){return h}};
+ w._v515=1;window.comCard=w;try{comCard=w}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',envolver);else envolver();
+window.addEventListener('load',envolver);
+})();
+</script>
+<style id="v516-postular-empleo-css">/* v516: «Postular a este empleo» y la ventana «Elige cómo postular» */
+.cmact .btn.v516p{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--rio,#0071e3);color:#fff;border-color:var(--rio,#0071e3)}
+.cmact .btn.v516g{flex:0 0 52px;min-width:52px;display:inline-grid;place-items:center;padding:10px}
+.v516p svg,.v516g svg{width:20px;height:20px}
+.v516g[aria-pressed="true"] svg{fill:currentColor}
+.v516h{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.v516i{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:#0b1f4d;color:#fff;font-weight:800;font-size:28px;margin-bottom:6px}
+.v516h h2{margin:0;font-size:19px;text-transform:uppercase;line-height:1.25}
+.v516h p{margin:0;display:inline-flex;align-items:center;gap:6px;opacity:.8}
+.v516h p svg{width:18px;height:18px}
+.v516t{margin:18px 0 10px;font-size:18px}
+.v516l{display:grid;gap:10px}
+.v516o{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-radius:18px;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.v516o>svg:first-child{width:28px;height:28px;flex:none}
+.v516o>svg:last-child{width:22px;height:22px;flex:none;margin-left:auto}
+.v516o b{display:block;font-size:16px}
+.v516o small{display:block;font-size:14px;opacity:.9}
+.v516o.wa{background:#15803d}
+.v516o.tel{background:var(--rio,#0071e3)}
+.v516o.mail{background:#5433eb}
+@media (hover:hover) and (pointer:fine){.v516o:hover{filter:brightness(1.06)}}
+</style>
+<script id="v516-postular-empleo">/* v516: «POSTULAR A ESTE EMPLEO». Pedido por la dueña (1 de diciembre de 2026) con capturas de una app de avisos.
+   - En los avisos de «Ofrezco empleo», el botón «WhatsApp» de la tarjeta se cambia por «Postular a este empleo» y, al lado, el botón
+     para guardar el aviso (favoritos, data-act="fav", k="com"; 04-cdf.js ahora los muestra en Favoritos).
+   - Al tocarlo sale «Elige cómo postular»: el aviso (inicial, título, barrio y «Vigente hasta») y las opciones
+     «Postular por WhatsApp» (con el número), «Llamar al anunciante» y, si el aviso dice «al correo …», «Enviar hoja de vida por correo».
+     El WhatsApp sale con el mensaje «Hola, quiero postularme al empleo «…» que vi en Mi Pradera.».
+   Los avisos de «Busco empleo» siguen con su botón de WhatsApp. Envuelve comCard después de la v515.
+   Para quitarlo: borrar este archivo y v516-postular-empleo.css de src/orden.json. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var I=function(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'};
+var IC={env:I('<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>'),gua:I('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'),
+ wa:I('<path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.3 2.4 2.6 4.8 5 5.2l1.2-1.3 2 1-.5 1.6c-3.6.4-8.6-4.6-8.2-8.2l1.6-.5 1 2z"/>'),
+ tel:I('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'),
+ mail:I('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>'),fl:I('<path d="m9 18 6-6-6-6"/>'),
+ pin:I('<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),cal:I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')};
+function tel(w){var d=String(w||'').replace(/\D/g,'').slice(-10);return d.length===10?d:''}
+function telTxt(d){return d?d.slice(0,3)+' '+d.slice(3,6)+' '+d.slice(6):''}
+function correo(a){var m=String(a.text||'').match(/al correo\s+([^\s·,]+@[^\s·,]+\.[A-Za-z]{2,})/i);return m?m[1]:''}
+function guardado(id){try{return isFav('com',id)}catch(e){return false}}
+function envolver(){if(typeof comCard!=='function'||comCard._v516||!comCard._v515)return;var f0=comCard;
+ var w=function(a,k){var h=f0.apply(this,arguments);try{if(!a||a.cat!=='emp'||a.op!=='oemp')return h;var id=E(a.id),g=guardado(a.id);
+  return h.replace(/<button class="btn wa" data-act="cmxWa" data-id="[^"]*">WhatsApp<\/button>/,'<button type="button" class="btn v516p" data-v516="'+id+'">'+IC.env+'Postular a este empleo</button><button type="button" class="btn ghost v516g" data-act="fav" data-k="com" data-id="'+id+'" aria-pressed="'+g+'" aria-label="'+(g?'Quitar de guardados':'Guardar este aviso')+'">'+IC.gua+'</button>')}catch(e){return h}};
+ w._v516=1;w._v515=1;window.comCard=w;try{comCard=w}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',envolver);else envolver();
+window.addEventListener('load',function(){setTimeout(envolver,0)});
+function hoja(a){var t=tel(a.wa),m=correo(a),MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],d=a.exp?new Date(a.exp):null;
+ var em=(String(a.text||'').match(/^Empresa:\s*(.+)$/m)||[])[1],ini=E((String(em||a.owner||'M').trim().charAt(0)||'M').toUpperCase())/* la inicial de la empresa, como en el afiche (v515) */,op=function(cl,act,ic,b,s){return '<button type="button" class="v516o '+cl+'" data-v516o="'+act+'">'+ic+'<span><b>'+b+'</b>'+(s?'<small>'+E(s)+'</small>':'')+'</span>'+IC.fl+'</button>'};
+ modal('<div class="v516h"><span class="v516i">'+ini+'</span><h2>'+E(a.title||'Empleo')+'</h2>'+(a.zone?'<p>'+IC.pin+E(a.zone)+', Pradera</p>':'')+(d&&!isNaN(d)?'<p>'+IC.cal+'Vigente hasta el '+d.getDate()+' de '+MES[d.getMonth()]+' de '+d.getFullYear()+'</p>':'')+'</div>'+
+  '<h3 class="v516t">Elige cómo postular</h3><div class="v516l" data-v516id="'+E(a.id)+'">'+(t?op('wa','wa',IC.wa,'Postular por WhatsApp',telTxt(t))+op('tel','tel',IC.tel,'Llamar al anunciante',telTxt(t)):'')+(m?op('mail','mail',IC.mail,'Enviar hoja de vida por correo',m):'')+
+  (!t&&!m?'<p class="muted">Este aviso no tiene un número ni un correo para postular.</p>':'')+'</div><div class="row" style="margin-top:12px"><button type="button" class="btn ghost" data-act="close">Cerrar</button></div>')}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-v516],[data-v516o]');if(!b)return;e.preventDefault();
+ var id=b.dataset.v516||(b.closest('[data-v516id]')||{dataset:{}}).dataset.v516id,a=((typeof QH!=='undefined'&&QH.COM)||[]).find(function(x){return x.id===id});if(!a)return;
+ if(b.dataset.v516)return hoja(a);var k=b.dataset.v516o,t=tel(a.wa);
+ if(k==='wa'){try{closeModal(1)}catch(x){}waOpen(a.wa,'Hola, quiero postularme al empleo «'+a.title+'» que vi en Mi Pradera.')}
+ else if(k==='tel'&&t){location.href='tel:+57'+t}
+ else if(k==='mail'){location.href='mailto:'+correo(a)+'?subject='+encodeURIComponent('Postulación: '+(a.title||'empleo'))+'&body='+encodeURIComponent('Hola, quiero postularme al empleo «'+a.title+'» que vi en Mi Pradera. Adjunto mi hoja de vida.')}});
+})();
+</script>
+<style id="v517-empleos-relacionados-css">/* v517: tarjeta pequeña de aviso (también «Avisos destacados», v518) y la fila «Empleos relacionados» */
+.qmc{flex:0 0 84%;max-width:360px;scroll-snap-align:start;display:grid;grid-template-columns:minmax(0,1fr) 38%;grid-template-rows:auto 1fr auto;gap:8px 12px;min-height:168px;padding:14px;border:1px solid var(--line,#e5e5ea);border-radius:18px;background:var(--card,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.qmt{justify-self:start;font-style:normal;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;background:#dcfce7;color:#166534}
+.qmt.d{background:#fef3c7;color:#92400e}
+.qmb{grid-column:1;font-size:15px;line-height:1.25;font-weight:800;text-transform:uppercase;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.qmi{grid-column:2;grid-row:1/3;align-self:start;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#f2f2f4}
+.qmi img{display:block;width:100%;height:100%;object-fit:cover}
+.qmm{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(170deg,var(--mu),#0b1f4d);color:#fff}
+.qmm svg{width:62%;height:auto}
+.qmz{grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;font-size:13px;opacity:.75}
+.qmz svg{width:16px;height:16px;flex:none}
+@media (hover:hover) and (pointer:fine){.qmc:hover{border-color:var(--rio,#0071e3)}}
+.v517{margin:-6px 0 22px}
+.v517 h3{margin:0 2px 10px;font-size:18px}
+.v517s{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
+.v517s::-webkit-scrollbar{display:none}
+</style>
+<script id="v517-empleos-relacionados">/* v517: EMPLEOS RELACIONADOS y la tarjeta pequeña de aviso. Pedido por la dueña (1 de diciembre de 2026) con capturas de una app de
+   avisos (se tomó la forma, no la marca).
+   - Tarjeta pequeña (window.qhMini, la usa también «Avisos destacados», v518): etiqueta arriba («Reciente», «Destacado» o el tipo),
+     título en mayúsculas, la foto o la imagen de muestra a la derecha y el barrio abajo. Al tocarla abre el aviso.
+   - Los clasificados no tienen pantalla propia: al abrir un aviso de Empleo (desde su enlace #/c/…, desde el inicio o desde otra
+     tarjeta), la página lleva hasta él y lo resalta (v209, cmxOpen). En ese momento, justo debajo del aviso sale la fila
+     «Empleos relacionados»: otros empleos vigentes del mismo tipo (ofrezco o busco), primero los de la misma subcategoría y del mismo
+     barrio, hasta 8, que se deslizan de lado.
+   Para quitarlo: borrar este archivo y v517-empleos-relacionados.css de src/orden.json. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>';
+/* o = {act, id, tag, dest (true: «Destacado»), title, img, mu: [color, svg], zone} */
+window.qhMini=function(o){var im=o.img?'<img src="'+E(o.img)+'" alt="" loading="lazy">':o.mu?'<span class="qmm" style="--mu:'+o.mu[0]+'">'+o.mu[1]+'</span>':'';
+ return '<button type="button" class="qmc" data-act="'+E(o.act)+'" data-id="'+E(o.id)+'"><em class="qmt'+(o.dest?' d':'')+'">'+E(o.tag)+'</em><b class="qmb">'+E(o.title)+'</b>'+
+  (im?'<span class="qmi">'+im+'</span>':'')+'<small class="qmz">'+PIN+E(o.zone||'Pradera')+'</small></button>'};
+var DIA=864e5;
+window.qhMiniCom=function(a){var f=(Array.isArray(a.imgs)?a.imgs:[]).find(function(x){return typeof x==='string'&&/^(https:|data:image\/)/.test(x)});
+ var emp=a.cat==='emp',feat=typeof cmFeat==='function'&&cmFeat(a);
+ if(!f&&!emp&&typeof a.img==='string'&&/^(https:|data:image\/)/.test(a.img))f=a.img;
+ return qhMini({act:'cmxOpen',id:a.id,dest:feat,tag:feat?'Destacado':Date.now()-(a.ts||0)<3*DIA?'Reciente':emp?'Empleo':'Clasificado',title:a.title,img:f,mu:!f&&emp&&window.qhAfMu?qhAfMu(a.sub):null,zone:a.zone})};
+function vivo(a){try{return comActive(a)&&!a.hid}catch(e){return (a.exp||0)>Date.now()&&!a.hid}}
+function parecidos(a){var L=((typeof QH!=='undefined'&&QH.COM)||[]).filter(function(x){return x.id!==a.id&&x.cat==='emp'&&x.op===a.op&&vivo(x)});
+ var pts=function(x){return (x.sub&&x.sub===a.sub?2:0)+(x.zone&&x.zone===a.zone?1:0)};
+ return L.sort(function(x,y){return pts(y)-pts(x)||(y.ts||0)-(x.ts||0)}).slice(0,8)}
+function poner(card){var id=card.getAttribute('data-cid'),a=((typeof QH!=='undefined'&&QH.COM)||[]).find(function(x){return x.id===id});
+ if(!a||a.cat!=='emp')return;var n=card.nextElementSibling;if(n&&n.classList.contains('v517')&&n.getAttribute('data-de')===id)return;
+ [].forEach.call(document.querySelectorAll('.v517'),function(x){x.remove()});var L=parecidos(a);if(!L.length)return;
+ card.insertAdjacentHTML('afterend','<section class="v517" data-de="'+E(id)+'" aria-label="Empleos relacionados"><h3>Empleos relacionados</h3><div class="v517s">'+L.map(qhMiniCom).join('')+'</div></section>')}
+function arrancar(){var app=document.getElementById('app');if(!app)return;
+ new MutationObserver(function(L){L.forEach(function(m){var t=m.target;if(t.classList&&t.classList.contains('cmc')&&t.classList.contains('cmhl'))try{poner(t)}catch(e){}})}).observe(app,{subtree:true,attributes:true,attributeFilter:['class']})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar);else arrancar();
+})();
+</script>
+<style id="v518-avisos-destacados-css">/* v518: «Avisos destacados» en el inicio (las tarjetas son las de v517) */
+.v518{margin:18px 0 8px}
+.v518h{margin:0 2px 12px;font-size:22px}
+.v518s{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
+.v518s::-webkit-scrollbar{display:none}
+.v518d{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.v518d i{width:8px;height:8px;border-radius:999px;background:#c7c7cc;transition:background-color .2s}
+.v518d i.on{width:28px;background:#8e8e93}
+</style>
+<script id="v518-avisos-destacados">/* v518: «AVISOS DESTACADOS» EN EL INICIO. Pedido por la dueña (1 de diciembre de 2026) con una captura de una app de avisos (se tomó
+   la forma, no la marca). Debajo del carrusel de arriba, una fila que se desliza de lado con tarjetas pequeñas (qhMini, v517):
+   primero los clasificados con plan pagado («Destacado») y los anuncios que el administrador destacó; después los más recientes de
+   empleos, vehículos, inmuebles y clasificados, hasta 10. Etiqueta «Reciente» si tiene 3 días o menos. Sin foto, la imagen de
+   muestra (empleos: v515; inmuebles y vehículos: v485/v488). Debajo, rayas que marcan la tarjeta que se ve (como los demás carruseles).
+   No sale si no hay avisos, ni en el modo administrador. Envuelve hubCar (después de v502, v504 y v507).
+   Para quitarlo: borrar este archivo y v518-avisos-destacados.css de src/orden.json. */
+(function(){
+var DIA=864e5,MAX=10;
+function T(x){return Number(x&&x.ts)||0}
+function items(){var L=[],now=Date.now();
+ try{((typeof QH!=='undefined'&&QH.COM)||[]).forEach(function(a){if(comActive(a)&&!a.hid)L.push({d:typeof cmFeat==='function'&&cmFeat(a),t:T(a),h:function(){return qhMiniCom(a)}})})}catch(e){}
+ try{(S.ads||[]).forEach(function(a){if(!['veh','arr','casa'].includes(a.type)||!vis(a)||a.closed||expired(a))return;var im=(typeof pimgs==='function'&&pimgs(a)[0])||(window.qhAdMuestra?qhAdMuestra(a):''),fe=!!a.feat;
+  L.push({d:fe,t:T(a),h:function(){return qhMini({act:'openAd',id:a.id,dest:fe,tag:fe?'Destacado':now-T(a)<3*DIA?'Reciente':((ADT[a.type]||{}).one||'Anuncio'),title:a.title,img:im,zone:a.zone})}})})}catch(e){}
+ return L.sort(function(x,y){return (y.d-x.d)||(y.t-x.t)}).slice(0,MAX)}
+function fila(){var L=items();if(!L.length||!window.qhMini)return '';var d='';for(var k=0;k<L.length;k++)d+='<i'+(k?'':' class="on"')+'></i>';
+ return '<section class="v518" aria-label="Avisos destacados"><h2 class="v518h">Avisos destacados</h2><div class="v518s">'+L.map(function(x){return x.h()}).join('')+'</div>'+(L.length>1?'<div class="v518d" aria-hidden="true">'+d+'</div>':'')+'</section>'}
+function envolver(){var h0=window.hubCar;if(typeof h0!=='function'||h0._v518)return;
+ var w=function(){var h=h0.apply(this,arguments);try{if(typeof MODE!=='undefined'&&MODE==='admin')return h;var f=fila();if(!f)return h;
+  var i=h.indexOf('<section class="v502t"');return i>=0?h.slice(0,i)+f+h.slice(i):h+f}catch(e){return h}};w._v518=1;window.hubCar=w}
+envolver();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',envolver);
+/* rayas: la que corresponde a la tarjeta que se ve */
+document.addEventListener('scroll',function(e){var s=e.target;if(!s.classList||!s.classList.contains('v518s'))return;var c=s.querySelector('.qmc');if(!c)return;
+ var i=Math.round(s.scrollLeft/(c.offsetWidth+12)),d=s.parentNode.querySelectorAll('.v518d i');[].forEach.call(d,function(x,k){x.classList.toggle('on',k===i)})},true);
+})();
+</script>
+<script id="v519-admin-anuncios">/* v519: EL ADMINISTRADOR CREA, EDITA Y DA DE BAJA ANUNCIOS DE OTRAS PERSONAS. Pedido por la dueña (1 de diciembre de 2026).
+   En Administrador → Publicaciones:
+   - Antes de la lista de Clasificados, «Crear un anuncio a nombre de otra persona»: Arriendo, Venta de inmueble, Vehículo, Clasificado o Empleo. Abre el
+     formulario de siempre; se escriben el nombre y el WhatsApp de la persona (los que ven los vecinos). En el modo administrador
+     no se pide rol de inmuebles o vehículos (como «Te lo publicamos», v503) y el clasificado gratis no tiene el límite de 1 al día
+     (16-cmfeat.js, comFreeWait). El anuncio queda guardado con la cuenta del administrador, que lo puede editar y dar de baja.
+   - Cada clasificado tiene ahora «Editar» (el formulario del dueño, con sus datos), «Dar de baja» (deja de verse sin borrarse; el
+     botón pasa a «Volver a publicar») y «Eliminar», como antes. Al guardar lo editado, el clasificado conserva a su dueño
+     (01-cats.js, comPut: el administrador no se vuelve el dueño). Los arriendos, ventas y vehículos ya tenían «Editar» (v465),
+     «Marcar como arrendado/vendido» (v506), «Bloquear» y «Eliminar».
+   Las reglas no cambian: ya dejan al administrador escribir cualquier clasificado y anuncio.
+   Para quitarlo: borrar este archivo de src/orden.json (y lo marcado v519 en 01-cats.js, 16-cmfeat.js, 17-cmg.js y v324). */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+window.qhAdmPub=true;/* v324: deja abrir «Publicar empleo» en el modo administrador */
+function adm(){try{return typeof MODE!=='undefined'&&MODE==='admin'}catch(e){return false}}
+function COM(){return (typeof QH!=='undefined'&&QH.COM)||[]}
+/* en el modo administrador no se pide rol para publicar a nombre de otra persona (las reglas dejan al administrador) */
+function sinRol(){var m=window.planMsgExt;if(typeof m!=='function'||m._v519)return;var w=function(){if(adm())return '';return m.apply(this,arguments)};w._v519=1;w._v503=m._v503;window.planMsgExt=w}
+function crearHTML(){var b=function(v,t){return '<button type="button" class="btn ghost" data-v519n="'+v+'">'+t+'</button>'};
+ return '<div class="cg v519"><h3>Crear un anuncio a nombre de otra persona</h3><p class="muted">Abre el formulario de siempre. Escribe el nombre y el WhatsApp de la persona: son los que ven los vecinos. El anuncio queda en tu cuenta: tú lo puedes editar y dar de baja cuando ya no lo necesite.</p><div class="row">'+
+  b('arr','Arriendo')+b('casa','Venta de inmueble')+b('veh','Vehículo')+b('com','Clasificado')+b('emp','Empleo')+'</div></div>'}
+function envolverAdm(){var f=window.comAdm;if(typeof f!=='function'||f._v519)return;
+ var w=function(){var h=f.apply(this,arguments);try{h=h.replace(/<button class="btn ghost" data-act="cmxAdmDel" data-id="([^"]*)">Eliminar<\/button>/g,function(m,id){
+   var a=COM().find(function(x){return E(x.id)===id}),of=a&&a.hid;
+   return '<button class="btn" data-v519="ed" data-id="'+id+'">Editar</button><button class="btn'+(of?'':' ghost')+'" data-v519="baja" data-id="'+id+'">'+(of?'Volver a publicar':'Dar de baja')+'</button>'+m});
+  return crearHTML()+h}catch(e){return h}};
+ w._v519=1;window.comAdm=w;try{comAdm=w}catch(e){}}
+function arranca(){envolverAdm();sinRol()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arranca);else arranca();
+window.addEventListener('load',arranca);
+document.addEventListener('click',async function(e){var b=e.target.closest&&e.target.closest('[data-v519],[data-v519n]');if(!b||!adm())return;e.preventDefault();
+ var n=b.dataset.v519n;
+ if(n){sinRol();try{closeModal(1)}catch(x){}
+  if(n==='com'){comForm()}
+  else if(n==='emp'){var t=document.createElement('button');t.type='button';t.hidden=true;t.setAttribute('data-empb','1');document.body.appendChild(t);t.click();t.remove()}
+  else adForm(n);return}
+ var id=b.dataset.id,a=COM().find(function(x){return x.id===id});if(!a)return;
+ if(b.dataset.v519==='ed'){try{closeModal(1)}catch(x){}comForm(a);return}
+ if(b.dataset.v519==='baja'){var nh=!a.hid;if(nh&&!(await askC('¿Dar de baja «'+a.title+'»? Deja de verse en la página, pero no se borra: puedes volver a publicarlo.')))return;
+  b.disabled=true;QH.comPut(Object.assign({},a,{hid:nh,ed:Date.now()})).then(function(){toast(nh?'Anuncio dado de baja: ya no se ve en la página':'Anuncio publicado otra vez');try{render(true)}catch(x){}},function(x){b.disabled=false;try{comErr(x,'cambiar')}catch(y){toast('No se pudo cambiar')}})}});
+})();
+</script>
+<style id="v520-afiche-todos-css">/* v520: el afiche (v515) en todos los anuncios: la foto de la derecha se amplía con un toque */
+.v520i{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:#0b1f4d;cursor:zoom-in}
+.v520i img{display:block;width:100%;height:100%;object-fit:cover}
+.v520n{position:absolute;top:10px;right:8px;padding:3px 8px;border-radius:999px;background:#000b;color:#fff;font-size:11px;font-weight:700}
+.v520mu{cursor:default;background:#f4f1ea}
+.v520mu img{object-fit:contain}
+.v520mu small{position:absolute;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#0006;color:#fff}
+.v520f{flex:1}
+.adview > .gal > .v515{border-radius:18px;margin-bottom:10px}
+</style>
+<script id="v520-afiche-todos">/* v520: EL AFICHE PARA TODOS LOS ANUNCIOS. Pedido por la dueña (1 de diciembre de 2026) después de ver el de empleo (v515).
+   Mismo diseño (clases y colores de v515-afiche-empleo.css): toldo de cuatro colores, azul oscuro, inicial de quien publica, barrio,
+   título, datos con viñetas, WhatsApp y «Vigente hasta»; la foto a la derecha.
+   - Clasificados (todos menos empleo, que ya tiene el suyo, y los de video): la imagen de la tarjeta se cambia por el afiche con
+     Tipo (vendo, arriendo, regalo…), Categoría, Precio y Estado. La foto de la derecha se sigue ampliando con un toque y las fotos
+     extra siguen debajo; el texto completo también sigue debajo.
+   - Arriendos, ventas de inmuebles y vehículos: en el anuncio abierto, la foto grande de arriba se cambia por el afiche con los datos
+     del anuncio (tipo, habitaciones, baños, área, marca, año…, los mismos de la ficha) y el precio; la foto se amplía con un toque y
+     las miniaturas siguen debajo. Sin foto, la imagen de muestra (v485/v488) con «Imagen de referencia».
+   Las tarjetas pequeñas de las listas no cambian. Para quitarlo: borrar este archivo y v520-afiche-todos.css de src/orden.json. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var I=function(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'};
+var IC={pin:I('<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'),
+ wa:I('<path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.3 2.4 2.6 4.8 5 5.2l1.2-1.3 2 1-.5 1.6c-3.6.4-8.6-4.6-8.2-8.2l1.6-.5 1 2z"/>'),
+ cal:I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')};
+var MES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+function fecha(t){var d=new Date(t);return isNaN(d)?'':d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear()}
+function tel(w){var d=String(w||'').replace(/\D/g,'').slice(-10);return d.length===10?d.slice(0,3)+' '+d.slice(3,6)+' '+d.slice(6):''}
+function txt(h){return String(h||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}
+/* o = {quien, zona, titulo, S: [[clave, valor]], wa, vence, der (HTML de la derecha), aria} */
+function afiche(o){return '<div class="v515 v520" role="group" aria-label="'+E(o.aria||o.titulo)+'"><i class="v515t" aria-hidden="true"></i>'+
+ '<div class="v515l"><div class="v515e"><span>'+E((String(o.quien||'M').trim().charAt(0)||'M').toUpperCase())+'</span><b>'+E(o.quien||'Vecino')+'</b></div>'+
+ '<span class="v515z">'+IC.pin+E(o.zona||'Pradera')+'</span><h3>'+E(o.titulo)+'</h3>'+
+ (o.S.length?'<dl>'+o.S.slice(0,6).map(function(x){return '<dt>'+E(x[0])+':</dt><dd>'+E(x[1])+'</dd>'}).join('')+'</dl>':'<span class="v520f"></span>')+
+ (o.wa?'<span class="v515w">'+IC.wa+E(o.wa)+'</span>':'')+'</div>'+
+ '<div class="v515r">'+o.der+(o.vence?'<span class="v515v">'+IC.cal+'<span>Vigente hasta<b>'+E(o.vence)+'</b></span></span>':'')+'</div></div>'}
+window.qhAficheG=afiche;
+/* ---------- clasificados ---------- */
+function deCom(a){var S=[],op=typeof cmOp==='function'?cmOp(a.op):null,ct=typeof cmCat==='function'?cmCat(a.cat):null,pr=Number(a.price)||0;
+ if(op)S.push(['Tipo',op[2]]);if(ct)S.push(['Categoría',ct[2]+(a.sub?' › '+a.sub:'')]);
+ S.push(['Precio',pr?'$'+pr.toLocaleString('es-CO'):a.op==='regalo'?'Gratis':'A convenir']);if(a.cond)S.push(['Estado',a.cond]);
+ S.push(['Lugar',(a.zone?a.zone+', ':'')+'Pradera']);
+ var der='<button type="button" class="v520i" data-act="cmxZoom" data-id="'+E(a.id)+'" data-i="0" aria-label="Ampliar la foto de '+E(a.title)+'"><img src="'+E(a.img)+'" alt="" loading="lazy"></button>';
+ return afiche({quien:a.owner,zona:a.zone,titulo:a.title,S:S,wa:tel(a.wa),vence:a.exp?fecha(a.exp):'',der:der,aria:'Anuncio: '+a.title})}
+function envolver(){if(typeof comCard!=='function'||comCard._v520)return;var f0=comCard;
+ var w=function(a,k){var h=f0.apply(this,arguments);try{if(!a||a.cat==='emp'||!a.img||(typeof cmVid==='function'&&cmVid(a.link)))return h;
+  return h.replace(/<img class="cmi" data-act="cmxZoom"[^>]*>/,function(){return deCom(a)})}catch(e){return h}};
+ ['_v515','_v516'].forEach(function(k){if(f0[k])w[k]=1});w._v520=1;window.comCard=w;try{comCard=w}catch(e){}}
+function tarde(){setTimeout(envolver,0)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tarde);else tarde();
+window.addEventListener('load',tarde);
+/* ---------- arriendos, ventas y vehículos (anuncio abierto) ---------- */
+var CORTO={'Servicios públicos con los que cuenta la vivienda':'Servicios','Servicios que ya están pagos en el valor del arriendo (el inquilino no los paga aparte)':'Incluye en el canon'};
+function datosAd(a){var T=ADT[a.type]||{F:[]},f=a.f||{},S=[],no=['title','price','zone','desc','addr','ref','mapok','docs','svc','inc'];
+ S.push([a.type==='arr'?'Canon':'Precio',txt(typeof adPrice==='function'?adPrice(a):a.price)]);
+ T.F.forEach(function(sp){if(no.indexOf(sp.k)>=0||sp.hide||(sp.v&&sp.v.indexOf(f.vtype)<0))return;var v=f[sp.k];if(v===''||v==null||(Array.isArray(v)&&!v.length))return;
+  var l=CORTO[sp.l]||String(sp.l).replace(/\s*\([^)]*\)\s*$/,'');try{if(sp.k==='areaL'&&typeof areaLName==='function')l=areaLName(f.ptype)}catch(e){}
+  var val;try{val=typeof fmtV==='function'?fmtV(sp,v):String(v)}catch(e){val=String(v)}if(sp.u&&!/\D$/.test(val))val+=' '+sp.u;S.push([l,val])});
+ S.push(['Lugar',(a.zone?a.zone+', ':'')+'Pradera']);return S}
+function vence(a){try{var ms=typeof AD_MS==='number'?AD_MS:(typeof AD_DAYS==='number'?AD_DAYS:60)*864e5;return fecha((a.renewed||a.ts||0)+ms)}catch(e){return ''}}
+function poner(){if(typeof view==='undefined'||view!=='ad')return;var g=document.querySelector('#app .adview > .gal');if(!g||g.querySelector('.v520'))return;
+ var a=(S.ads||[]).find(function(x){return x.id===curAd});if(!a)return;var im=typeof pimgs==='function'?pimgs(a):[],mu=!im.length&&window.qhAdMuestra?qhAdMuestra(a):'';
+ var der=im.length?'<button type="button" class="v520i" data-act="zoomAd" data-i="0" aria-label="Ampliar fotos de '+E(a.title)+'"><img src="'+E(im[0])+'" alt="">'+(im.length>1?'<span class="v520n">'+im.length+' fotos</span>':'')+'</button>':
+  mu?'<div class="v520i v520mu"><img src="'+E(mu)+'" alt="Imagen de referencia: '+E((a.f&&(a.f.ptype||a.f.vtype))||'anuncio')+'"><small aria-hidden="true">Imagen de referencia</small></div>':'<div class="v515m" style="--mu:#5433eb"><small>Sin foto</small></div>';
+ var h=afiche({quien:a.owner,zona:a.zone,titulo:a.title,S:datosAd(a),wa:tel(a.wa),vence:a.closed?'':vence(a),der:der,aria:(ADT[a.type]||{}).one+': '+a.title});
+ var z=g.querySelector(':scope > .zoom, :scope > .adpic');if(z)z.remove();g.insertAdjacentHTML('afterbegin',h)}
+var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{poner()}catch(e){}})}
+function arrancar(){var app=document.getElementById('app');if(!app)return;new MutationObserver(function(l){for(var i=0;i<l.length;i++){var t=l[i].target;if(t.closest&&t.closest('.v520'))continue;luego();return}}).observe(app,{childList:true,subtree:true});luego()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar);else arrancar();
+})();
+</script>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';
@@ -9354,7 +9713,7 @@ const QH=(function(){
  /* v104: Clasificados — coleccion community/<id>; listener propio, fuera del diff de want()/flush() */
  const COM=[];let comUn=null;
  function comListen(){if(comUn||!ready)return;comUn=db.collection('community').where('exp','>',Date.now()-2*DAY).onSnapshot(snap=>{COM.length=0;snap.forEach(d=>{const o=Object.assign({},d.data(),{id:d.id});COM.push(typeof cmNorm==='function'?cmNorm(typeof docFix==='function'?docFix('community',o):o/* v413 */):o)})/* v287: anuncios viejos a las categorías nuevas */;COM.sort((a,b)=>(b.ts||0)-(a.ts||0));if((view==='com'||view==='home'||(view==='admin'&&at==='ver'))&&!$('#ov'))render(true)},e=>{comUn=null;COM.length=0})}
- async function comPut(o){await authP;const u=auth&&auth.currentUser;if(!u||u.isAnonymous)throw{m:'Para publicar entra con tu correo y tu clave.'};o.ownerUid=u.uid;o.ttl=new Date(o.exp+2*DAY);await ref('community',o.id).set(o)}
+ async function comPut(o){await authP;const u=auth&&auth.currentUser;if(!u||u.isAnonymous)throw{m:'Para publicar entra con tu correo y tu clave.'};if(!(MODE==='admin'&&o.ownerUid))o.ownerUid=u.uid/* v519: si el administrador edita un clasificado ajeno, conserva a su dueño */;o.ttl=new Date(o.exp+2*DAY);await ref('community',o.id).set(o)}
  const comDel=async id=>{await authP;const o=COM.find(x=>x.id===id);await ref('community',id).delete();r2q(o);r2gc([want(),COM.filter(x=>x.id!==id),NEWS])};
 /* v163: Noticias — coleccion news/<id>; publican quienes tengan el acceso "news" (plans/<k>.acc.news, por código) */
 const NEWS=[];let nwUn=null,nwLoaded=false,nwLim=60,nwMoreF=false/* v250: «Ver más noticias» sube el límite de 30 en 30 */;
@@ -9596,6 +9955,7 @@ if(k==='store'){const s=S.stores.find(x=>x.id===id);if(!s)return null;t=s.name;s
 else if(k==='prod'){const [sid,pid]=id.split('__'),s=S.stores.find(x=>x.id===sid),p=s&&s.products.find(x=>x.id===pid);if(!p)return null;t=p.name;sub='Producto · '+s.name+' · '+money(p.price);u=prodUrl(sid,pid)}
 else if(k==='serv'){const x=S.services.find(y=>y.id===id);if(!x)return null;t=x.name;sub='Servicio · '+(x.job||'');u=BASE_URL+'#/servicios'}
 else if(k==='ad'){const a=S.ads.find(y=>y.id===id);if(!a)return null;t=a.title;sub=((ADT[a.type]||{}).one||'Anuncio');u=adUrl(id)}
+else if(k==='com'){const a=(QH.COM||[]).find(y=>y.id===id);if(!a)return null;t=a.title;sub='Clasificado'+(a.zone?' · '+a.zone:'');u=BASE_URL+'#/c/'+encodeURIComponent(id)}/* v516: clasificados guardados */
 else return null;return {k,id,t,sub,u}}).filter(Boolean);
 const need=f=>{if(S.user)f();else{after=f;loginForm()}};
 const zonesOf=l=>{const r=[...new Set(l.map(x=>(x.zone||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),c={};l.forEach(x=>{const z=(x.zone||'').trim();if(z&&(typeof vis!=='function'||vis(x)))c[z]=(c[z]||0)+1});r.cnt=c;return r};/* v500: la lista lleva cuántas publicaciones visibles hay en cada barrio (r.cnt); znOpts (v317) las muestra */
@@ -10811,7 +11171,7 @@ const comLeft=a=>{const m=(a.exp||0)-Date.now();if(m<=0)return 'Vencido';const h
 const comMine=()=>{const k=QH.key();return k?QH.COM.filter(a=>a.ownerKey===k):[]};
 const comTiers=()=>COM_USES.filter(accOn).sort((x,y)=>COM_DAYS[y]-COM_DAYS[x]);
 const comUsed=u=>comMine().filter(a=>a.pl===u&&comActive(a)).length;
-const comFreeWait=()=>{const f=comMine().filter(a=>a.pl==='free').sort((x,y)=>(y.ts||0)-(x.ts||0))[0];return f&&Date.now()-(f.ts||0)<DAY?Math.ceil(((f.ts||0)+DAY-Date.now())/36e5):0};
+const comFreeWait=()=>{if(MODE==='admin')return 0;/* v519: el administrador publica a nombre de otras personas sin el límite de 1 gratis al día */const f=comMine().filter(a=>a.pl==='free').sort((x,y)=>(y.ts||0)-(x.ts||0))[0];return f&&Date.now()-(f.ts||0)<DAY?Math.ceil(((f.ts||0)+DAY-Date.now())/36e5):0};
 const comCur=()=>comTiers()[0]||'free';
 let cmf={id:'',img:''},cmSel='free';
 document.head.insertAdjacentHTML('beforeend','<style>.cwz[hidden],.cwz-ft [hidden]{display:none!important}.cwz-steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 14px}.cwz-dot{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;opacity:.5}.cwz-dot i{font-style:normal;width:28px;height:28px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font-size:13px}.cwz-dot.on,.cwz-dot.done{opacity:1}.cwz-dot.on i{background:var(--rio);border-color:var(--rio);color:#fff}.cwz-dot.done i{background:var(--lulo);border-color:var(--lulo);color:#fff}.cwz-q{font-weight:800;font-size:18px;margin:4px 0 12px}.cwz-types{display:grid;gap:10px}.cwz-ty{display:grid;grid-template-columns:46px 1fr;column-gap:12px;align-items:center;text-align:left;padding:14px;min-height:68px;border:2px solid var(--line2);border-radius:14px;background:transparent;color:inherit;font:inherit;cursor:pointer}.cwz-ty span{grid-row:1/3;font-size:30px;text-align:center}.cwz-ty b{font-size:16px}.cwz-ty small{opacity:.75}.cwz-ty:hover,.cwz-ty.on{border-color:var(--rio);box-shadow:0 0 0 3px #3a5bff22}.cwz-n{float:right;font-weight:400;opacity:.65}.cwz-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.cwz-chip{border:1px solid var(--line2);background:transparent;color:inherit;border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}.cwz-pls{display:grid;gap:8px;margin:6px 0 10px}.cwz-pl{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:12px 14px;border:2px solid var(--line2);border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}.cwz-pl small{opacity:.75}.cwz-pl.on{border-color:var(--rio);box-shadow:0 0 0 3px #3a5bff22}.cwz-pv{margin-top:14px}.cwz-h{font-weight:800;margin:0 0 6px}.cwz-card{pointer-events:none;user-select:none}.cwz-card .cmc{margin-bottom:6px}.cwz-ft{display:flex;gap:8px;margin-top:12px}.cwz-ft .btn{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}</style>');
@@ -10855,7 +11215,7 @@ function comMineModal(){if(!S.user)return need(comMineModal);const l=comMine().s
  const row=a=>{const on=comActive(a),st=!on?'Vencido':(a.hid?'Oculto':'Visible')+' · '+comLeft(a);
   return `<div class="cmr${a.hid||!on?' off':''}"><img class="cmt" src="${esc(a.img)}" alt=""><div class="cmri"><b>${esc(a.title)}</b><small>${esc(st)}</small></div><div class="cmra"><button class="btn ghost" data-act="cmxEdit" data-id="${esc(a.id)}">Editar</button><button class="btn ghost" data-act="cmxRenew" data-id="${esc(a.id)}">Renovar</button>${on?`<button class="btn ghost" data-act="cmxHide" data-id="${esc(a.id)}">${a.hid?'Mostrar':'Ocultar'}</button>`:''}<button class="btn ghost" data-act="cmxDelMine" data-id="${esc(a.id)}">Eliminar</button></div></div>`};
  modal(`<h2>Mis clasificados</h2>${l.length?`<div class="cml">${l.map(row).join('')}</div>`:'<p class="muted">Todavía no tienes anuncios. Publica el primero.</p>'}<div class="row" style="margin-top:10px"><button class="btn pink" data-act="cmxNew">+ Nuevo anuncio</button><button class="btn ghost" data-act="close">Cerrar</button></div>`)}
-function comForm(a){if(!S.user&&!a&&MODE!=='admin'&&typeof window.qhPedirCuenta==='function')return qhPedirCuenta(()=>comForm());/* v429: para publicar hay que tener cuenta (v425); se pregunta aquí porque el panel abre #/clasificado al arrancar, antes de que un enganche externo alcance a ponerse */if(!S.user&&a)return need(()=>comForm(a))/* v255: sin cuenta se puede llenar un anuncio nuevo; al publicar se pide el registro */;
+function comForm(a){if(!S.user&&!a&&MODE!=='admin'&&typeof window.qhPedirCuenta==='function')return qhPedirCuenta(()=>comForm());/* v429: para publicar hay que tener cuenta (v425); se pregunta aquí porque el panel abre #/clasificado al arrancar, antes de que un enganche externo alcance a ponerse */if(!S.user&&a&&MODE!=='admin'/* v519: el administrador edita sin cuenta de vecino */)return need(()=>comForm(a))/* v255: sin cuenta se puede llenar un anuncio nuevo; al publicar se pide el registro */;
  let opts='',pls=[];
  if(!a){const w=comFreeWait();if(accOn('comu')){opts+='<option value="comu">Comunidad</option>';pls.push(['comu','🤝 Rol Comunidad','Aviso comunitario · dura 30 días · sin límite'])}if(!w){opts+='<option value="free">Gratis · dura '+qhGT()+'</option>';pls.push(['free','Gratis','Dura '+qhGT()+qhGF()])/* v509 */}comTiers().forEach(u=>{const q=COM_DAYS[u]-comUsed(u);if(q>0){opts+=`<option value="${u}">${COMU[u].n} · dura ${COM_DAYS[u]} días (te quedan ${q})</option>`;pls.push([u,COMU[u].n,'Dura '+COM_DAYS[u]+' días · te quedan '+q])}});
   if(!opts)return modal(`<h2>Ya usaste tu anuncio de hoy</h2><p>Tu anuncio gratis se renueva en unas ${w} h. Si quieres publicar ahora o que dure más, activa un plan.</p><div class="row" style="margin-top:8px"><button class="btn pink" data-act="cmxPlans">Ver planes</button><button class="btn ghost" data-act="close">Cerrar</button></div>`)}
@@ -10869,7 +11229,7 @@ async function comSave(b){const err=$('#err'),t=$('#cm-t').value.trim(),x=$('#cm
  const ex=cmf.mode==='img'?(cmf.imgs||[]).slice(1,3):[];if(cmf.img.length>700000||ex.some(m=>m.length>380000)||cmf.img.length+ex.join('').length>850000)return err.textContent='Las fotos pesan demasiado. Quita una o elige otras.';
  const xf={op:$('#cm-op').value,cat:$('#cm-cat').value,sub:$('#cm-sub').value,price:Number($('#cm-pr').value.replace(/\D/g,'').slice(0,12))||0,zone:z.slice(0,40),cond:$('#cm-cd').value,imgs:ex};
  let l='';if(l0){l=/^https?:\/\//i.test(l0)?l0:'https://'+l0;try{const u=new URL(l);if(!/^https?:$/.test(u.protocol)||!u.hostname.includes('.'))throw 0;l=u.href}catch(e){return err.textContent='El enlace no es válido.'}}
- if(!S.user&&!cmf.id){CMG={t,x,o,w,l,img:cmf.img,xf,ts:Date.now()};try{localStorage.setItem('qh_cmg',JSON.stringify(CMG))}catch(e){}return comGuestAsk()}
+ if(!S.user&&!cmf.id&&MODE!=='admin'/* v519 */){CMG={t,x,o,w,l,img:cmf.img,xf,ts:Date.now()};try{localStorage.setItem('qh_cmg',JSON.stringify(CMG))}catch(e){}return comGuestAsk()}
  const now=Date.now();let a;
  if(cmf.id){const old=QH.COM.find(z=>z.id===cmf.id);if(!old)return err.textContent='Ese anuncio ya no existe.';a=Object.assign({},old,{title:t,text:x,owner:o,wa:w,link:l,img:cmf.img,ed:now},xf)}
  else{const pl=$('#cm-p').value;if(pl==='free'?comFreeWait():pl==='comu'?!accOn('comu'):!(accOn(pl)&&comUsed(pl)<COM_DAYS[pl]))return err.textContent='Ese plan no está disponible ahora. Cierra y vuelve a intentarlo.';

@@ -19,6 +19,7 @@ if(k==='store'){const s=S.stores.find(x=>x.id===id);if(!s)return null;t=s.name;s
 else if(k==='prod'){const [sid,pid]=id.split('__'),s=S.stores.find(x=>x.id===sid),p=s&&s.products.find(x=>x.id===pid);if(!p)return null;t=p.name;sub='Producto · '+s.name+' · '+money(p.price);u=prodUrl(sid,pid)}
 else if(k==='serv'){const x=S.services.find(y=>y.id===id);if(!x)return null;t=x.name;sub='Servicio · '+(x.job||'');u=BASE_URL+'#/servicios'}
 else if(k==='ad'){const a=S.ads.find(y=>y.id===id);if(!a)return null;t=a.title;sub=((ADT[a.type]||{}).one||'Anuncio');u=adUrl(id)}
+else if(k==='com'){const a=(QH.COM||[]).find(y=>y.id===id);if(!a)return null;t=a.title;sub='Clasificado'+(a.zone?' · '+a.zone:'');u=BASE_URL+'#/c/'+encodeURIComponent(id)}/* v516: clasificados guardados */
 else return null;return {k,id,t,sub,u}}).filter(Boolean);
 const need=f=>{if(S.user)f();else{after=f;loginForm()}};
 const zonesOf=l=>{const r=[...new Set(l.map(x=>(x.zone||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),c={};l.forEach(x=>{const z=(x.zone||'').trim();if(z&&(typeof vis!=='function'||vis(x)))c[z]=(c[z]||0)+1});r.cnt=c;return r};/* v500: la lista lleva cuántas publicaciones visibles hay en cada barrio (r.cnt); znOpts (v317) las muestra */

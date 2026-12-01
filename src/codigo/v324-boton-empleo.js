@@ -18,6 +18,6 @@ function fill(){var lv=want();if(!lv)return;var op=document.getElementById('cm-o
 addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-empb]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
  try{sessionStorage.setItem(K,'1')}catch(x){}
  if(typeof MODE!=='undefined'&&MODE==='index'){location.href=PANEL_URL+'#/clasificado';return}
- if(typeof MODE!=='undefined'&&MODE==='admin'){done();return toast('Los anuncios se publican desde el panel de vendedores')}
+ if(typeof MODE!=='undefined'&&MODE==='admin'&&!window.qhAdmPub/* v519: el administrador sí publica a nombre de otra persona */){done();return toast('Los anuncios se publican desde el panel de vendedores')}
  try{closeModal(1)}catch(x){}if(typeof comForm==='function')comForm();setTimeout(fill,80)},true);
 })();

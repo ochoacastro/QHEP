@@ -1,0 +1,8 @@
+/* v518: «Avisos destacados» en el inicio (las tarjetas son las de v517) */
+.v518{margin:18px 0 8px}
+.v518h{margin:0 2px 12px;font-size:22px}
+.v518s{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
+.v518s::-webkit-scrollbar{display:none}
+.v518d{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.v518d i{width:8px;height:8px;border-radius:999px;background:#c7c7cc;transition:background-color .2s}
+.v518d i.on{width:28px;background:#8e8e93}
