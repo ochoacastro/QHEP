@@ -2307,6 +2307,27 @@ const PRUEBAS = {
     check('v511: al recargar en la misma visita se siguen viendo las nuevas, sin repetir el aviso de la campana', r2.s && r2.nf === 1, JSON.stringify(r2));
     sinErrores(p, 'Nuevo desde tu visita'); await p.cerrar();
   },
+  async paginaTiendaGoogle() { // v512: página de cada tienda (tools/productos.mjs) y el enlace que comparte la página
+    const os = require('os'), { execFileSync } = require('child_process');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v512-')); fs.mkdirSync(path.join(d, 'tools'));
+    for (const f of ['productos.mjs', 'fs-auth.mjs']) fs.copyFileSync(path.join(__dirname, '../../tools', f), path.join(d, 'tools', f));
+    fs.writeFileSync(path.join(d, 'st.json'), JSON.stringify([{ id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', desc: 'Todo para tu casa', zone: 'Centro', addr: 'Calle 5 #8-20', wa: '3112223344', hrs: { 0: '08:00-18:00' } }, { id: 's2', name: 'Oculta', hidden: true }]));
+    fs.writeFileSync(path.join(d, 'pr.json'), JSON.stringify([{ id: 'p1', sid: 's1', name: 'Martillo', price: 20000 }]));
+    execFileSync(process.execPath, [path.join(d, 'tools', 'productos.mjs')], { cwd: d, env: { ...process.env, STORES_JSON: path.join(d, 'st.json'), PRODUCTS_JSON: path.join(d, 'pr.json') }, stdio: 'ignore' });
+    const h = fs.readFileSync(path.join(d, 'p', 's1.html'), 'utf8'), ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+    check('v512: cada tienda visible tiene su página con nombre, dirección, teléfono, horario y productos', /<h1>Ferretería El Tornillo<\/h1>/.test(h) && /Calle 5 #8-20/.test(h) && /311 222 3344/.test(h) && /Lunes: 8:00 a\. m\. a 6:00 p\. m\./.test(h) && /Martillo/.test(h));
+    check('v512: la página trae los datos de la tienda para Google (Store, dirección, teléfono y horario)', ld['@type'] === 'Store' && ld.address.addressLocality === 'Pradera' && ld.telephone === '+57 311 222 3344' && ld.openingHoursSpecification[0].dayOfWeek === 'Monday');
+    check('v512: la página solo pasa sola a la tienda cuando el enlace trae ?a=1', /\[\?&\]a=1/.test(h) && /location\.replace\("https:\/\/mipradera\.com\.co\/\?tienda=s1"\)/.test(h));
+    check('v512: las tiendas ocultas no tienen página; tiendas.json y el sitemap listan las que sí', !fs.existsSync(path.join(d, 'p', 's2.html')) && fs.readFileSync(path.join(d, 'p', 'tiendas.json'), 'utf8') === '["s1"]' && /p\/s1\.html/.test(fs.readFileSync(path.join(d, 'p', 'sitemap.xml'), 'utf8')));
+    fs.rmSync(d, { recursive: true, force: true });
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 },
+      'stores/s2': { id: 's2', name: 'Panadería Nueva', cat: 'Panaderías', wa: '3112223345', zone: 'Centro', ownerKey: 'k2', ownerUid: 'u2', products: [], _o: 2 } };
+    const p = await abrir({ seed });
+    const u = await p.evaluate(() => { __sLinkSet(['s1']); return [storeUrl('s1'), storeUrl('s2')] });
+    check('v512: el enlace de una tienda con página es p/<tienda>.html?a=1', /\/p\/s1\.html\?a=1$/.test(u[0]), u[0]);
+    check('v512: una tienda sin página conserva el enlace de siempre', /\?tienda=/.test(u[1]) && !/\/p\//.test(u[1]), u[1]);
+    sinErrores(p, 'Página de tienda'); await p.cerrar();
+  },
 };
 
 (async () => {

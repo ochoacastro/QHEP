@@ -76,6 +76,61 @@ for (const p of prods) {
   }
 }
 put(path.join(OUT, 'lista.json'), JSON.stringify(LIST.sort()));
+// v512: una página por tienda (p/<tienda>.html) para que Google encuentre cada tienda y WhatsApp muestre su foto y su nombre.
+// Es una página de verdad (nombre, categoría, barrio, dirección, horario, teléfono y productos, con datos para Google);
+// solo pasa sola a la tienda de Mi Pradera si el enlace trae ?a=1 (el que comparte la página, v512 en src/). Así Google
+// lee la página y quien recibe el enlace por WhatsApp entra directo. p/tiendas.json lista las tiendas con página.
+const DSEM = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+function horas(s) {
+  const o = []; const h = s.hrs && typeof s.hrs === 'object' ? s.hrs : null;
+  if (h) for (let d = 0; d < 7; d++) { const v = String(h[d] || '').split(',').map(p => p.split('-')).filter(p => /^\d\d:\d\d$/.test(p[0]) && /^\d\d:\d\d$/.test(p[1])); if (v.length) o.push([d, v]) }
+  else if (Array.isArray(s.days) && /^\d\d:\d\d$/.test(s.open || '') && /^\d\d:\d\d$/.test(s.close || '')) for (const d of s.days) if (d >= 0 && d < 7) o.push([d, [[s.open, s.close]]]);
+  return o
+}
+const h12 = t => { let [H, M] = t.split(':').map(Number); const pm = H >= 12; H = H % 12 || 12; return H + ':' + String(M).padStart(2, '0') + (pm ? ' p. m.' : ' a. m.') };
+const telTxt = t => { const d = String(t || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? d.slice(0, 3) + ' ' + d.slice(3, 6) + ' ' + d.slice(6) : '' };
+const CSS_T = `.lg{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:18px;margin:0 0 12px}.cat{color:var(--muted);margin:0 0 10px}
+.dl{margin:14px 0;display:grid;gap:6px}.dl b{display:block}.ps{list-style:none;padding:0;margin:8px 0 0}.ps li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #8883}
+.ps a{color:inherit}.dl a,.by a{color:var(--blue)}h2{font-size:19px;margin:22px 0 4px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.btn.g{background:transparent;color:var(--blue);border:2px solid var(--blue)}`;
+function tiendaPage(s, sid, ps) {
+  const url = SITE + 'p/' + sid + '.html', go = SITE + '?tienda=' + encodeURIComponent(sid), cat = s.cat || 'Tienda', zona = s.zone ? s.zone + ', ' : '';
+  const gal = (Array.isArray(s.gal) ? s.gal : []).map(x => typeof x === 'string' ? x : x && (x.u || x.i)).filter(Boolean);
+  const img = imgUrl(gal[0] || s.cover || s.logo || (ps.map(p => pimgs(p)[0]).find(Boolean)) || '', 't-' + sid), logo = s.logo ? imgUrl(s.logo, 't-' + sid + '-logo') : '';
+  const title = s.name + ' – ' + cat + ' en ' + zona + 'Pradera';
+  const desc = (s.desc ? String(s.desc).trim().replace(/\.?$/, '. ') : '') + cat + ' en ' + zona + 'Pradera (Valle del Cauca). Mira sus productos y escríbele por WhatsApp en Mi Pradera.';
+  const H = horas(s), tel = telTxt(s.wa), dir = [s.addr, s.zone].filter(Boolean).join(', ');
+  const ld = { '@context': 'https://schema.org', '@type': 'Store', name: s.name, url, description: desc, image: img || undefined, telephone: tel ? '+57 ' + tel : undefined,
+    address: { '@type': 'PostalAddress', streetAddress: s.addr || undefined, addressLocality: 'Pradera', addressRegion: 'Valle del Cauca', addressCountry: 'CO' },
+    geo: isFinite(s.lat) && isFinite(s.lng) && s.lat != null && s.lng != null ? { '@type': 'GeoCoordinates', latitude: +s.lat, longitude: +s.lng } : undefined,
+    openingHoursSpecification: H.length ? H.flatMap(([d, v]) => v.map(([a, b]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: DSEM[d], opens: a, closes: b }))) : undefined };
+  const prods = ps.slice(0, 60).map(p => `<li><a href="${esc(SITE + 'p/' + sid + '/' + p.id + '.html')}">${esc(p.name)}</a><span>${esc(money(p.price))}</span></li>`).join('');
+  return `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}"><link rel="icon" href="/icon-192.png">
+<meta property="og:type" content="business.business"><meta property="og:site_name" content="Mi Pradera"><meta property="og:locale" content="es_CO"><meta property="og:title" content="${esc(s.name + ' en Mi Pradera')}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img || SITE + 'og-image.png')}"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+<style>${CSS}${CSS_T}</style>
+<script>(function(){if(/[?&]a=1(&|$)/.test(location.search))location.replace(${JSON.stringify(go)})})()</script>
+</head><body><main><div class="card">${img && img !== logo ? `<img src="${esc(img)}" alt="${esc(s.name)}">` : ''}<div class="in">${logo ? `<img class="lg" src="${esc(logo)}" alt="Logo de ${esc(s.name)}">` : ''}<h1>${esc(s.name)}</h1><p class="cat">${esc(cat)}${s.zone ? ' · ' + esc(s.zone) : ''} · Pradera, Valle del Cauca</p>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}
+<div class="dl">${dir ? `<div><b>Dirección</b>${esc(dir)}${s.ref ? ' (' + esc(s.ref) + ')' : ''}</div>` : ''}${tel ? `<div><b>Teléfono y WhatsApp</b><a href="tel:+57${tel.replace(/ /g, '')}">${esc(tel)}</a></div>` : ''}${H.length ? `<div><b>Horario</b>${H.map(([d, v]) => esc(DIAS[d] + ': ' + v.map(([a, b]) => h12(a) + ' a ' + h12(b)).join(' y '))).join('<br>')}</div>` : ''}${s.delivery ? `<div><b>Domicilios</b>${esc(s.delivery)}</div>` : ''}</div>
+<div class="row"><a class="btn" href="${esc(go)}">Ver la tienda en Mi Pradera</a>${tel ? `<a class="btn g" href="https://wa.me/57${tel.replace(/ /g, '')}">WhatsApp</a>` : ''}</div>
+${prods ? `<h2>Productos</h2><ul class="ps">${prods}</ul>` : ''}</div></div><p class="by" style="text-align:center;margin-top:18px"><a href="${SITE}">Mi Pradera</a>: tiendas, servicios, arriendos y clasificados de Pradera.</p></main></body></html>
+`
+}
+const TL = [], SM = [];
+for (const [sid, s] of Object.entries(S)) {
+  if (!s.name) continue;
+  const ps = prods.filter(p => p.sid === sid && okId(p.id) && p.name && !p.hidden);
+  put(path.join(OUT, sid + '.html'), tiendaPage(s, sid, ps)); TL.push(sid); SM.push(SITE + 'p/' + sid + '.html');
+}
+for (const k of LIST) SM.push(SITE + 'p/' + k + '.html');
+put(path.join(OUT, 'tiendas.json'), JSON.stringify(TL.sort()));
+put(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${SM.map(u => `  <url><loc>${esc(u)}</loc><changefreq>weekly</changefreq><priority>${/\/p\/[^/]+\.html$/.test(u) ? '0.7' : '0.5'}</priority></url>`).join('\n')}
+</urlset>
+`);
+console.log(TL.length + ' páginas de tiendas listas');
 // borra páginas y fotos de productos que ya no existen o que ya no están a la vista
 function sweep(dir) { if (!fs.existsSync(dir)) return; for (const f of fs.readdirSync(dir)) { const fp = path.resolve(dir, f), st = fs.statSync(fp); if (st.isDirectory()) { sweep(fp); if (!fs.readdirSync(fp).length) fs.rmdirSync(fp) } else if (!written.has(fp) && /\.(html|jpg|png|webp)$/.test(f)) { fs.unlinkSync(fp); console.log('borrada', path.relative(ROOT, fp)) } } }
 sweep(OUT);

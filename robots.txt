@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://mipradera.com.co/sitemap.xml
+Sitemap: https://mipradera.com.co/p/sitemap.xml
