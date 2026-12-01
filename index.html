@@ -9600,6 +9600,19 @@ function arrancar(){ubicar();try{(mq||matchMedia('(min-width:1024px)')).addEvent
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar);else arrancar();
 })();
 </script>
+<script id="v528-enlace-anuncio-foto">/* v528: AL COMPARTIR UN ANUNCIO, LA FOTO DEL ANUNCIO. WhatsApp no lee lo que va después de «#», así que el enlace de un clasificado
+   (index.html#/c/…) o de un arriendo, venta o vehículo (#/a/…) mostraba siempre la foto de la página. La acción de GitHub
+   (tools/productos.mjs, cada 10 minutos) crea p/c/<id>.html y p/a/<id>.html con la foto, el título y el precio del anuncio, y la
+   lista p/anuncios.json. Aquí: si el anuncio ya tiene su página, «Compartir» manda mipradera.com.co/p/c/<id>.html (o p/a/…);
+   al abrirlo, la persona pasa sola al anuncio. Si aún no tiene página (recién publicado), el enlace es el de siempre.
+   Para quitarlo: borrar este archivo de src/orden.json; adUrl (04-cdf.js) y cmxShare (17-cmg.js) vuelven al enlace de siempre. */
+(function(){var L=null;
+function load(){if(!/^https?:$/.test(location.protocol))return;fetch('/p/anuncios.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():[]}).then(function(a){L=new Set(Array.isArray(a)?a:[])}).catch(function(){})}
+load();setInterval(load,10*60000);
+window.aLink=function(k,id){try{if(L&&(k==='a'||k==='c')&&/^[A-Za-z0-9_-]+$/.test(id)&&L.has(k+'/'+id))return location.origin+'/p/'+k+'/'+id+'.html'}catch(e){}return ''};
+window.__aLinkSet=function(a){L=new Set(a)}/* pruebas */;
+})();
+</script>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';
@@ -10063,7 +10076,7 @@ const need=f=>{if(S.user)f();else{after=f;loginForm()}};
 const zonesOf=l=>{const r=[...new Set(l.map(x=>(x.zone||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),c={};l.forEach(x=>{const z=(x.zone||'').trim();if(z&&(typeof vis!=='function'||vis(x)))c[z]=(c[z]||0)+1});r.cnt=c;return r};/* v500: la lista lleva cuántas publicaciones visibles hay en cada barrio (r.cnt); znOpts (v317) las muestra */
 const toolsHTML=k=>`<div class="tools"><label for="t-sort">Ordenar</label><select id="t-sort" data-sel="sort"><option value="">Más recientes</option><option value="rate"${sortBy==='rate'?' selected':''}>Mejor calificadas</option><option value="az"${sortBy==='az'?' selected':''}>A – Z</option></select><label for="t-zone">Barrio</label><select id="t-zone" data-sel="zone"><option value="">Todos</option>${znOpts(zonesOf(k==='store'?S.stores:S.services),zoneF)}</select><button class="chip" data-act="favf" aria-pressed="${favOnly}">Solo favoritos</button></div>`;
 const storeUrl=id=>(window.sLink&&sLink(id))/* v512: página de la tienda con foto */||BASE_URL+'?tienda='+stRefId(id);/* v300: sin «#» *//* v297: con el nombre de la tienda */
-const adUrl=id=>BASE_URL+'#/a/'+encodeURIComponent(id);
+const adUrl=id=>(window.aLink&&aLink('a',id))/* v528: página del anuncio con su foto */||BASE_URL+'#/a/'+encodeURIComponent(id);
 const pCode=p=>'QHP-'+String(p.id).toUpperCase();
 const prodUrl=(sid,pid,v,t)=>BASE_URL+'?producto='+stRefId(sid)+'/'+encodeURIComponent(pid)+(v?'&v='+v:'')+(t?'&talla='+encodeURIComponent(t):'');/* v300: sin «#» (el color va en v y la talla en talla) *//* v296: el enlace lleva el color (v) y la talla (t) */
 /* ---- v9: paginación, vencimiento de anuncios, avisos y textos legales ---- */
@@ -11404,7 +11417,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
  else if(a==='cmxDel'){if(!ad||ad.ownerKey!==QH.key()||!await askC('¿Eliminar este anuncio?'))return;QH.comDel(id).then(()=>toast('Anuncio eliminado'),e=>comErr(e,'eliminar'))/* v323 */}
  else if(a==='cmxAdmDel'){if(!adm||!ad||!await askC('¿Eliminar este anuncio de Clasificados?'))return;QH.comDel(id).then(()=>toast('Anuncio eliminado'),e=>comErr(e,'eliminar'))/* v323 */}
  else if(a==='cmxWa'){if(ad)waOpen(ad.wa,'Hola, vi tu anuncio «'+ad.title+'» en Clasificados de Mi Pradera.')}
- else if(a==='cmxShare'){if(ad)shTxt(ad.title+' — anuncio en Clasificados, Mi Pradera',BASE_URL+'#/c/'+encodeURIComponent(ad.id))}
+ else if(a==='cmxShare'){if(ad)shTxt(ad.title+' — anuncio en Clasificados, Mi Pradera',(window.aLink&&aLink('c',ad.id))/* v528: página del anuncio con su foto */||BASE_URL+'#/c/'+encodeURIComponent(ad.id))}
  else if(a==='cmxPlans'){closeModal(1);if(MODE==='index'&&!S.user){location.href=PANEL_URL+'#/comunidad';return}cmSel=comCur();view='comp';render()}
  else if(a==='cmxBack'){view='com';render()}
  else if(a==='cmxSel'){cmSel=b.dataset.v;document.querySelectorAll('.plx .plo[data-act="cmxSel"]').forEach(x=>{const on=x.dataset.v===cmSel;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});const up=$('#cm-up'),go=$('#cm-go');if(up)up.textContent=cmSel==='free'?money(0):money(comPrice(cmSel));if(go){go.disabled=cmSel==='free';go.textContent=cmSel===comCur()?'RENOVAR':'CONTINUAR'}}

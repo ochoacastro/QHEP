@@ -2367,6 +2367,15 @@
  },
  {
   "t": "js",
+  "tag": "<script id=\"v528-enlace-anuncio-foto\">",
+  "f": "codigo/v528-enlace-anuncio-foto.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
   "tag": "<script>",
   "fs": [
    "codigo/principal/01-cats.js",
