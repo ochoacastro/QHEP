@@ -4784,10 +4784,12 @@ var E=function(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){retu
 /* opciones de un filtro: las zonas que tienen publicaciones, agrupadas */
 window.znOpts=function(have,sel){var g={urb:[],rur:[],otr:[]};(have||[]).forEach(function(z){g[znArea(z)||'otr'].push(z)});
  var o=function(v,t){return '<option value="'+E(v)+'"'+(sel===v?' selected':'')+'>'+E(t)+'</option>'};
- var h='';if(g.urb.length)h+=o('@urb','Toda la zona urbana');if(g.rur.length)h+=o('@rur','Toda la zona rural');
- if(g.urb.length)h+='<optgroup label="Zona urbana · barrios">'+g.urb.map(function(z){return o(z,z)}).join('')+'</optgroup>';
- if(g.rur.length)h+='<optgroup label="Zona rural · corregimientos">'+g.rur.map(function(z){return o(z,z)}).join('')+'</optgroup>';
- if(g.otr.length)h+='<optgroup label="Otros lugares">'+g.otr.map(function(z){return o(z,z)}).join('')+'</optgroup>';return h};
+ /* v500: si la lista trae cuántas publicaciones hay en cada barrio (zonesOf, r.cnt), se ven: «Centro (12)», «Toda la zona urbana (20)» */
+ var C=have&&have.cnt,n=function(z){return C&&C[z]>0?' ('+C[z]+')':''},s=function(l){var k=0;l.forEach(function(z){k+=C&&C[z]||0});return C&&k?' ('+k+')':''};
+ var h='';if(g.urb.length)h+=o('@urb','Toda la zona urbana'+s(g.urb));if(g.rur.length)h+=o('@rur','Toda la zona rural'+s(g.rur));
+ if(g.urb.length)h+='<optgroup label="Zona urbana · barrios">'+g.urb.map(function(z){return o(z,z+n(z))}).join('')+'</optgroup>';
+ if(g.rur.length)h+='<optgroup label="Zona rural · corregimientos">'+g.rur.map(function(z){return o(z,z+n(z))}).join('')+'</optgroup>';
+ if(g.otr.length)h+='<optgroup label="Otros lugares">'+g.otr.map(function(z){return o(z,z+n(z))}).join('')+'</optgroup>';return h};
 /* formularios: el campo de texto del barrio se vuelve una lista con «Otro lugar» */
 var IDS=['cm-z','x-zone','af-zone','v-zone','ad-zone','iv-zone'/* v416: pedido sin registro */]/* v322: también la dirección de entrega */;
 function enhance(i){if(i.dataset.zn)return;i.dataset.zn='1';var L=lists(),v=i.value.trim(),hit='';
@@ -8535,6 +8537,265 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 var t=0;new MutationObserver(function(){if(t)return;t=1;requestAnimationFrame(function(){t=0;sync()})}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+<style id="v498-inicio-accesos-css">/* v498: INICIO CON LOS ACCESOS A LA VISTA. Idea tomada de una app de avisos que mandó la dueña (sin copiar su marca):
+   que los accesos a las secciones se vean al entrar. En celular el título «¿Qué hay en Pradera?» queda más compacto, para
+   que la cuadrícula de secciones suba, y cada acceso lleva un fondo suave del color de su sección (la v370 los había dejado
+   grises), con el ícono en ese color. Solo CSS. Para quitarlo: borrar este archivo de src/orden.json. */
+@media (max-width:900px){
+ html.qcl .hub .hubhero.hh2{padding-top:6px!important;padding-bottom:4px!important;min-height:0!important}
+ html.qcl .hub .hh2 h2{font-size:28px!important;line-height:1.08!important;margin:0!important}
+ html.qcl .hub .hh2>p{font-size:14px!important;margin:4px auto 8px!important}
+ html.qcl .hub .hubg{margin-top:6px!important;row-gap:14px!important}
+}
+html.qcl .hubg .hubi{background:color-mix(in srgb,var(--c) 13%,#fff)!important;border:1px solid color-mix(in srgb,var(--c) 22%,transparent)!important}
+html.qcl .hubg .hubi svg{width:48%!important;height:48%!important;stroke-width:2.2!important}
+html.dark.qcl .hubg .hubi{background:color-mix(in srgb,var(--c) 24%,#1c1c1e)!important;border-color:color-mix(in srgb,var(--c) 40%,transparent)!important}
+html.qcl .hubg .hubt>span:last-child{font-weight:600}
+</style>
+<style id="v499-barra-accion-css">/* v499: barra de acción fija abajo (celular), encima de la barra de navegación, en el anuncio y en el producto */
+@media (max-width:900px){
+ body.v499on #app{padding-bottom:calc(var(--v499h,72px) + 12px)}
+ body.v499on .adview .stbar,#v499b{position:fixed!important;left:0;right:0;bottom:var(--v499n,0px);z-index:34;margin:0!important;display:flex;align-items:center;gap:8px;
+  padding:10px 12px 26px!important;/* abajo, espacio para el botón redondo «Publicar» de la barra de navegación */background:var(--card,#fff)!important;border:0!important;border-top:1px solid var(--line,#e3e3e8)!important;border-radius:0!important;box-shadow:0 -6px 18px #0b2f7a14!important}
+ body.v499on .adview .stbar .btn,#v499b .btn{flex:1 1 0;min-height:48px;font-size:16px;padding:10px 12px;margin:0}
+ #v499b .v499p{flex:0 1 auto;min-width:0;display:grid;line-height:1.1}
+ #v499b .v499p b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #v499b .v499p small{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #v499b .v499f{flex:0 0 48px;width:48px;height:48px;padding:0;display:grid;place-items:center;border:1px solid var(--line,#d8dce5);border-radius:14px;background:none;color:inherit;font-size:22px;cursor:pointer}
+ #v499b .v499f[aria-pressed="true"]{color:#E0245E}
+}
+@media (min-width:901px){#v499b{display:none!important}}
+</style>
+<script id="v499-barra-accion">/* v499: BARRA DE ACCIÓN FIJA ABAJO en el anuncio y en el producto (celular). Idea tomada de una app de avisos que mandó la dueña:
+   una acción principal siempre a la vista. Va encima de la barra de navegación de abajo (#bnav).
+   - Anuncio (arriendo, venta, vehículo): la barra «Llamar · WhatsApp» que ya tenía el anuncio (.stbar, de antes) quedaba detrás
+     de la barra de navegación y no se veía; ahora queda fija y visible.
+   - Producto: precio, «Agregar al carrito» (o «Consultar por WhatsApp» si no tiene precio, o «Agotado») y el corazón de guardar.
+     Los botones usan las mismas acciones de la página (addP, ask, fav): no cambia cómo se agrega ni cómo se guarda.
+   En computador no sale (la caja de compra ya va fija a la derecha, v430). Para quitarlo: borrar este archivo y su CSS. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+function cel(){return matchMedia('(max-width:900px)').matches}
+function txt(el){return el?String(el.textContent||'').replace(/\s+/g,' ').trim():''}
+function barraProducto(){var app=document.getElementById('app'),b=document.getElementById('v499b');
+ var add=app&&app.querySelector('.pvbtn[data-act="addP"]'),ask=app&&app.querySelector('.pvbtn[data-act="ask"]');
+ if(typeof view==='undefined'||view!=='prod'||(!add&&!ask)){if(b)b.remove();return false}
+ var s=null,p=null;try{s=S.stores.find(function(x){return x.id===cur});p=s&&s.products.find(function(x){return x.id===curP})}catch(e){}
+ var pr=txt(app.querySelector('.pvpr b')),fav=false;try{fav=isFav('prod',s.id+'__'+p.id)}catch(e){}
+ var btn=add?'<button type="button" class="btn pink" data-act="addP"'+(add.disabled?' disabled':'')+'>'+(add.disabled?'Agotado':'Agregar al carrito')+'</button>':'<button type="button" class="btn pink" data-act="ask" data-id="'+E(ask.getAttribute('data-id'))+'">Consultar por WhatsApp</button>';
+ var h='<div class="v499p"><b>'+E(pr||'Consultar precio')+'</b><small>'+E(p?p.name:'')+'</small></div>'+btn+
+  (s&&p?'<button type="button" class="v499f" data-act="fav" data-k="prod" data-id="'+E(s.id+'__'+p.id)+'" aria-pressed="'+fav+'" aria-label="'+(fav?'Quitar de favoritos':'Guardar en favoritos')+'">'+(fav?'♥':'♡')+'</button>':'');
+ if(!b){b=document.createElement('div');b.id='v499b';b.setAttribute('role','region');b.setAttribute('aria-label','Comprar');document.body.appendChild(b)}
+ if(b.getAttribute('data-h')!==h){b.innerHTML=h;b.setAttribute('data-h',h)}return true}
+function mide(){var n=document.getElementById('bnav'),r=document.documentElement;r.style.setProperty('--v499n',(n&&getComputedStyle(n).display!=='none'?Math.round(n.getBoundingClientRect().height):0)+'px');/* #bnav es fijo: offsetParent siempre es null */
+ var b=document.getElementById('v499b')||document.querySelector('.adview .stbar');if(b)r.style.setProperty('--v499h',b.offsetHeight+'px')}
+function revisa(){var on=false;try{if(cel()){on=barraProducto();if(!on&&typeof view!=='undefined'&&view==='ad'&&document.querySelector('#app .adview .stbar'))on=true}else{var b=document.getElementById('v499b');if(b)b.remove()}}catch(e){}
+ document.body.classList.toggle('v499on',on);if(on)mide()}
+var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;revisa()})}
+function arrancar(){new MutationObserver(function(l){for(var i=0;i<l.length;i++){var t=l[i].target;if(t&&t.id==='v499b'||(t&&t.closest&&t.closest('#v499b')))continue;luego();return}}).observe(document.body,{childList:true,subtree:true,characterData:true});addEventListener('resize',luego);luego()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar);else arrancar();
+})();
+</script>
+<style id="v501-relacionados-css">/* v501: «Más de este anunciante» y «Inmuebles / Vehículos parecidos»: filas que se deslizan al final */
+.v501w{margin:22px 0 8px;display:grid;gap:22px;min-width:0}
+.v501{min-width:0}
+.v501h{margin:0 0 10px;font-size:20px}
+.v501s{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.v501a{flex:0 0 min(78%,300px);scroll-snap-align:start;min-width:0;display:grid}
+.v501a>.shop{width:100%;margin:0;height:100%}
+</style>
+<script id="v501-relacionados">/* v501: MÁS PARA VER AL FINAL DEL PRODUCTO Y DEL ANUNCIO. Idea tomada de una app de avisos que mandó la dueña (sin copiar su marca).
+   - Producto: ya tenía su fila (13-af.js); solo cambia su título a «Más de esta tienda y parecidos» (decía «Quienes vieron este
+     producto también compraron», pero no sale de lo que la gente vio: son productos de la misma tienda y de la misma categoría).
+   - Anuncio (arriendo, venta, vehículo): «Más de este anunciante» (sus otros anuncios) y «Anuncios parecidos» (mismo tipo de
+     anuncio; primero los del mismo tipo de inmueble o de vehículo y del mismo barrio). Solo anuncios visibles y sin cerrar.
+   Usa la acción de siempre (openAd): no cambia cómo se abre nada. Para quitarlo: borrar este archivo y su CSS. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var MAX=10;
+function fila(t,cards,id){return cards.length?'<section class="v501" data-v501="'+id+'" aria-label="'+E(t)+'"><h3 class="v501h">'+E(t)+'</h3><div class="v501s">'+cards.join('')+'</div></section>':''}
+function visible(a){try{return vis(a)&&!a.closed&&!expired(a)}catch(e){return !a.closed}}
+function parecidos(){var a=null;try{a=S.ads.find(function(x){return x.id===curAd})}catch(e){}if(!a||typeof adCard!=='function')return '';
+ var suyos=S.ads.filter(function(x){return x.id!==a.id&&visible(x)&&a.ownerKey&&x.ownerKey===a.ownerKey}).slice(0,MAX);
+ var ya={};suyos.forEach(function(x){ya[x.id]=1});
+ var tp=function(x){return (x.f&&(x.f.ptype||x.f.vtype))||''},pts=function(x){return (tp(x)===tp(a)?2:0)+((x.zone||'')===(a.zone||'')&&a.zone?1:0)};
+ var otros=S.ads.filter(function(x){return x.id!==a.id&&!ya[x.id]&&x.type===a.type&&visible(x)}).sort(function(x,y){return pts(y)-pts(x)||(y.ts||0)-(x.ts||0)}).slice(0,MAX);
+ var c=function(x){return '<div class="v501a">'+adCard(x)+'</div>'};
+ return fila('Más de este anunciante',suyos.map(c),'anunciante')+fila(a.type==='veh'?'Vehículos parecidos':'Inmuebles parecidos',otros.map(c),'parecidos')}
+function poner(){var app=document.getElementById('app');if(!app||typeof view==='undefined')return;
+ var clave=view==='ad'?'a:'+curAd:'',w=app.querySelector(':scope > .v501w');
+ if(!clave){if(w)w.remove();return}
+ if(w&&w.getAttribute('data-k')===clave)return;
+ var h=parecidos();if(w)w.remove();if(!h)return;
+ w=document.createElement('div');w.className='v501w';w.setAttribute('data-k',clave);w.innerHTML=h;app.appendChild(w)}
+/* al abrir otro producto o anuncio desde la fila, la página sube al principio */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.v501w [data-act]');if(b)setTimeout(function(){try{scrollTo(0,0)}catch(x){}},0)});
+var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{poner()}catch(e){}})}
+function arrancar(){var a=document.getElementById('app');if(!a)return;new MutationObserver(function(l){for(var i=0;i<l.length;i++){var t=l[i].target;if(t.closest&&t.closest('.v501w'))continue;luego();return}}).observe(a,{childList:true,subtree:true});luego()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar);else arrancar();
+})();
+</script>
+<style id="v502-vigencia-verificadas-css">/* v502: «Vigente hasta …» en el anuncio, «Vence en N días» en la tarjeta y fila de tiendas verificadas en el inicio */
+.v502v{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:14px;opacity:.85}
+.v502ic{width:18px;height:18px;flex:none}
+.v502pv{display:inline-block;justify-self:start;width:max-content;max-width:100%;margin:2px 0;padding:2px 10px;border-radius:999px;background:#FFF1D6;color:#8A4B00;font-size:12px;font-weight:600}
+html.dark .v502pv{background:#3a2a10;color:#f6c77a}
+.v502t{margin:22px 0 6px;min-width:0}
+.v502h{margin:0 0 10px;font-size:22px}
+.v502s{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;overscroll-behavior-x:contain}
+.v502c{flex:0 0 92px;scroll-snap-align:start;display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;min-width:0}
+.v502l{position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:22px;overflow:hidden;background:var(--soft,#f2f2f4);border:1px solid var(--line,#e3e3e8);font-size:30px;font-weight:700}
+.v502l img{width:100%;height:100%;object-fit:cover}
+.v502n{font-size:13px;font-weight:600;line-height:1.2;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:92px}
+</style>
+<script id="v502-vigencia-verificadas">/* v502: «VIGENTE HASTA» EN LOS ANUNCIOS Y FILA DE TIENDAS VERIFICADAS EN EL INICIO. Ideas tomadas de una app de avisos que mandó
+   la dueña (sin copiar su marca).
+   - En el anuncio abierto (arriendo, venta, vehículo), debajo de «Publicado el …», cualquier visitante ve «Vigente hasta el 30 de
+     enero de 2027» (60 días desde que se publicó o se renovó, AD_DAYS). El dueño sigue viendo su aviso de días que le quedan.
+     En la tarjeta de la lista, si le quedan 7 días o menos: «Vence en 3 días».
+   - En el inicio, después del carrusel: «Tiendas verificadas», una fila que se desliza con el logo y el nombre de cada tienda
+     verificada por el administrador (hasta 16). Solo sale si hay alguna. Envuelve hubCar (v306, ya envuelto por v493).
+   Para quitarlo: borrar este archivo y su CSS de src/orden.json. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var CAL='<svg class="v502ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+function fin(a){try{return (a.renewed||a.ts)+AD_MS}catch(e){return 0}}
+function fecha(t){return new Date(t).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}
+/* anuncio abierto */
+function vigencia(){if(typeof view==='undefined'||view!=='ad')return;var art=document.querySelector('#app .adview');if(!art||art.querySelector('.v502v'))return;
+ var a=null;try{a=S.ads.find(function(x){return x.id===curAd})}catch(e){}if(!a||a.closed||!(a.renewed||a.ts))return;
+ var mine=false;try{mine=S.myAds.includes(a.id)}catch(e){}if(mine)return;/* el dueño ya ve sus días (expLine) */
+ var t=fin(a);if(!(t>Date.now()))return;
+ var m=[].filter.call(art.querySelectorAll('.muted'),function(x){return /Publicado el/.test(x.textContent)})[0];if(!m)return;
+ m.insertAdjacentHTML('afterend','<p class="v502v">'+CAL+'<span>Vigente hasta el '+E(fecha(t))+'</span></p>')}
+/* tarjetas de la lista: aviso cuando le quedan 7 días o menos */
+function porVencer(){[].forEach.call(document.querySelectorAll('#app .adcard[data-act="openAd"]:not([data-v502])'),function(c){c.setAttribute('data-v502','1');
+ var a=null;try{a=S.ads.find(function(x){return x.id===c.getAttribute('data-id')})}catch(e){}if(!a||a.closed)return;
+ var d=0;try{d=daysLeft(a)}catch(e){return}if(d<1||d>7)return;var b=c.querySelector('.body .price');if(!b)return;
+ b.insertAdjacentHTML('afterend','<span class="v502pv">'+(d===1?'Vence mañana':'Vence en '+d+' días')+'</span>')})}
+/* tiendas verificadas en el inicio */
+function fila(){var l=[];try{l=S.stores.filter(function(s){return s.verified&&vis(s)})}catch(e){}if(!l.length)return '';
+ l=l.slice().sort(function(a,b){return (b.logo?1:0)-(a.logo?1:0)||String(a.name).localeCompare(String(b.name),'es')}).slice(0,16);
+ return '<section class="v502t" aria-label="Tiendas verificadas"><h2 class="v502h">Tiendas verificadas</h2><div class="v502s">'+l.map(function(s){var av='';try{av=avatar(s,1)}catch(e){av=E(String(s.name).charAt(0))}
+  return '<button type="button" class="v502c" data-v502s="'+E(s.id)+'" aria-label="Ver la tienda '+E(s.name)+'"><span class="v502l">'+av+'</span><span class="v502n">'+E(s.name)+'</span></button>'}).join('')+'</div></section>'}
+var h0=window.hubCar;
+if(typeof h0==='function')window.hubCar=function(){var h=h0.apply(this,arguments);try{if(typeof MODE!=='undefined'&&MODE==='admin')return h;return h+fila()}catch(e){return h}};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-v502s]');if(!b)return;e.preventDefault();
+ try{view='store';cur=b.getAttribute('data-v502s');render();scrollTo(0,0)}catch(x){}});
+var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{vigencia();porVencer()}catch(e){}})}
+function arrancar(){var a=document.getElementById('app');if(!a)return;new MutationObserver(luego).observe(a,{childList:true,subtree:true});luego()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar);else arrancar();
+})();
+</script>
+<script id="v503-te-lo-publicamos">/* v503: «TE LO PUBLICAMOS». Para quien no quiere crear cuenta: llena su anuncio en mipradera.com.co/publicar (publicar.html) y
+   queda en Firestore solicitudes/<uid>_<n> (reglas v56). Pedido por la dueña (idea tomada de una app de avisos de Perú).
+   - Panel del administrador, pestaña «Por publicar» (número en rojo con los nuevos): cada anuncio es una tarjeta (Contacto,
+     El anuncio, Fotos), en tres grupos: Por publicar, Publicados y Descartados.
+   - «Publicar» sube las fotos a R2 y abre el formulario de siempre ya lleno: arriendo, venta de inmueble o vehículo (adForm) o
+     clasificado (comForm: título, descripción, precio, nombre, WhatsApp, barrio y las fotos). El administrador revisa, cambia lo
+     que haga falta y toca «Publicar». El anuncio sale con el nombre y el WhatsApp de la persona. Cuando aparece publicado, la
+     tarjeta pasa a «Publicados» (estado, adId o cid, pub) y se borran de ella las fotos (ya están en el anuncio).
+   - «Avisar por WhatsApp» deja el mensaje listo con el enlace del anuncio. También «Descartar» y «Eliminar».
+   - En la página: «¿Qué quieres publicar?» tiene arriba «Te lo publicamos · sin cuenta», y el aviso «Para publicar necesitas una
+     cuenta» (v425) dice «¿No quieres crear una cuenta? Te lo publicamos».
+   Engancha en admView (11-profilemodal.js): ADI.sol, la pestaña y el cuerpo. Si algo falla, borra este archivo de src/orden.json. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var IMG_RE=/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
+var TIPON={arr:'Arriendo',casa:'Venta de inmueble',veh:'Vehículo',com:'Otro anuncio'};
+var L=[],ok=false,un=null,PEND=null;
+function isAdm(){try{return typeof adm!=='undefined'&&!!adm}catch(e){return false}}
+function db(){return firebase.firestore()}
+function listen(){if(un||!isAdm())return;try{un=db().collection('solicitudes').orderBy('act','desc').limit(150).onSnapshot(function(s){L=[];s.forEach(function(x){L.push(Object.assign({},x.data(),{id:x.id}))});ok=true;redraw()},function(){un=null;ok=true;L=[];redraw()})}catch(e){ok=true}}
+function redraw(){try{if(view==='admin'&&at==='sol'&&!document.getElementById('ov'))render(true);else if(view==='admin'){var b=document.querySelector('.tabs.admg [data-v="sol"]');if(b)render(true)}}catch(e){}}
+setInterval(function(){if(!un&&isAdm())listen()},4000);
+function nuevas(){return L.filter(function(x){return (x.estado||'nueva')==='nueva'})}
+window.admSolN=function(){listen();return nuevas().length};
+function fecha(t){try{return new Date(t).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
+function tel10(t){var d=String(t||'').replace(/\D/g,'');if(d.length===12&&d.slice(0,2)==='57')d=d.slice(2);return d}
+function waUrl(t,msg){var d=tel10(t);return 'https://wa.me/'+(d.length===10?'57'+d:d)+(msg?'?text='+encodeURIComponent(msg):'')}
+function plata(n){try{return money(n)}catch(e){return '$ '+(+n).toLocaleString('es-CO')}}
+function fila(k,v){return v?'<div class="inr"><dt>'+E(k)+'</dt><dd>'+v+'</dd></div>':''}
+var IC={tel:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
+ meg:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>',
+ foto:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>'};
+function blq(ic,t,filas){return filas?'<section class="insb2"><h4>'+IC[ic]+'<span>'+E(t)+'</span></h4><dl>'+filas+'</dl></section>':''}
+function fotosDe(x){return (x.fotos||[]).filter(function(f){return IMG_RE.test(f)})}
+function enlace(x){return x.adId?location.origin+'/#/a/'+encodeURIComponent(x.adId):x.cid?location.origin+'/?panel#/comunidad':location.origin}
+function avisoMsg(x){return 'Hola '+String(x.nombre||'').split(' ')[0]+', ya publicamos tu anuncio «'+(x.titulo||'')+'» en Mi Pradera: '+enlace(x)+' . Si cambia el precio o ya se '+(x.tipo==='arr'?'arrendó':'vendió')+', escríbenos y lo actualizamos.'}
+function tarjeta(x){var est=x.estado||'nueva',fs=fotosDe(x),EST={nueva:['Por publicar','n'],publicada:['Publicado','c'],descartada:['Descartado','d']}[est]||['Por publicar','n'];
+ var det=x.tipo==='veh'?[x.vtype,x.marca,x.linea,x.anio||''].filter(Boolean).join(' · '):(x.tipo==='arr'||x.tipo==='casa')?[x.ptype,x.beds?x.beds+' hab':'',x.baths?x.baths+(x.baths===1?' baño':' baños'):''].filter(Boolean).join(' · '):'';
+ return '<article class="insk insk-'+EST[1]+'" data-solk="'+E(x.id)+'">'+
+  '<header class="insk-h"><span class="insk-l">'+(fs[0]?'<img src="'+fs[0]+'" alt="">':IC.meg)+'</span><span class="insk-t"><b>'+E(x.titulo||'(sin título)')+'</b><small>'+E(TIPON[x.tipo]||'')+' · '+E(x.nombre||'')+' · '+E(fecha(x.act||x.ts))+'</small></span><em class="insk-e">'+EST[0]+'</em></header>'+
+  '<div class="insk-g">'+
+   blq('tel','Contacto',fila('Nombre',E(x.nombre))+fila('WhatsApp','<a href="'+E(waUrl(x.tel))+'" target="_blank" rel="noopener">'+E(x.tel)+'</a>'))+
+   blq('meg','El anuncio',fila('Tipo',E(TIPON[x.tipo]||''))+fila('Título',E(x.titulo))+fila(x.tipo==='arr'?'Canon mensual':'Precio',x.precio?E(plata(x.precio)):'')+fila('Barrio',E(x.zona))+fila('Detalles',E(det))+fila('Descripción','<span style="white-space:pre-line">'+E(x.desc)+'</span>'))+
+  '</div>'+
+  (fs.length?'<section class="insb2"><h4>'+IC.foto+'<span>Fotos</span></h4><div class="insimg">'+fs.map(function(f,i){return '<figure><img src="'+f+'" alt="Foto '+(i+1)+' de '+E(x.titulo)+'"><figcaption>Foto '+(i+1)+'</figcaption></figure>'}).join('')+'</div></section>':'')+
+  '<div class="insk-a">'+
+  (est==='nueva'?'<button type="button" class="btn pink" data-sol="publicar" data-id="'+E(x.id)+'">Publicar</button><a class="btn ghost" href="'+E(waUrl(x.tel))+'" target="_blank" rel="noopener">Escribir por WhatsApp</a><button type="button" class="btn ghost" data-sol="descartar" data-id="'+E(x.id)+'">Descartar</button><button type="button" class="btn ghost" data-sol="borrar" data-id="'+E(x.id)+'">Eliminar</button>':
+   est==='publicada'?(x.adId?'<button type="button" class="btn" data-sol="ver" data-id="'+E(x.id)+'">Ver anuncio</button>':'')+'<a class="btn pink" href="'+E(waUrl(x.tel,avisoMsg(x)))+'" target="_blank" rel="noopener">Avisar por WhatsApp</a><button type="button" class="btn ghost" data-sol="borrar" data-id="'+E(x.id)+'">Eliminar tarjeta</button>':
+   '<button type="button" class="btn ghost" data-sol="borrar" data-id="'+E(x.id)+'">Eliminar</button>')+
+  '</div></article>'}
+function grupo(t,l,vacio,nota){return '<div class="cg insg"><h3>'+E(t)+' ('+l.length+')</h3>'+(nota&&l.length?'<p class="muted">'+nota+'</p>':'')+(l.length?'<div class="inskl">'+l.map(tarjeta).join('')+'</div>':'<p class="muted">'+vacio+'</p>')+'</div>'}
+window.admSolHTML=function(){listen();var de=function(e){return L.filter(function(x){return (x.estado||'nueva')===e})},link=location.origin+'/publicar',p=de('publicada'),d=de('descartada');
+ return '<div class="cg"><h3>Te lo publicamos</h3><p class="muted">Anuncios que mandaron personas sin cuenta. Toca «Publicar»: se abre el formulario de siempre ya lleno, con sus fotos; revísalo y publícalo. El anuncio sale con el nombre y el WhatsApp de la persona. Después, «Avisar por WhatsApp» le manda el enlace.</p>'+
+  '<p class="muted">Enlace del formulario: <a href="'+E(link)+'" target="_blank" rel="noopener">'+E(link.replace(/^https?:\/\//,''))+'</a> <button type="button" class="btn ghost" data-sol="copiar" data-v="'+E(link)+'">Copiar enlace</button></p></div>'+
+  (!ok?'<div class="cg"><p class="muted">Cargando…</p></div>':
+   grupo('Por publicar',nuevas(),'No hay anuncios por publicar. Si alguien mandó uno y no aparece, publica las reglas v56 de Firestore.')+
+   (p.length?grupo('Publicados',p,'','Ya están en Mi Pradera. Avísale a la persona y elimina la tarjeta cuando quieras.'):'')+
+   (d.length?grupo('Descartados',d,''):''))};
+/* ---- publicar: abre el formulario de siempre, lleno ---- */
+function pon(id,v,ev){var el=document.getElementById(id);if(!el||v==null||v==='')return;el.value=String(v);try{el.dispatchEvent(new Event(ev||'input',{bubbles:true}));if(!ev)el.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
+function ponZona(id,z){var el=document.getElementById(id);if(!el||!z)return;el.value=z;try{el.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
+async function subir(l){var o=[];for(var i=0;i<l.length;i++){var u='';try{u=typeof r2up==='function'?await r2up(l[i]):''}catch(e){}o.push(/^https:\/\//.test(u)?u:l[i])}return o}
+function dataAFile(d,i){var p=d.split(','),m=/data:([^;]+)/.exec(p[0]),b=atob(p[1]),a=new Uint8Array(b.length);for(var k=0;k<b.length;k++)a[k]=b.charCodeAt(k);var t=m?m[1]:'image/jpeg';return new File([a],'foto'+(i+1)+(t==='image/webp'?'.webp':'.jpg'),{type:t})}
+/* mientras el administrador publica a nombre de otra persona, no se le pide rol de inmuebles o vehículos (planMsg, v313):
+   las reglas ya dejan publicar al administrador (isAdmin) */
+function sinRol(){var m=window.planMsgExt;if(typeof m!=='function'||m._v503)return;var w=function(){if(PEND&&PEND.tipo!=='com'&&isAdm())return '';return m.apply(this,arguments)};w._v503=1;window.planMsgExt=w}
+async function publicar(x){var fs=fotosDe(x);sinRol();try{toast('Preparando el formulario…')}catch(e){}
+ if(x.tipo==='com'){var antes={};try{(QH.COM||[]).forEach(function(c){antes[c.id]=1})}catch(e){}
+  try{closeModal(1);comForm()}catch(e){return toast('No se pudo abrir el formulario del clasificado')}
+  setTimeout(function(){pon('cm-t',x.titulo);pon('cm-x',x.desc);pon('cm-pr',x.precio?plata(x.precio):'');pon('cm-o',x.nombre);pon('cm-w',tel10(x.tel));ponZona('cm-z',x.zona);
+   var f=document.getElementById('cm-img');if(f&&fs.length&&typeof DataTransfer==='function'){try{var dt=new DataTransfer();fs.forEach(function(d,i){dt.items.add(dataAFile(d,i))});f.files=dt.files;f.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}},250);
+  PEND={id:x.id,tipo:'com',antes:antes,t0:0};return}
+ var imgs=await subir(fs),antesA={};try{S.ads.forEach(function(a){antesA[a.id]=1})}catch(e){}
+ try{closeModal(1);adForm(x.tipo)}catch(e){return toast('No se pudo abrir el formulario')}
+ setTimeout(function(){pon('af-title',x.titulo);
+  if(x.tipo==='veh'){pon('af-vtype',x.vtype,'change');try{applyVis()}catch(e){}pon('af-brand',x.marca);pon('af-line',x.linea);pon('af-year',x.anio||'')}
+  else{pon('af-ptype',x.ptype,'change');pon('af-beds',x.beds||'');pon('af-baths',x.baths||'')}
+  pon('af-price',x.precio?(typeof moneyFmt==='function'?moneyFmt(x.precio):x.precio):'');ponZona('af-zone',x.zona);pon('af-desc',x.desc);
+  pon('a-owner',String(x.nombre||'').slice(0,30));pon('a-wa',tel10(x.tel));
+  try{af.imgs=imgs.slice(0,5);var w=document.getElementById('a-imgs');if(w)w.innerHTML=aImgs()}catch(e){}},250);
+ PEND={id:x.id,tipo:x.tipo,antes:antesA,t0:0}}
+/* cuando el anuncio aparece publicado, la tarjeta pasa a «Publicados» */
+function vigila(){if(!PEND)return;var p=PEND,nuevo=null;
+ try{if(p.tipo==='com')nuevo=(QH.COM||[]).filter(function(c){return !p.antes[c.id]})[0];else nuevo=S.ads.filter(function(a){return !p.antes[a.id]&&a.type===p.tipo})[0]}catch(e){}
+ if(nuevo){PEND=null;var o={estado:'publicada',pub:Date.now(),fotos:[]};if(p.tipo==='com')o.cid=nuevo.id;else o.adId=nuevo.id;
+  db().collection('solicitudes').doc(p.id).update(o).then(function(){try{toast('Publicado. Ahora avísale por WhatsApp desde «Por publicar».')}catch(e){}}).catch(function(){try{toast('El anuncio se publicó, pero no se pudo marcar la tarjeta. Márcala de nuevo más tarde.')}catch(e){}});return}
+ if(Date.now()-p.t0<20000)setTimeout(vigila,400);else if(PEND===p)PEND=null}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="saveAd"],#cm-save,[data-act="cmSave"]');if(!b||!PEND)return;PEND.t0=Date.now();setTimeout(vigila,400)},true);
+/* si el administrador cierra el formulario sin publicar, se olvida: así otro anuncio suyo no marca esta tarjeta */
+setInterval(function(){if(PEND&&!PEND.t0&&PEND.abierto&&!document.getElementById('ov'))PEND=null;else if(PEND&&document.getElementById('ov'))PEND.abierto=1},700);
+document.addEventListener('click',async function(e){var b=e.target.closest&&e.target.closest('[data-sol]');if(!b||!isAdm())return;e.preventDefault();
+ var k=b.getAttribute('data-sol'),id=b.getAttribute('data-id'),x=L.find(function(y){return y.id===id});
+ if(k==='copiar'){try{await navigator.clipboard.writeText(b.getAttribute('data-v'));toast('Enlace copiado')}catch(z){toast(b.getAttribute('data-v'))}return}
+ if(!x)return;
+ if(k==='publicar')return publicar(x);
+ if(k==='ver'){try{curAd=x.adId;view='ad';render();scrollTo(0,0)}catch(z){}return}
+ if(k==='descartar'){if(!await askC('¿Descartar el anuncio «'+(x.titulo||'')+'»? No se publica. La persona verá que no se publicó.','Descartar'))return;
+  try{await db().collection('solicitudes').doc(id).update({estado:'descartada',fotos:[]});toast('Descartado')}catch(z){toast('No se pudo descartar')}return}
+ if(k==='borrar'){if(!await askC(x.estado==='publicada'?'¿Eliminar esta tarjeta? El anuncio publicado no se borra.':'¿Eliminar el anuncio «'+(x.titulo||'')+'»?','Eliminar'))return;
+  try{await db().collection('solicitudes').doc(id).delete();L=L.filter(function(y){return y.id!==id});redraw();toast('Eliminado')}catch(z){toast('No se pudo eliminar')}}});
+/* ---- en la página: la opción «Te lo publicamos» ---- */
+var OPC='<a class="v503o" href="publicar"><b>Te lo publicamos · sin cuenta</b><span>Nos mandas los datos y las fotos, y nosotros publicamos tu anuncio</span></a>';
+function entradas(){try{if(typeof MODE!=='undefined'&&MODE==='admin')return}catch(e){}var m=document.querySelector('#ov .modal');if(!m)return;
+ var h=m.querySelector('h2');if(h&&/Qué quieres publicar/.test(h.textContent)&&!m.querySelector('.v503o')){var p=h.nextElementSibling&&h.nextElementSibling.tagName==='P'?h.nextElementSibling:h;p.insertAdjacentHTML('afterend',OPC)}
+ var n=m.querySelector('.rgpn');if(n&&!n.querySelector('.v503l'))n.insertAdjacentHTML('beforeend',' <span class="v503l">¿No quieres crear una cuenta? <a href="publicar">Te lo publicamos</a>.</span>')}
+var pend=0;new MutationObserver(function(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{entradas()}catch(e){}})}).observe(document.documentElement,{childList:true,subtree:true});
+document.head.insertAdjacentHTML('beforeend','<style id="v503-css">.v503o{display:grid;gap:2px;margin:4px 0 12px;padding:14px 16px;border-radius:18px;border:1.5px solid var(--rio,#0071e3);background:color-mix(in srgb,var(--rio,#0071e3) 8%,var(--card,#fff));color:inherit;text-decoration:none}.v503o b{font-weight:700;color:var(--rio,#0071e3)}.v503o span{font-size:14px;opacity:.8}.v503l{display:block;margin-top:6px}.insk[data-solk] .insk-t b{overflow-wrap:normal;word-break:normal;hyphens:auto}</style>');
+})();
+</script>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';
@@ -8994,7 +9255,7 @@ else if(k==='serv'){const x=S.services.find(y=>y.id===id);if(!x)return null;t=x.
 else if(k==='ad'){const a=S.ads.find(y=>y.id===id);if(!a)return null;t=a.title;sub=((ADT[a.type]||{}).one||'Anuncio');u=adUrl(id)}
 else return null;return {k,id,t,sub,u}}).filter(Boolean);
 const need=f=>{if(S.user)f();else{after=f;loginForm()}};
-const zonesOf=l=>[...new Set(l.map(x=>(x.zone||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+const zonesOf=l=>{const r=[...new Set(l.map(x=>(x.zone||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),c={};l.forEach(x=>{const z=(x.zone||'').trim();if(z&&(typeof vis!=='function'||vis(x)))c[z]=(c[z]||0)+1});r.cnt=c;return r};/* v500: la lista lleva cuántas publicaciones visibles hay en cada barrio (r.cnt); znOpts (v317) las muestra */
 const toolsHTML=k=>`<div class="tools"><label for="t-sort">Ordenar</label><select id="t-sort" data-sel="sort"><option value="">Más recientes</option><option value="rate"${sortBy==='rate'?' selected':''}>Mejor calificadas</option><option value="az"${sortBy==='az'?' selected':''}>A – Z</option></select><label for="t-zone">Barrio</label><select id="t-zone" data-sel="zone"><option value="">Todos</option>${znOpts(zonesOf(k==='store'?S.stores:S.services),zoneF)}</select><button class="chip" data-act="favf" aria-pressed="${favOnly}">Solo favoritos</button></div>`;
 const storeUrl=id=>BASE_URL+'?tienda='+stRefId(id);/* v300: sin «#» *//* v297: con el nombre de la tienda */
 const adUrl=id=>BASE_URL+'#/a/'+encodeURIComponent(id);
@@ -9484,10 +9745,11 @@ ${catFields('m',st,p.c1||'',p.c2||'')}${pxFields('m',p)}
 <label><input type="checkbox" id="m-out"${p.out?' checked':''}> Marcar como agotado</label>
 <div class="err" id="err"></div><div class="row" style="margin-top:8px"><button class="btn pink" data-act="saveEdit">Guardar cambios</button><button class="btn ghost" data-act="close">Cancelar</button></div>`)}
 function admView(){if(!adm)return `<div class="shead"><h2>Administrador</h2></div><div class="cg"><p class="muted">Entra con tu correo y tu clave para moderar la página.</p><button class="btn pink" data-act="admLogin">Entrar</button></div>`;
-const pend=S.reports.filter(r=>!r.done).length,ADI={ins:'<svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-5h-15z"/><path d="M3 9v1.5a2.25 2.25 0 0 0 9 0 2.25 2.25 0 0 0 9 0V9"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg>'/* v492 */,pag:'💳',rep:'🛡',cod:'🔑',usr:'👤',sug:'📝',ver:'📋',cfg:'💼',cat:'🏷',srv:'🛠',pub:'📣',alm:'📦',emg:'<svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.93 4.93.71.71"/><path d="M12 12v6"/></svg>'/* v257 */},T=(v,t)=>{const m=String(t).match(/^(.*?)\s*\((\d+)\)$/),l=m?m[1]:t,n=m?+m[2]:0;return `<button data-act="at" data-v="${v}" aria-current="${at===v}"><i aria-hidden="true">${ADI[v]||'📋'}</i><span>${l}</span>${n?`<em class="admn"${v==='rep'||v==='pag'||v==='ins'/* v492 */?'':' data-z="1"'}>${n}</em>`:''}${n?`<span class="qh-sr"> (${n})</span>`:''}</button>`};/* v246: cuadros con icono y número en la esquina */let body='';
+const pend=S.reports.filter(r=>!r.done).length,ADI={ins:'<svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-1.5-5h-15z"/><path d="M3 9v1.5a2.25 2.25 0 0 0 9 0 2.25 2.25 0 0 0 9 0V9"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg>'/* v492 */,sol:'<svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>'/* v503 */,pag:'💳',rep:'🛡',cod:'🔑',usr:'👤',sug:'📝',ver:'📋',cfg:'💼',cat:'🏷',srv:'🛠',pub:'📣',alm:'📦',emg:'<svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.93 4.93.71.71"/><path d="M12 12v6"/></svg>'/* v257 */},T=(v,t)=>{const m=String(t).match(/^(.*?)\s*\((\d+)\)$/),l=m?m[1]:t,n=m?+m[2]:0;return `<button data-act="at" data-v="${v}" aria-current="${at===v}"><i aria-hidden="true">${ADI[v]||'📋'}</i><span>${l}</span>${n?`<em class="admn"${v==='rep'||v==='pag'||v==='ins'/* v492 */||v==='sol'/* v503 */?'':' data-z="1"'}>${n}</em>`:''}${n?`<span class="qh-sr"> (${n})</span>`:''}</button>`};/* v246: cuadros con icono y número en la esquina */let body='';
 if(at==='rep'){const l=S.reports.slice().reverse();body=l.length?l.map(r=>{const o=rateTarget(r.k,r.tid);return `<div class="cg${r.done?' out':''}"><b>${o?esc(o.name):'(ya no existe)'}</b> <small>· ${r.k==='store'?'Tienda':r.k==='ad'?'Anuncio':r.k==='prod'?'Producto':'Servicio'} ·${new Date(r.ts).toLocaleDateString('es-CO')}${r.done?' · atendido':''}</small><p>${esc(r.reason)}${r.txt?': '+esc(r.txt):''}</p><small>Reportó: ${esc(r.by)}</small><div class="row" style="margin-top:8px">${o?`${r.k==='store'?`<button class="btn ghost" data-act="admOpen" data-id="${r.tid}">Ver tienda</button>`:r.k==='ad'?`<button class="btn ghost" data-act="openAd" data-id="${r.tid}">Ver anuncio</button>`:''}${r.k==='prod'?`<button class="btn ghost" data-act="admOpenP" data-id="${r.tid}">Ver producto</button>`:`<button class="btn" data-act="admHide" data-k="${r.k}" data-id="${r.tid}">${o.hidden?'Mostrar':'Ocultar'}</button>`}<button class="btn ghost" data-act="admDel" data-k="${r.k}" data-id="${r.tid}">Eliminar</button>`:''}${r.done?'':`<button class="btn ghost" data-act="admDone" data-id="${r.id}">Descartar reporte</button>`}</div></div>`}).join(''):'<div class="empty">No hay reportes.</div>'}
 else if(at==='pag'){body=typeof brebPagHTML==='function'?brebPagHTML():''/* v238 */}
 else if(at==='ins'){body=typeof admInsHTML==='function'?admInsHTML():''/* v492: inscripciones de tiendas */}
+else if(at==='sol'){body=typeof admSolHTML==='function'?admSolHTML():''/* v503: te lo publicamos */}
 else if(at==='cod'){body=codAdmin()}
 else if(at==='emg'){body=typeof emgAdmin==='function'?emgAdmin():''/* v257 */}
 else if(at==='usr'){body=(typeof admRolesFix==='function'?admRolesFix():'')/* v406 */+(typeof admLimpiar==='function'?admLimpiar():'')/* v440 */+(typeof admShopPend==='function'?admShopPend():'')/* v394 */+(typeof admAdPend==='function'?admAdPend():'')/* v396 */+(typeof admAddrPend==='function'?admAddrPend():'')/* v358 */+usrRows()}
@@ -9502,7 +9764,7 @@ else if(at==='cfg'){const s=site();body=`${typeof socAdmin==='function'?socAdmin
 else{const vr=(k,o)=>`<div class="ci adm${o.hidden?' out':''}"><span>${esc(o.name||o.title||'(sin nombre)')} <small>· ${k==='store'?'Tienda':k==='ad'?'Anuncio':'Servicio'}${o.hidden?' · bloqueada':''}</small></span><div class="row"><button class="btn${o.feat?'':' ghost'}" data-act="admFeat" data-k="${k}" data-id="${o.id}">${o.feat?'★ Destacado':'Destacar'}</button><button class="btn${o.verified?'':' ghost'}" data-act="admVer" data-k="${k}" data-id="${o.id}">${o.verified?'✓ Verificado':'Verificar'}</button><button class="btn" data-act="admHide" data-k="${k}" data-id="${o.id}">${o.hidden?'Mostrar':'Bloquear'}</button>${k==='store'?`<button class="btn" data-admedit="${o.id}">Editar</button>`:k==='ad'?`<button class="btn" data-admedad="${o.id}">Editar</button>`:''/* v465 */}${k==='store'?`<button class="btn ghost" data-admshop="${o.id}">Corregir dirección</button>`:k==='ad'&&(o.type==='arr'||o.type==='casa')?`<button class="btn ghost" data-adplus="${o.id}">Corregir dirección</button>`:''/* v463 */}<button class="btn ghost" data-act="admDel" data-k="${k}" data-id="${o.id}">Eliminar</button></div></div>`;
 const grp=(t,k,l)=>l.length?`<div class="cg"><h3>${t} (${l.length})</h3>${l.map(o=>vr(k,o)).join('')}</div>`:'';
 const rows=grp('Tiendas','store',S.stores)+grp('Servicios','serv',S.services)+grp('Anuncios','ad',S.ads)+comAdm();body=(rows||'<div class="empty">Todavía no hay tiendas, servicios ni anuncios.</div>')+newsAdm()}
-return `<div class="shead"><h2>Panel de administrador</h2><button class="btn ghost" data-act="admOut">Salir del modo administrador</button></div><nav class="tabs admg" aria-label="Secciones del administrador">${typeof admInsHTML==='function'?T('ins','Inscripciones'+(admInsN()?' ('+admInsN()+')':'')):''/* v492 */}${typeof brebPagHTML==='function'?T('pag','Pagos'+(brebAdmPend()?' ('+brebAdmPend()+')':'')):''/* v238 */}${T('rep','Reportes ('+pend+')')}${T('cod','Códigos')}${T('usr','Usuarios ('+QH.plans().length+')')}${T('sug','Sugerencias ('+S.ideas.length+')')}${T('ver','Publicaciones ('+(S.stores.length+S.services.length+S.ads.length)+')')}${T('cfg','Mis datos')}${T('cat','Categorías')}${T('srv','Servicios')}${T('pub','Publicidad')}${T('alm','Almacenamiento')}${T('emg','Emergencias')/* v257 */}</nav>${QH.legacyCard()}${body}`}
+return `<div class="shead"><h2>Panel de administrador</h2><button class="btn ghost" data-act="admOut">Salir del modo administrador</button></div><nav class="tabs admg" aria-label="Secciones del administrador">${typeof admInsHTML==='function'?T('ins','Inscripciones'+(admInsN()?' ('+admInsN()+')':'')):''/* v492 */}${typeof admSolHTML==='function'?T('sol','Por publicar'+(admSolN()?' ('+admSolN()+')':'')):''/* v503 */}${typeof brebPagHTML==='function'?T('pag','Pagos'+(brebAdmPend()?' ('+brebAdmPend()+')':'')):''/* v238 */}${T('rep','Reportes ('+pend+')')}${T('cod','Códigos')}${T('usr','Usuarios ('+QH.plans().length+')')}${T('sug','Sugerencias ('+S.ideas.length+')')}${T('ver','Publicaciones ('+(S.stores.length+S.services.length+S.ads.length)+')')}${T('cfg','Mis datos')}${T('cat','Categorías')}${T('srv','Servicios')}${T('pub','Publicidad')}${T('alm','Almacenamiento')}${T('emg','Emergencias')/* v257 */}</nav>${QH.legacyCard()}${body}`}
 function syncUI(){const u=$('#ut');if(u)u.textContent=S.user?S.user.name.split(' ')[0]:'Iniciar sesión';{const ub=$('#userBtn');if(ub){let im=ub.querySelector('.uph');const sv=ub.querySelector('svg'),d=S.user&&S.user.img;if(d){if(!im){im=document.createElement('img');im.className='uph';im.alt='';ub.insertBefore(im,ub.firstChild)}im.src=d;im.style.display='';if(sv)sv.style.display='none'}else{if(im)im.style.display='none';if(sv)sv.style.display=''}}}const rb=$('#regBtn');if(rb)rb.style.display=S.user?'none':'';const hb=$('#hhr');if(hb){const bn=bizSt()==='none';/* v253 */hb.dataset.act=bn?'newShop':'goPanel';hb.textContent=bn?'Registra tu negocio gratis':'Mi cuenta';hb.classList.toggle('hhrf',bn)}{const h2=$('#hhr2');if(h2)h2.hidden=!!S.user/* v255 */}
 const s=(view==='store'||view==='prod')&&S.stores.find(x=>x.id===cur),pr=view==='prod'&&s&&s.products.find(x=>x.id===curP),ad=view==='ad'&&S.ads.find(x=>x.id===curAd),nwx=view==='news'&&!!curN&&QH.NEWS.find(x=>x.id===curN),h=view==='prod'?'#/p/'+stRefId(cur)+'/'+encodeURIComponent(curP):view==='store'?'#/t/'+stRefId(cur):view==='card'?'#/n/'+encodeURIComponent(cur):view==='news'?(curN?'#/nw/'+encodeURIComponent(curN):'#/noticias'):view==='ad'?'#/a/'+encodeURIComponent(curAd):ADT[view]?'#/'+ADT[view].slug:view==='serv'?'#/servicios':view==='map'?'#/mapa':view==='cats'?'#/categorias':view==='sug'?'#/sugerencias':view==='guias'?'#/guias':view==='com'||view==='comp'?'#/comunidad':view==='roles'?'#/roles'/* v426 */:view==='planes'?'#/planes':view==='admin'?'#/admin':'#/';
 if(window.QH_RT&&location.hash!==h){try{history.replaceState(null,'',h)}catch(e){}}/* v303: no antes de leer el enlace */
@@ -9750,7 +10012,7 @@ ${pays.length?`<h3>Medios de pago</h3><div class="row">${pays.map(x=>`<span clas
 ${rr.length?`<div class="pvr"><b class="pvrn">${avg(rr).toFixed(1)}</b><div>${starsHTML(avg(rr))}<div class="muted">${rr.length} calificacion${rr.length===1?'':'es'}</div></div></div>${rr.slice(-3).reverse().map(x=>`<div class="rev">${starsHTML(x.n)}${x.txt?`<p>${esc(x.txt)}</p>`:''}<small>${esc(x.name||'Vecino')}${x.ts?' · '+new Date(x.ts).toLocaleDateString('es-CO'):''}</small>${x.reply?`<div class="reply"><b>Respuesta del vendedor:</b> ${esc(x.reply)}</div>`:''}</div>`).join('')}`:'<div class="empty">Aún no hay opiniones de este producto.</div>'}
 <div class="row">${mine?'':`<button class="btn pink" data-act="rate" data-k="prod" data-id="${p.id}">★ Calificar</button>`}${rr.length>3?`<button class="btn ghost" data-act="reviews" data-k="prod" data-id="${p.id}">Mostrar todas las opiniones</button>`:''}</div>
 <div class="pvpub"><span>Publicación #${esc(p.id)}</span>${mine?'':`<button class="back" data-act="report" data-k="prod" data-id="${p.id}" style="color:#1a56db">Denunciar</button>`}</div>
-${more.length?`<h3>Quienes vieron este producto también compraron</h3><div class="hrow">${more.slice(0,10).map(o=>{if(FASH.includes(o.s.cat))return fxCard(o.s,o.p,false,true);const i2=pimgs(o.p);return `<button class="pvm2" data-act="prod" data-sid="${o.s.id}" data-id="${o.p.id}"><span class="pi2">${i2.length?`<img src="${i2[0]}" alt="" loading="lazy">`:esc(o.p.emoji||o.p.name.charAt(0).toUpperCase())}</span><span class="pvmp">${pMoneyH(o.p.price)}</span><span class="pvmn">${esc(o.p.name)}</span>${o.s.id!==s.id?`<small class="muted">${esc(o.s.name)}</small>`:''}</button>`}).join('')}</div>`:''}
+${more.length?`<h3>Más de esta tienda y parecidos</h3>${''/* v501: antes «Quienes vieron este producto también compraron», pero la lista no sale de lo que la gente vio: son productos de la misma tienda y luego de la misma categoría */}<div class="hrow">${more.slice(0,10).map(o=>{if(FASH.includes(o.s.cat))return fxCard(o.s,o.p,false,true);const i2=pimgs(o.p);return `<button class="pvm2" data-act="prod" data-sid="${o.s.id}" data-id="${o.p.id}"><span class="pi2">${i2.length?`<img src="${i2[0]}" alt="" loading="lazy">`:esc(o.p.emoji||o.p.name.charAt(0).toUpperCase())}</span><span class="pvmp">${pMoneyH(o.p.price)}</span><span class="pvmn">${esc(o.p.name)}</span>${o.s.id!==s.id?`<small class="muted">${esc(o.s.name)}</small>`:''}</button>`}).join('')}</div>`:''}
 </article>`}
 function prodForm(){const st=S.stores.find(s=>s.id===cur);modal(`<h2>Nueva publicación</h2><label for="p-name">Título</label><input id="p-name" type="text" maxlength="60">
 <label for="p-price">${st.cat==='Arriendos'?'Canon mensual (COP, opcional)':'Precio (COP, opcional)'}</label><input id="p-price" type="text" data-money inputmode="numeric" maxlength="13" placeholder="Si lo dejas vacío, sale «Consultar precio»">

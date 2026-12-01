@@ -21,7 +21,7 @@ else if(k==='serv'){const x=S.services.find(y=>y.id===id);if(!x)return null;t=x.
 else if(k==='ad'){const a=S.ads.find(y=>y.id===id);if(!a)return null;t=a.title;sub=((ADT[a.type]||{}).one||'Anuncio');u=adUrl(id)}
 else return null;return {k,id,t,sub,u}}).filter(Boolean);
 const need=f=>{if(S.user)f();else{after=f;loginForm()}};
-const zonesOf=l=>[...new Set(l.map(x=>(x.zone||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+const zonesOf=l=>{const r=[...new Set(l.map(x=>(x.zone||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),c={};l.forEach(x=>{const z=(x.zone||'').trim();if(z&&(typeof vis!=='function'||vis(x)))c[z]=(c[z]||0)+1});r.cnt=c;return r};/* v500: la lista lleva cuántas publicaciones visibles hay en cada barrio (r.cnt); znOpts (v317) las muestra */
 const toolsHTML=k=>`<div class="tools"><label for="t-sort">Ordenar</label><select id="t-sort" data-sel="sort"><option value="">Más recientes</option><option value="rate"${sortBy==='rate'?' selected':''}>Mejor calificadas</option><option value="az"${sortBy==='az'?' selected':''}>A – Z</option></select><label for="t-zone">Barrio</label><select id="t-zone" data-sel="zone"><option value="">Todos</option>${znOpts(zonesOf(k==='store'?S.stores:S.services),zoneF)}</select><button class="chip" data-act="favf" aria-pressed="${favOnly}">Solo favoritos</button></div>`;
 const storeUrl=id=>BASE_URL+'?tienda='+stRefId(id);/* v300: sin «#» *//* v297: con el nombre de la tienda */
 const adUrl=id=>BASE_URL+'#/a/'+encodeURIComponent(id);

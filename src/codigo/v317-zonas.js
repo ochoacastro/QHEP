@@ -18,10 +18,12 @@ var E=function(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){retu
 /* opciones de un filtro: las zonas que tienen publicaciones, agrupadas */
 window.znOpts=function(have,sel){var g={urb:[],rur:[],otr:[]};(have||[]).forEach(function(z){g[znArea(z)||'otr'].push(z)});
  var o=function(v,t){return '<option value="'+E(v)+'"'+(sel===v?' selected':'')+'>'+E(t)+'</option>'};
- var h='';if(g.urb.length)h+=o('@urb','Toda la zona urbana');if(g.rur.length)h+=o('@rur','Toda la zona rural');
- if(g.urb.length)h+='<optgroup label="Zona urbana · barrios">'+g.urb.map(function(z){return o(z,z)}).join('')+'</optgroup>';
- if(g.rur.length)h+='<optgroup label="Zona rural · corregimientos">'+g.rur.map(function(z){return o(z,z)}).join('')+'</optgroup>';
- if(g.otr.length)h+='<optgroup label="Otros lugares">'+g.otr.map(function(z){return o(z,z)}).join('')+'</optgroup>';return h};
+ /* v500: si la lista trae cuántas publicaciones hay en cada barrio (zonesOf, r.cnt), se ven: «Centro (12)», «Toda la zona urbana (20)» */
+ var C=have&&have.cnt,n=function(z){return C&&C[z]>0?' ('+C[z]+')':''},s=function(l){var k=0;l.forEach(function(z){k+=C&&C[z]||0});return C&&k?' ('+k+')':''};
+ var h='';if(g.urb.length)h+=o('@urb','Toda la zona urbana'+s(g.urb));if(g.rur.length)h+=o('@rur','Toda la zona rural'+s(g.rur));
+ if(g.urb.length)h+='<optgroup label="Zona urbana · barrios">'+g.urb.map(function(z){return o(z,z+n(z))}).join('')+'</optgroup>';
+ if(g.rur.length)h+='<optgroup label="Zona rural · corregimientos">'+g.rur.map(function(z){return o(z,z+n(z))}).join('')+'</optgroup>';
+ if(g.otr.length)h+='<optgroup label="Otros lugares">'+g.otr.map(function(z){return o(z,z+n(z))}).join('')+'</optgroup>';return h};
 /* formularios: el campo de texto del barrio se vuelve una lista con «Otro lugar» */
 var IDS=['cm-z','x-zone','af-zone','v-zone','ad-zone','iv-zone'/* v416: pedido sin registro */]/* v322: también la dirección de entrega */;
 function enhance(i){if(i.dataset.zn)return;i.dataset.zn='1';var L=lists(),v=i.value.trim(),hit='';

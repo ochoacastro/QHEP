@@ -2,6 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // v56 (sobre v55): «Te lo publicamos» (mipradera.com.co/publicar): coleccion solicitudes/<uid>_<n> (n de 1 a 9). Quien no
+    // quiere crear cuenta manda su anuncio (tambien con sesion anonima); solo lo leen quien lo envio y el administrador, que lo
+    // publica con el formulario de siempre. Lo demas es igual a v55.
     // v55 (sobre v54): la inscripcion de tiendas acepta «sedes» (otras sedes del mismo negocio: nombre, barrio, direccion,
     // referencia y telefono de cada una), en un solo texto JSON de hasta 2.500 letras. Es opcional. Lo demas es igual a v54.
     // v54 (sobre v53): inscripcion de tiendas (mipradera.com.co/inscribir): coleccion inscripciones/<uid> (datos del negocio
@@ -1005,6 +1008,49 @@ service cloud.firestore {
           && insStr(d, 'logo', 0, 90000)
           && f is list && f.size() <= 3 && insFoto(f, 0) && insFoto(f, 1) && insFoto(f, 2);
     }
+    // ---------- v56: Te lo publicamos (mipradera.com.co/publicar, archivo publicar.html) ----------
+    // Modelo: solicitudes/<uid>_<n>, n de 1 a 9 (hasta 9 anuncios por sesion; la pagina entra como anonima si no hay cuenta).
+    //   uid, n, ts (creacion), act (ultima edicion), estado 'nueva' (el administrador pone 'publicada' o 'descartada'), acepta,
+    //   tipo (arr, casa, veh, com), titulo 3-70, nombre 2-60, tel 7-20 (obligatorios); precio, zona, desc, ptype, beds, baths,
+    //   vtype, marca, linea, anio, fotos (hasta 3 imagenes reducidas en data:image, cada una max 300.000 letras) (opcionales).
+    //   El administrador agrega adId y pub al publicar (sin limite de campos: solo el revisa).
+    // Contiene datos personales (nombre, WhatsApp): solo la lee quien la envio y el administrador. Nadie lista salvo el admin.
+    function solMia(id) {
+      return signed() && id.matches(request.auth.uid + '_[1-9]');
+    }
+    function solValida(d, id) {
+      let f = d.get('fotos', []);
+      return d.keys().hasOnly(['uid','n','ts','act','estado','acepta','tipo','titulo','precio','zona','desc','ptype','beds','baths',
+                               'vtype','marca','linea','anio','nombre','tel','fotos'])
+          && d.keys().hasAll(['uid','n','ts','act','estado','acepta','tipo','titulo','nombre','tel'])
+          && d.uid == request.auth.uid && d.n is int && id == d.uid + '_' + string(d.n)
+          && d.ts is int && d.act is int && d.acepta is int
+          && d.tipo in ['arr', 'casa', 'veh', 'com']
+          && insStr(d, 'titulo', 3, 70) && insStr(d, 'nombre', 2, 60) && insStr(d, 'tel', 7, 20)
+          && insStr(d, 'zona', 0, 40) && insStr(d, 'desc', 0, 600) && insStr(d, 'ptype', 0, 30) && insStr(d, 'vtype', 0, 30)
+          && insStr(d, 'marca', 0, 30) && insStr(d, 'linea', 0, 40)
+          && d.get('precio', 0) is int && d.get('precio', 0) >= 0 && d.get('precio', 0) <= 100000000000
+          && d.get('beds', 0) is int && d.get('beds', 0) >= 0 && d.get('beds', 0) <= 99
+          && d.get('baths', 0) is int && d.get('baths', 0) >= 0 && d.get('baths', 0) <= 99
+          && d.get('anio', 0) is int && d.get('anio', 0) >= 0 && d.get('anio', 0) <= 2100
+          && f is list && f.size() <= 3 && insFoto(f, 0) && insFoto(f, 1) && insFoto(f, 2);
+    }
+    match /solicitudes/{id} {
+      allow get: if isAdmin() || solMia(id);
+      allow list: if isAdmin();
+      allow create: if solMia(id)
+        && solValida(request.resource.data, id)
+        && request.resource.data.estado == 'nueva'
+        && request.resource.data.ts <= request.time.toMillis() + 120000
+        && request.resource.data.ts >= request.time.toMillis() - 600000;
+      allow update: if isAdmin()
+        || (solMia(id) && resource.data.estado == 'nueva'
+            && solValida(request.resource.data, id)
+            && request.resource.data.ts == resource.data.ts
+            && request.resource.data.estado == 'nueva');
+      allow delete: if isAdmin() || (solMia(id) && resource.data.estado == 'nueva');
+    }
+
     match /inscripciones/{id} {
       allow get: if isAdmin() || (signed() && id == request.auth.uid);
       allow list: if isAdmin();

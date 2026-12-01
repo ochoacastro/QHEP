@@ -2042,6 +2042,78 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v498-inicio-accesos-css\">",
+  "f": "estilos/v498-inicio-accesos.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "css",
+  "tag": "<style id=\"v499-barra-accion-css\">",
+  "f": "estilos/v499-barra-accion.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v499-barra-accion\">",
+  "f": "codigo/v499-barra-accion.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "css",
+  "tag": "<style id=\"v501-relacionados-css\">",
+  "f": "estilos/v501-relacionados.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v501-relacionados\">",
+  "f": "codigo/v501-relacionados.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "css",
+  "tag": "<style id=\"v502-vigencia-verificadas-css\">",
+  "f": "estilos/v502-vigencia-verificadas.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v502-vigencia-verificadas\">",
+  "f": "codigo/v502-vigencia-verificadas.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v503-te-lo-publicamos\">",
+  "f": "codigo/v503-te-lo-publicamos.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [
