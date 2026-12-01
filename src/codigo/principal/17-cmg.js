@@ -78,7 +78,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
  else if(a==='cmxDel'){if(!ad||ad.ownerKey!==QH.key()||!await askC('¿Eliminar este anuncio?'))return;QH.comDel(id).then(()=>toast('Anuncio eliminado'),e=>comErr(e,'eliminar'))/* v323 */}
  else if(a==='cmxAdmDel'){if(!adm||!ad||!await askC('¿Eliminar este anuncio de Clasificados?'))return;QH.comDel(id).then(()=>toast('Anuncio eliminado'),e=>comErr(e,'eliminar'))/* v323 */}
  else if(a==='cmxWa'){if(ad)waOpen(ad.wa,'Hola, vi tu anuncio «'+ad.title+'» en Clasificados de Mi Pradera.')}
- else if(a==='cmxShare'){if(ad)shTxt(ad.title+' — anuncio en Clasificados, Mi Pradera',BASE_URL+'#/c/'+encodeURIComponent(ad.id))}
+ else if(a==='cmxShare'){if(ad)shTxt(ad.title+' — anuncio en Clasificados, Mi Pradera',(window.aLink&&aLink('c',ad.id))/* v528: página del anuncio con su foto */||BASE_URL+'#/c/'+encodeURIComponent(ad.id))}
  else if(a==='cmxPlans'){closeModal(1);if(MODE==='index'&&!S.user){location.href=PANEL_URL+'#/comunidad';return}cmSel=comCur();view='comp';render()}
  else if(a==='cmxBack'){view='com';render()}
  else if(a==='cmxSel'){cmSel=b.dataset.v;document.querySelectorAll('.plx .plo[data-act="cmxSel"]').forEach(x=>{const on=x.dataset.v===cmSel;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});const up=$('#cm-up'),go=$('#cm-go');if(up)up.textContent=cmSel==='free'?money(0):money(comPrice(cmSel));if(go){go.disabled=cmSel==='free';go.textContent=cmSel===comCur()?'RENOVAR':'CONTINUAR'}}

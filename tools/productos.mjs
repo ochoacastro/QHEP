@@ -124,6 +124,46 @@ for (const [sid, s] of Object.entries(S)) {
   put(path.join(OUT, sid + '.html'), tiendaPage(s, sid, ps)); TL.push(sid); SM.push(SITE + 'p/' + sid + '.html');
 }
 for (const k of LIST) SM.push(SITE + 'p/' + k + '.html');
+// v528: una página por anuncio (p/c/<clasificado>.html y p/a/<arriendo, venta o vehículo>.html) para que WhatsApp muestre la foto,
+// el título y el precio del anuncio al compartirlo (antes salía la foto de la página: WhatsApp no lee lo que va después de «#»).
+// Al abrirla, la persona pasa sola al anuncio dentro de Mi Pradera. p/anuncios.json lista las que existen (la usa v528 en src/).
+const AL = [];
+try {
+  const [com, ads] = await Promise.all([load('community', 'COMMUNITY_JSON'), load('ads', 'ADS_JSON')]);
+  const TIPO = { arr: ' en arriendo', casa: ' en venta', veh: ' en venta' }, UNO = { arr: 'Arriendo', casa: 'Venta de inmueble', veh: 'Venta de vehículo' };
+  const corto = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 160 ? t.slice(0, 157).replace(/\s\S*$/, '') + '…' : t };
+  const anuncio = ({ k, id, title, label, price, zone, text, img }) => {
+    const url = SITE + 'p/' + k + '/' + id + '.html', go = SITE + '#/' + k + '/' + encodeURIComponent(id), pr = Number(price) > 0 ? money(price) + (label.mes ? ' al mes' : '') : '';
+    const sub = [label.t, pr, (zone ? zone + ', ' : '') + 'Pradera'].filter(Boolean).join(' · '), desc = corto(text) || sub + '. Míralo en Mi Pradera.';
+    return `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title + (pr ? ' – ' + pr : ''))}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}"><link rel="icon" href="/icon-192.png">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Mi Pradera"><meta property="og:locale" content="es_CO"><meta property="og:title" content="${esc(title + (pr ? ' – ' + pr : ''))}"><meta property="og:description" content="${esc(sub + (corto(text) ? '. ' + corto(text) : ''))}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img || SITE + 'og-image.png')}"><meta name="twitter:card" content="summary_large_image">
+<style>${CSS}</style>
+<script>location.replace(${JSON.stringify(go)})</script>
+</head><body><main><div class="card">${img ? `<img src="${esc(img)}" alt="${esc(title)}">` : ''}<div class="in"><h1>${esc(title)}</h1>${pr ? `<p class="pr">${esc(pr)}</p>` : ''}<p class="by">${esc(sub)}</p>${text ? `<p>${esc(corto(text))}</p>` : ''}<a class="btn" href="${esc(go)}">Ver el anuncio</a></div></div></main></body></html>
+`
+  };
+  for (const c of com) {
+    const id = c.id || c._doc; if (!okId(id) || !c.title || c.hidden || c.hid || !(Number(c.exp) > now)) continue;
+    const img = imgUrl(c.img || (Array.isArray(c.imgs) && c.imgs[0]) || '', 'c-' + id);
+    put(path.join(OUT, 'c', id + '.html'), anuncio({ k: 'c', id, title: c.title, label: { t: 'Clasificado' }, price: c.price, zone: c.zone, text: c.text, img }));
+    AL.push('c/' + id);
+  }
+  for (const a of ads) {
+    const id = a.id || a._doc, f = a.f && typeof a.f === 'object' ? a.f : {};
+    if (!okId(id) || !a.title || !UNO[a.type] || a.hidden || a.closed || !((Number(a.renewed || a.ts) || 0) + 60 * 864e5 > now)) continue;
+    const t = f.ptype || f.vtype, img = imgUrl(pimgs(a)[0] || '', 'a-' + id);
+    put(path.join(OUT, 'a', id + '.html'), anuncio({ k: 'a', id, title: a.title, label: { t: t ? t + TIPO[a.type] : UNO[a.type], mes: a.type === 'arr' }, price: a.price, zone: a.zone, text: a.desc, img }));
+    AL.push('a/' + id); SM.push(SITE + 'p/a/' + id + '.html');
+  }
+  put(path.join(OUT, 'anuncios.json'), JSON.stringify(AL.sort()));
+  console.log(AL.length + ' páginas de anuncios listas');
+} catch (e) { // si falla la lectura, se conservan las páginas y fotos de anuncios que ya había (la limpieza de abajo no las toca)
+  console.log('v528: no se pudieron crear las páginas de anuncios: ' + e.message);
+  for (const d of ['a', 'c']) { const dir = path.join(OUT, d); if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) written.add(path.resolve(dir, f)) }
+  if (fs.existsSync(IMG)) for (const f of fs.readdirSync(IMG)) if (/^[ac]-/.test(f)) written.add(path.resolve(IMG, f));
+}
 put(path.join(OUT, 'tiendas.json'), JSON.stringify(TL.sort()));
 put(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

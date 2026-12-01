@@ -2328,6 +2328,28 @@ const PRUEBAS = {
     check('v512: una tienda sin página conserva el enlace de siempre', /\?tienda=/.test(u[1]) && !/\/p\//.test(u[1]), u[1]);
     sinErrores(p, 'Página de tienda'); await p.cerrar();
   },
+  async paginaAnuncio() { // v528: página de cada anuncio (tools/productos.mjs) con su foto, y el enlace que comparte la página
+    const os = require('os'), { execFileSync } = require('child_process'), now = Date.now(), D = 864e5;
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v528-')); fs.mkdirSync(path.join(d, 'tools'));
+    for (const f of ['productos.mjs', 'fs-auth.mjs']) fs.copyFileSync(path.join(__dirname, '../../tools', f), path.join(d, 'tools', f));
+    const jpg = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64'), J = (n, v) => { fs.writeFileSync(path.join(d, n), JSON.stringify(v)); return path.join(d, n) };
+    const env = { ...process.env, STORES_JSON: J('st.json', []), PRODUCTS_JSON: J('pr.json', []),
+      COMMUNITY_JSON: J('com.json', [{ id: 'c1', title: 'Plan Movil Pospago', text: 'Minutos ilimitados', price: 45000, zone: 'Centro', img: jpg, exp: now + D }, { id: 'c2', title: 'Vencido', exp: now - 1000 }, { id: 'c3', title: 'Dado de baja', exp: now + D, hid: true }]),
+      ADS_JSON: J('ads.json', [{ id: 'a1', type: 'arr', title: 'Casa de 3 habitaciones', price: 900000, zone: 'Centro', imgs: ['https://r2.example/u/1.webp'], f: { ptype: 'Casa' }, ts: now }, { id: 'a2', type: 'veh', title: 'Moto', price: 1, f: {}, ts: now, closed: true }, { id: 'a3', type: 'casa', title: 'Lote', price: 1, ts: now - 61 * D }]) };
+    execFileSync(process.execPath, [path.join(d, 'tools', 'productos.mjs')], { cwd: d, env, stdio: 'ignore' });
+    const c = fs.readFileSync(path.join(d, 'p', 'c', 'c1.html'), 'utf8'), a = fs.readFileSync(path.join(d, 'p', 'a', 'a1.html'), 'utf8');
+    check('v528: el clasificado tiene su página con su foto, título y precio para WhatsApp', /og:image" content="https:\/\/mipradera\.com\.co\/p\/img\/c-c1\.jpg"/.test(c) && /og:title" content="Plan Movil Pospago – \$\s45\.000"/.test(c) && fs.existsSync(path.join(d, 'p', 'img', 'c-c1.jpg')), c.slice(0, 400));
+    check('v528: el arriendo tiene su página con su foto, «Casa en arriendo» y el canon al mes', /og:image" content="https:\/\/r2\.example\/u\/1\.webp"/.test(a) && /Casa en arriendo · \$\s900\.000 al mes · Centro, Pradera/.test(a));
+    check('v528: al abrir la página pasa sola al anuncio', /location\.replace\("https:\/\/mipradera\.com\.co\/#\/c\/c1"\)/.test(c) && /location\.replace\("https:\/\/mipradera\.com\.co\/#\/a\/a1"\)/.test(a));
+    check('v528: los vencidos, dados de baja y arrendados o vendidos no tienen página; anuncios.json lista los que sí', fs.readFileSync(path.join(d, 'p', 'anuncios.json'), 'utf8') === '["a/a1","c/c1"]' && !fs.existsSync(path.join(d, 'p', 'c', 'c2.html')) && !fs.existsSync(path.join(d, 'p', 'c', 'c3.html')) && !fs.existsSync(path.join(d, 'p', 'a', 'a2.html')) && !fs.existsSync(path.join(d, 'p', 'a', 'a3.html')));
+    fs.rmSync(d, { recursive: true, force: true });
+    const p = await abrir({});
+    const u = await p.evaluate(() => { const v = [adUrl('a1'), aLink('c', 'c1')]; __aLinkSet(['a/a1', 'c/c1']); return v.concat([adUrl('a1'), aLink('c', 'c1'), adUrl('a9'), aLink('c', 'c9')]) });
+    check('v528: con la página creada, el enlace del anuncio es p/a/<id>.html y el del clasificado p/c/<id>.html', /\/p\/a\/a1\.html$/.test(u[2]) && /\/p\/c\/c1\.html$/.test(u[3]), u.join(' '));
+    check('v528: sin página (recién publicado) se conserva el enlace de siempre', /#\/a\/a1$/.test(u[0]) && u[1] === '' && /#\/a\/a9$/.test(u[4]) && u[5] === '', u.join(' '));
+    check('v528: «Compartir» del clasificado usa la página del anuncio', /aLink\('c',ad\.id\)/.test(fs.readFileSync(path.join(__dirname, '../../src/codigo/principal/17-cmg.js'), 'utf8')));
+    sinErrores(p, 'Página de anuncio'); await p.cerrar();
+  },
   async preciosViejos() { // v513: «Guardar precios» deja guardados los precios que se ven y borra los viejos (codePrices)
     const p = await abrir({ admin: true, seed: { 'meta/site': { name: 'Mi Pradera', comPrices: { c3: 2000, c7: 4000, c15: 6000, c30: 10000 }, codePrices: { store_1: 30000, home_1: 30000 } } } });
     await p.evaluate(() => { closeModal(1); at = 'cod'; view = 'admin'; render() }); await p.waitForTimeout(500);
