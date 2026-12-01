@@ -8,7 +8,7 @@ var GUIDES=[
   ['cla1','Elige qué vas a publicar','Toca «Publicar» y luego «Clasificado». Primero elige el tipo (Vendo, Arriendo, Busco…) y la categoría.'],
   ['cla2','Elige cómo se verá','Con foto (la que más llama la atención), solo texto con un color de fondo, o un video de YouTube o TikTok.'],
   ['cla3','Escribe tu anuncio','Pon un título claro, la descripción, el precio y el estado. Puedes subir varias fotos.'],
-  ['cla4','Tus datos y cuánto dura','Revisa tu nombre y tu WhatsApp. El anuncio gratis dura 24 horas; con un plan dura 3, 7, 15 o 30 días.']]},
+  ['cla4','Tus datos y cuánto dura','Revisa tu nombre y tu WhatsApp. El anuncio gratis dura '+qhGT()+'; con un plan dura 3, 7, 15 o 30 días.']]},
  {id:'cod',ic:'🔓',t:'Activar un rol con código',d:'Para publicar tiendas, servicios, inmuebles o noticias',f:'#cd-in',s:[
   ['cod1','Abre «Mis roles»','En «Mi cuenta» toca «Mis roles». Ahí ves los roles, cuánto cuestan y cómo pagarlos.'],
   ['cod2','Escribe tu código','Pega el código de 12 caracteres que te entregó el administrador y toca «Canjear código».'],

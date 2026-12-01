@@ -293,6 +293,15 @@
  },
  {
   "t": "js",
+  "tag": "<script id=\"v509-gratis-7-dias\">",
+  "f": "codigo/v509-gratis-7-dias.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
   "tag": "<script id=\"v218-cupos\">",
   "f": "codigo/v218-cupos.js"
  },
@@ -2135,6 +2144,69 @@
   "t": "js",
   "tag": "<script id=\"v508-estadisticas\">",
   "f": "codigo/v508-estadisticas.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "css",
+  "tag": "<style id=\"v510-burbujas-barrio-css\">",
+  "f": "estilos/v510-burbujas-barrio.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v510-burbujas-barrio\">",
+  "f": "codigo/v510-burbujas-barrio.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "css",
+  "tag": "<style id=\"v511-nuevo-desde-tu-visita-css\">",
+  "f": "estilos/v511-nuevo-desde-tu-visita.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v511-nuevo-desde-tu-visita\">",
+  "f": "codigo/v511-nuevo-desde-tu-visita.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v512-enlace-tienda-google\">",
+  "f": "codigo/v512-enlace-tienda-google.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "css",
+  "tag": "<style id=\"v514-botones-ventanas-dinamicos-css\">",
+  "f": "estilos/v514-botones-ventanas-dinamicos.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v514-botones-ventanas-dinamicos\">",
+  "f": "codigo/v514-botones-ventanas-dinamicos.js"
  },
  {
   "t": "txt",

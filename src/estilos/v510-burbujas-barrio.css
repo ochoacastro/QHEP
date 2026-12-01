@@ -1,0 +1,4 @@
+/* v510: burbujas de barrio arriba de las listas (una fila que se desliza de lado) */
+.chips.v510{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:4px 0 14px;padding:2px 2px 4px}
+.chips.v510::-webkit-scrollbar{display:none}
+.chips.v510 .chip{flex:none;white-space:nowrap;padding:8px 14px;font-size:14px}

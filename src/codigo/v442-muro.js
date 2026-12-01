@@ -77,7 +77,7 @@ function inst(){if(comView0)return true;if(typeof comView!=='function'||typeof r
  try{hubIc.muro=MURO_IC;BN.forEach(function(x){if(x[0]==='com'){x[1]='Muro';x[2]='muro'}})}catch(e){}nombre();try{if(view==='com')render()}catch(e){}return true}
 /* ---- ventana «¿Qué quieres publicar?» ---- */
 function opt(ic,t,d,attrs){return '<button type="button" class="muop" '+attrs+'><span class="muoi">'+ic+'</span><span><b>'+t+'</b><small>'+d+'</small></span></button>'}
-function pubWin(){modal('<h2>¿Qué quieres publicar?</h2><p class="muted">Gratis: 1 anuncio clasificado al día, que dura 24 horas.</p><div class="muops">'+
+function pubWin(){modal('<h2>¿Qué quieres publicar?</h2><p class="muted">Gratis: 1 anuncio clasificado al día, que dura '+qhGT()+qhGF()/* v509 */+'.</p><div class="muops">'+
  opt(IC.cm,'Anuncio clasificado','Vende, compra, arrienda o regala algo','data-act="cmxNew"')+
  opt(IC.store,'Mi negocio o tienda','Regístralo gratis: nombre, logo, dirección y teléfono','data-act="newShop"')+
  opt(IC.casa,'Inmueble','Casa, apartamento, local o lote en arriendo o venta','data-act="gdPub" data-v="inm"')+

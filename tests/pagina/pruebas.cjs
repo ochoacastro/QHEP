@@ -2237,6 +2237,137 @@ const PRUEBAS = {
     check('v508: las visitas del dueño a su tienda no se cuentan', await p.evaluate(h => window.__fake.docs['vistas/s1_' + h].v === 12 && !Object.keys(localStorage).some(k => /^qh_st_v_s1_/.test(k)), hoy));
     sinErrores(p, 'Estadísticas (dueño)'); await p.cerrar();
   },
+  async gratis7Dias() { // v509: el clasificado gratis dura 7 días hasta el 31 de marzo de 2027; después vuelve a 24 horas
+    const p = await abrir({}); await conCuenta(p); await p.waitForTimeout(300);
+    const t = await p.evaluate(() => ({ d: qhGD(), t: qhGT(), f: qhGF() }));
+    check('v509: hoy el gratis dura 7 días, hasta el 31 de marzo de 2027', t.d === 7 && t.t === '7 días' && t.f === ' (hasta el 31 de marzo de 2027)', JSON.stringify(t));
+    await p.evaluate(() => { const fa = firebase.auth(); fa.currentUser = { uid: 'uA', isAnonymous: false, email: 'ana@x.co' }; try { QH.comListen() } catch (e) {} const n = Date.now(); __fake.docs['community/c1'] = { id: 'c1', ownerKey: QH.key(), owner: 'Ana', pl: 'free', title: 'Vendo nevera', text: '', img: '', wa: '3155555233', link: '', cat: 'hog', ts: n - 2 * 864e5, exp: n - 864e5 }; __fake.notify('community/c1') }); await p.waitForTimeout(1700);
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'cmxRenew'; b.dataset.id = 'c1'; document.getElementById('app').appendChild(b); b.click() }); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => { const a = __fake.docs['community/c1']; return Math.round((a.exp - a.ts) / 36e5) });
+    check('v509: renovar el anuncio gratis lo deja 7 días (168 horas)', r === 168, String(r));
+    await p.evaluate(() => { qhPublicar() }); await p.waitForTimeout(300);
+    check('v509: «¿Qué quieres publicar?» dice que el gratis dura 7 días', await p.evaluate(() => /1 anuncio clasificado al día, que dura 7 días \(hasta el 31 de marzo de 2027\)/.test(document.getElementById('ov').textContent)));
+    await p.evaluate(() => { closeModal(1); __fake.docs['community/c1'].ts = Date.now() - 2 * 864e5; __fake.notify('community/c1') }); await p.waitForTimeout(1700);
+    await p.evaluate(() => { comForm() }); await p.waitForTimeout(500);
+    check('v509: en el formulario del clasificado el plan gratis dice «Dura 7 días»', await p.evaluate(() => /Dura 7 días \(hasta el 31 de marzo de 2027\)/.test(document.getElementById('ov').textContent) || [...document.querySelectorAll('#cm-p option')].some(o => o.textContent === 'Gratis · dura 7 días')));
+    await p.evaluate(() => { location.hash = '#/roles' }); await p.waitForTimeout(600);
+    check('v509: «Planes y precios» dice que el clasificado gratis dura 7 días', await p.evaluate(() => /1 clasificado al día, que dura 7 días/.test(document.getElementById('app').textContent) && /1 anuncio al día, dura 7 días/.test(document.getElementById('app').textContent)));
+    await p.evaluate(() => { const f = Date.parse('2027-04-01T05:00:01Z'); Date.now = () => f });
+    const d = await p.evaluate(() => ({ d: qhGD(), t: qhGT(), f: qhGF() }));
+    check('v509: desde el 1 de abril de 2027 el gratis vuelve a 24 horas', d.d === 1 && d.t === '24 horas' && d.f === '', JSON.stringify(d));
+    sinErrores(p, 'Gratis de 7 días'); await p.cerrar();
+  },
+  async burbujasBarrio() { // v510: burbujas de barrio arriba de las listas de tiendas, servicios, inmuebles y vehículos
+    const now = Date.now(), st = (id, n, zone, _o) => ({ id, name: n, cat: 'Ferreterías', wa: '3112223344', zone, ownerKey: 'k' + id, ownerUid: 'u' + id, products: [], _o }),
+      ad = (id, type, zone) => ({ id, type, title: 'Casa ' + id, price: 450000, zone, desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts: now, _o: 1, f: { ptype: 'Casa' } });
+    const seed = { 'stores/s1': st('s1', 'Ferretería Uno', 'Centro', 1), 'stores/s2': st('s2', 'Ferretería Dos', 'Centro', 2), 'stores/s3': st('s3', 'Ferretería Tres', 'La Esperanza', 3), 'stores/s4': st('s4', 'Ferretería Cuatro', 'Bolo Azul', 4),
+      'ads/a1': ad('a1', 'arr', 'Centro'), 'ads/a2': ad('a2', 'arr', 'San José'), 'ads/a3': ad('a3', 'veh', 'Centro') };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { view = 'home'; cat = 'Ferreterías'; render() }); await p.waitForTimeout(500);
+    const b = () => p.evaluate(() => [...document.querySelectorAll('.v510 .chip')].map(x => x.textContent + (x.getAttribute('aria-pressed') === 'true' ? '*' : '')).join('|'));
+    check('v510: arriba de la lista de tiendas salen Todos, las zonas y cada barrio con su número (primero el que más tiene)', await b() === 'Todos*|Zona urbana (3)|Zona rural (1)|Centro (2)|Bolo Azul (1)|La Esperanza (1)', await b());
+    check('v510: la fila va justo arriba de la lista', await p.evaluate(() => { const w = document.querySelector('.v510'); return !!w && w.nextElementSibling === document.getElementById('grid') }));
+    if (process.env.FOTO_V510) { await p.evaluate(() => document.querySelector('.v510').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V510 }) }
+    await p.evaluate(() => [...document.querySelectorAll('.v510 .chip')].find(x => /La Esperanza/.test(x.textContent)).click()); await p.waitForTimeout(500);
+    const n1 = await p.evaluate(() => document.querySelectorAll('#grid .shop').length);
+    check('v510: tocar un barrio deja solo sus tiendas, lo marca y pone el mismo barrio en el filtro', n1 === 1 && /La Esperanza \(1\)\*/.test(await b()) && await p.evaluate(() => zoneF === 'La Esperanza' && (document.getElementById('t-zone') || {}).value === 'La Esperanza'), n1 + ' ' + await b());
+    await p.evaluate(() => [...document.querySelectorAll('.v510 .chip')].find(x => /Zona rural/.test(x.textContent)).click()); await p.waitForTimeout(500);
+    check('v510: «Zona rural» deja solo las de corregimientos', await p.evaluate(() => zoneF === '@rur' && document.querySelectorAll('#grid .shop').length === 1));
+    await p.evaluate(() => [...document.querySelectorAll('.v510 .chip')].find(x => x.textContent === 'Todos').click()); await p.waitForTimeout(500);
+    check('v510: «Todos» quita el filtro', await p.evaluate(() => zoneF === '' && document.querySelectorAll('#grid .shop').length === 4));
+    await p.evaluate(() => { zoneF = ''; view = 'arr'; render() }); await p.waitForTimeout(500);
+    check('v510: en Arriendos salen los barrios de los arriendos', await b() === 'Todos*|Centro (1)|San José (1)', await b());
+    check('v510: la fila de arriendos va arriba de la lista', await p.evaluate(() => { const w = document.querySelector('.v510'); return !!w && w.nextElementSibling === document.getElementById('adgrid') }));
+    await p.evaluate(() => { view = 'veh'; render() }); await p.waitForTimeout(500);
+    check('v510: con un solo barrio (vehículos en Centro) no sale la fila', await p.evaluate(() => !document.querySelector('.v510')));
+    await p.evaluate(() => { view = 'home'; cat = ''; shopsOpen = false; render() }); await p.waitForTimeout(500);
+    check('v510: en el inicio no sale la fila', await p.evaluate(() => !document.querySelector('.v510')));
+    sinErrores(p, 'Burbujas de barrio'); await p.cerrar();
+  },
+  async nuevoDesdeTuVisita() { // v511: «Nuevo desde tu última visita» en «Lo más reciente» y aviso en la campana
+    const now = Date.now(), H = 36e5, D = 864e5;
+    const ad = (id, ts) => ({ id, type: 'arr', title: 'Casa ' + id, price: 450000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts, _o: 1, f: { ptype: 'Casa' } });
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], ts: now - 10 * D, _o: 1 },
+      'ads/a1': ad('a1', now - H), 'ads/a2': ad('a2', now - 5 * D),
+      'community/c1': { id: 'c1', ownerKey: 'kC', owner: 'Luis', pl: 'free', op: 'vendo', title: 'Vendo bicicleta', text: '', price: 0, img: '', cat: 'var', ts: now - 2 * H, exp: now + 5 * D } };
+    const p = await abrir({ seed });
+    check('v511: en la primera visita no se marca nada', await p.evaluate(() => !document.querySelector('.v511s,.tdr.v511')));
+    await conCuenta(p);
+    await p.evaluate(D => { localStorage.setItem('qh_ultvis', JSON.stringify({ prev: 0, ult: Date.now() - 2 * D })); const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'qh_ultvis') return f.call(this, k, v) } }, D); // como si la última visita hubiera terminado hace 2 días
+    const url = p.url().split('?')[0].split('#')[0];
+    await p.goto(url + '?r=1'); await p.waitForTimeout(3500);
+    const r = await p.evaluate(() => ({ s: (document.querySelector('.v511s') || {}).textContent || '', n: [...document.querySelectorAll('.tdr.v511')].map(b => b.dataset.id).sort().join(',') }));
+    check('v511: «Lo más reciente» dice cuántas publicaciones nuevas hay desde la última visita', /^2 publicaciones nuevas desde tu última visita \(hace 2 días\)$/.test(r.s), r.s);
+    check('v511: solo las publicaciones nuevas llevan la marca «Nuevo»', r.n === 'a1,c1', r.n);
+    if (process.env.FOTO_V511) { await p.evaluate(() => document.querySelector('.v511s').scrollIntoView({ block: 'start' })); await p.evaluate(() => scrollBy(0, -80)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V511 }) }
+    const nf = await p.evaluate(() => (JSON.parse(localStorage.getItem('qh_notif') || '[]')).filter(n => /publicaciones nuevas desde tu última visita/.test(n.m)).length);
+    check('v511: quien tiene cuenta recibe el aviso en la campana', nf === 1, String(nf));
+    await p.goto(url + '?r=2'); await p.waitForTimeout(3500);
+    const r2 = await p.evaluate(() => ({ s: !!document.querySelector('.v511s'), nf: (JSON.parse(localStorage.getItem('qh_notif') || '[]')).filter(n => /publicaciones nuevas/.test(n.m)).length }));
+    check('v511: al recargar en la misma visita se siguen viendo las nuevas, sin repetir el aviso de la campana', r2.s && r2.nf === 1, JSON.stringify(r2));
+    sinErrores(p, 'Nuevo desde tu visita'); await p.cerrar();
+  },
+  async paginaTiendaGoogle() { // v512: página de cada tienda (tools/productos.mjs) y el enlace que comparte la página
+    const os = require('os'), { execFileSync } = require('child_process');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v512-')); fs.mkdirSync(path.join(d, 'tools'));
+    for (const f of ['productos.mjs', 'fs-auth.mjs']) fs.copyFileSync(path.join(__dirname, '../../tools', f), path.join(d, 'tools', f));
+    fs.writeFileSync(path.join(d, 'st.json'), JSON.stringify([{ id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', desc: 'Todo para tu casa', zone: 'Centro', addr: 'Calle 5 #8-20', wa: '3112223344', hrs: { 0: '08:00-18:00' } }, { id: 's2', name: 'Oculta', hidden: true }]));
+    fs.writeFileSync(path.join(d, 'pr.json'), JSON.stringify([{ id: 'p1', sid: 's1', name: 'Martillo', price: 20000 }]));
+    execFileSync(process.execPath, [path.join(d, 'tools', 'productos.mjs')], { cwd: d, env: { ...process.env, STORES_JSON: path.join(d, 'st.json'), PRODUCTS_JSON: path.join(d, 'pr.json') }, stdio: 'ignore' });
+    const h = fs.readFileSync(path.join(d, 'p', 's1.html'), 'utf8'), ld = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+    check('v512: cada tienda visible tiene su página con nombre, dirección, teléfono, horario y productos', /<h1>Ferretería El Tornillo<\/h1>/.test(h) && /Calle 5 #8-20/.test(h) && /311 222 3344/.test(h) && /Lunes: 8:00 a\. m\. a 6:00 p\. m\./.test(h) && /Martillo/.test(h));
+    check('v512: la página trae los datos de la tienda para Google (Store, dirección, teléfono y horario)', ld['@type'] === 'Store' && ld.address.addressLocality === 'Pradera' && ld.telephone === '+57 311 222 3344' && ld.openingHoursSpecification[0].dayOfWeek === 'Monday');
+    check('v512: la página solo pasa sola a la tienda cuando el enlace trae ?a=1', /\[\?&\]a=1/.test(h) && /location\.replace\("https:\/\/mipradera\.com\.co\/\?tienda=s1"\)/.test(h));
+    check('v512: las tiendas ocultas no tienen página; tiendas.json y el sitemap listan las que sí', !fs.existsSync(path.join(d, 'p', 's2.html')) && fs.readFileSync(path.join(d, 'p', 'tiendas.json'), 'utf8') === '["s1"]' && /p\/s1\.html/.test(fs.readFileSync(path.join(d, 'p', 'sitemap.xml'), 'utf8')));
+    fs.rmSync(d, { recursive: true, force: true });
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 },
+      'stores/s2': { id: 's2', name: 'Panadería Nueva', cat: 'Panaderías', wa: '3112223345', zone: 'Centro', ownerKey: 'k2', ownerUid: 'u2', products: [], _o: 2 } };
+    const p = await abrir({ seed });
+    const u = await p.evaluate(() => { __sLinkSet(['s1']); return [storeUrl('s1'), storeUrl('s2')] });
+    check('v512: el enlace de una tienda con página es p/<tienda>.html?a=1', /\/p\/s1\.html\?a=1$/.test(u[0]), u[0]);
+    check('v512: una tienda sin página conserva el enlace de siempre', /\?tienda=/.test(u[1]) && !/\/p\//.test(u[1]), u[1]);
+    sinErrores(p, 'Página de tienda'); await p.cerrar();
+  },
+  async preciosViejos() { // v513: «Guardar precios» deja guardados los precios que se ven y borra los viejos (codePrices)
+    const p = await abrir({ admin: true, seed: { 'meta/site': { name: 'Mi Pradera', comPrices: { c3: 2000, c7: 4000, c15: 6000, c30: 10000 }, codePrices: { store_1: 30000, home_1: 30000 } } } });
+    await p.evaluate(() => { closeModal(1); at = 'cod'; view = 'admin'; render() }); await p.waitForTimeout(500);
+    const v = await p.evaluate(() => (document.getElementById('cp-merc1-1') || {}).value);
+    check('v513: el panel muestra los precios que ve la gente (Comerciante un negocio, 1 mes: 25000)', v === '25000', String(v));
+    await p.evaluate(() => document.querySelector('[data-act="codePrices"]').click()); await p.waitForTimeout(1500);
+    const d = await p.evaluate(() => window.__fake.docs['meta/site']);
+    check('v513: al guardar quedan guardados los precios de hoy y se borran los viejos', d && d.accPrices && d.accPrices.merc1_1 === 25000 && d.accPrices.home1_1 === 15000 && !('codePrices' in d) && d.comPrices.c3 === 2000 && d.name === 'Mi Pradera', JSON.stringify(d).slice(0, 300));
+    sinErrores(p, 'Precios viejos'); await p.cerrar();
+  },
+  async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
+    const p = await abrir({ seed });
+    const anim = sel => p.evaluate(s => [...document.querySelectorAll(s)].filter(b => b.getAnimations().some(a => a.constructor.name === 'Animation')).length, sel); // solo las de element.animate (v514), no las transiciones de CSS
+    await p.evaluate(() => { view = 'serv'; render() }); await p.waitForTimeout(60);
+    const n1 = await anim('#app .btn, #app .chip');
+    check('v514: la primera vez que se entra a una pantalla, sus botones aparecen en cascada', n1 >= 2, String(n1));
+    const d = await p.evaluate(() => { const l = [...document.querySelectorAll('#app .btn, #app .chip')].map(b => b.getAnimations()[0]).filter(Boolean).map(a => a.effect.getTiming().delay); return [Math.min(...l), Math.max(...l)] });
+    check('v514: los botones salen uno tras otro (cada uno con su retraso)', d[1] > d[0], JSON.stringify(d));
+    await p.waitForTimeout(600);
+    await p.evaluate(() => { view = 'home'; render() }); await p.waitForTimeout(400);
+    await p.evaluate(() => { view = 'serv'; render() }); await p.waitForTimeout(60);
+    check('v514: al volver a la misma pantalla los botones ya no se mueven', await anim('#app .btn, #app .chip') === 0);
+    check('v514: la barra de abajo no se mueve', await anim('#bnav button') === 0);
+    await p.evaluate(() => modal('<h2>Prueba</h2><p>Uno</p><p>Dos</p><button class="btn">Listo</button>')); await p.waitForTimeout(40);
+    const m = await p.evaluate(() => ({ m: document.querySelector('#ov .modal').getAnimations().length, h: [...document.querySelectorAll('#ov .modal > *')].filter(c => c.getAnimations().length).length }));
+    check('v514: la ventana entra con su movimiento y su contenido en cascada', m.m >= 1 && m.h >= 3, JSON.stringify(m));
+    await p.evaluate(() => closeModal(1)); await p.waitForTimeout(60);
+    const g = await p.evaluate(() => { const x = document.querySelector('.mvg'); return x ? getComputedStyle(x).animationName : '' });
+    check('v514: al cerrar, la ventana se va hacia abajo', g === 'v514-out', g);
+    sinErrores(p, 'Botones y ventanas'); await p.cerrar();
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs\//, r => r.fulfill({ body: /app-compat/.test(r.request().url()) ? FB : '', contentType: 'application/javascript' }));
+    await ctx.route(/google\.com\/recaptcha|workers\.dev|googleapis|firebaseio|accounts\.google|cdnjs|ytimg|fonts\.|maps\./, r => r.fulfill({ status: 500, body: '' }));
+    await ctx.addInitScript(() => localStorage.setItem('qh_cookies', '1'));
+    const q = await ctx.newPage(); await q.goto(base + '/index.html'); await q.waitForTimeout(2500);
+    await q.evaluate(() => { view = 'serv'; render(); modal('<h2>Prueba</h2><p>Uno</p>') }); await q.waitForTimeout(40);
+    check('v514: con «reducir movimiento» no se mueve nada', await q.evaluate(() => [...document.querySelectorAll('#app .btn, #app .chip, #ov .modal, #ov .modal > *')].every(b => !b.getAnimations().some(a => a instanceof Animation && !(a instanceof CSSAnimation)))));
+    await ctx.close();
+  },
 };
 
 (async () => {

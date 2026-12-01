@@ -884,6 +884,7 @@ html.dark .pnbd{filter:hue-rotate(180deg) invert(1)}
 .qh-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 
+
 <style id="v220-menu-css">
 /* v220: las rayitas del menu (☰) siempre visibles en modo oscuro, tanto con el modo oscuro nuevo (v219) como con el anterior
    (invertido), que queda de respaldo si el script v219 no funciona en algun navegador. Un color claro se ve igual en ambos casos. */
@@ -2777,6 +2778,23 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  try{if(document.querySelector('.overlay')&&typeof closeModal==='function')closeModal(1)}catch(_){}
  var t=document.createElement('button');t.hidden=true;t.dataset.act=v==='serv'?'serv':'miniTab';t.dataset.v=v;document.body.appendChild(t);t.click();t.remove();window.scrollTo(0,0)});
 </script>
+<script id="v509-gratis-7-dias">/* v509: CLASIFICADO GRATIS DE 7 DÍAS POR UN TIEMPO. Decisión de la dueña (1 de diciembre de 2026): para llenar la página,
+   el clasificado gratis dura 7 días en vez de 24 horas hasta la fecha FIN. Sigue siendo 1 gratis al día (comFreeWait no
+   cambia), así que una persona puede tener hasta 7 gratis a la vez. Los planes pagados, el obituario y el rol Comunidad
+   no cambian. Después de FIN todo vuelve solo a 24 horas (lo publicado antes conserva sus 7 días).
+   - qhGD(): días que dura el gratis hoy (7 o 1). Lo usan 17-cmg.js (publicar, publicar al entrar, renovar) y v262.
+   - qhGT(): el texto «7 días» o «24 horas» para los avisos, el carrusel, «Planes y precios», las guías y «¿Qué quieres publicar?».
+   - qhGF(): « (hasta el 31 de marzo de 2027)» mientras dure; vacío después.
+   Reglas v58: el gratis puede durar hasta 7 días y 1 hora (antes 25 horas).
+   Para terminarla antes o alargarla: cambiar FIN (y el texto de FINTXT). No quitar este archivo: los demás lo llaman. */
+(function(){
+var FIN=Date.parse('2027-04-01T00:00:00-05:00'),FINTXT='31 de marzo de 2027';
+function on(){return Date.now()<FIN}
+window.qhGD=function(){return on()?7:1};
+window.qhGT=function(){return on()?'7 días':'24 horas'};
+window.qhGF=function(){return on()?' (hasta el '+FINTXT+')':''};
+})();
+</script>
 <script id="v218-cupos">
 /* v218: cuantas publicaciones te quedan, para el numero en la esquina de "Mi cuenta".
    com  = clasificados que puedes publicar ahora: 1 gratis cada 24 h + lo que te queda de cada plan activo; rol Comunidad = sin limite (∞).
@@ -3035,7 +3053,7 @@ var GUIDES=[
   ['cla1','Elige qué vas a publicar','Toca «Publicar» y luego «Clasificado». Primero elige el tipo (Vendo, Arriendo, Busco…) y la categoría.'],
   ['cla2','Elige cómo se verá','Con foto (la que más llama la atención), solo texto con un color de fondo, o un video de YouTube o TikTok.'],
   ['cla3','Escribe tu anuncio','Pon un título claro, la descripción, el precio y el estado. Puedes subir varias fotos.'],
-  ['cla4','Tus datos y cuánto dura','Revisa tu nombre y tu WhatsApp. El anuncio gratis dura 24 horas; con un plan dura 3, 7, 15 o 30 días.']]},
+  ['cla4','Tus datos y cuánto dura','Revisa tu nombre y tu WhatsApp. El anuncio gratis dura '+qhGT()+'; con un plan dura 3, 7, 15 o 30 días.']]},
  {id:'cod',ic:'🔓',t:'Activar un rol con código',d:'Para publicar tiendas, servicios, inmuebles o noticias',f:'#cd-in',s:[
   ['cod1','Abre «Mis roles»','En «Mi cuenta» toca «Mis roles». Ahí ves los roles, cuánto cuestan y cómo pagarlos.'],
   ['cod2','Escribe tu código','Pega el código de 12 caracteres que te entregó el administrador y toca «Canjear código».'],
@@ -3970,13 +3988,13 @@ function big(o){var cv=document.createElement('canvas');cv.width=W;cv.height=H;d
 /* v265: cupo propio del obituario (pl 'obi'): 3 días gratis, 1 al día por persona, sin gastar el anuncio gratis del día */
 function obiToday(){try{var n=Date.now();return comMine().some(function(a){return a.pl==='obi'&&n-(a.ts||0)<864e5})}catch(e){return false}}
 function plan(){try{if(accOn('comu'))return 'comu';var t=comTiers().filter(function(u){return COM_DAYS[u]-comUsed(u)>0});if(t.length)return t[0];if(!obiToday())return 'obi';return comFreeWait()?'':'free'}catch(e){return 'obi'}}
-function durTxt(){var pl=(typeof S!=='undefined'&&S.user)?plan():'obi';return pl==='comu'?'Con tu rol Comunidad dura 30 días.':pl==='obi'?'Es gratis y dura 3 días.':pl==='free'?'Ya publicaste un obituario hoy: este usará tu anuncio gratis del día y dura 24 horas.':pl?'Con tu plan dura '+COM_DAYS[pl]+' días.':'Hoy ya publicaste un obituario y usaste tu anuncio gratis: podrás publicar mañana.'}
+function durTxt(){var pl=(typeof S!=='undefined'&&S.user)?plan():'obi';return pl==='comu'?'Con tu rol Comunidad dura 30 días.':pl==='obi'?'Es gratis y dura 3 días.':pl==='free'?'Ya publicaste un obituario hoy: este usará tu anuncio gratis del día y dura '+qhGT()+'.'/* v509 */:pl?'Con tu plan dura '+COM_DAYS[pl]+' días.':'Hoy ya publicaste un obituario y usaste tu anuncio gratis: podrás publicar mañana.'}
 async function publish(b){var o=vals(),er=document.getElementById('ob-err'),m=check(o);if(m){er.textContent=m;return}
  if(!S.user){CMO=o;return need(function(){form2()})}
  var pl=plan();if(!pl){er.textContent='Hoy ya publicaste un obituario y usaste tu anuncio gratis. Puedes publicarlo mañana o activar un plan de Clasificados o el rol Comunidad.';return}
  b.disabled=true;er.textContent='Preparando la imagen…';await fready();var img=big(o);try{if(typeof r2up==='function')img=await r2up(img)}catch(e){}
  if(String(img).length>790000){b.disabled=false;er.textContent='La imagen quedó muy pesada. Prueba con otra foto.';return}
- var ex=exTxt(o),now=Date.now(),DAYMS=86400000,days=pl==='free'?1:pl==='obi'?3:pl==='comu'?30:COM_DAYS[pl],
+ var ex=exTxt(o),now=Date.now(),DAYMS=86400000,days=pl==='free'?qhGD()/* v509 */:pl==='obi'?3:pl==='comu'?30:COM_DAYS[pl],
   tx=(o.msg+(o.bn?'\n'+dmy(o.bn)+' - '+dmy(o.dd):(o.dd.length===4?'\nFalleció en ':'\nFalleció el ')+dmy(o.dd))+(ex?'\nExequias: '+[ex.a,ex.b].filter(Boolean).join(', '):'')).slice(0,500),
   a={id:'c'+now.toString(36)+Math.random().toString(36).slice(2,6),ownerKey:QH.key(),owner:(o.by||S.user.name||'Familia').slice(0,30),title:('Obituario: '+o.nm).slice(0,80),text:tx,img:img,wa:o.wa,link:'',pl:pl,ts:now,exp:now+days*DAYMS,op:'',cat:'com',sub:'Obituarios',price:0,zone:'Pradera',cond:'',imgs:[]};
  er.textContent='Publicando…';try{await QH.comPut(a);closeModal(1);view='com';render();scrollTo(0,0);toast('Obituario publicado')}catch(e){b.disabled=false;er.textContent=(e&&e.m)||(e&&e.code==='permission-denied'?'No se pudo publicar. Revisa que tu cuenta esté verificada.':'No se pudo publicar. Revisa tu internet.')}}
@@ -4438,7 +4456,7 @@ window.hubCar=function(){
  try{g=bizCta('none')}catch(e){}/* v389: antes reemplazaba bizSt un momento */
  if(g)L.push(g);if(b&&b!==g)L.push(b);
  var pc='';try{pc=typeof pubCta==='function'?pubCta():''}catch(e){}/* v386: el aviso azul «Publica tu anuncio gratis» (el mismo de Notificaciones) va de primero */
- if(pc)L.unshift(pc);else L.push(slide('bzk','Publica un anuncio en los clasificados',(typeof hubIc!=='undefined'&&hubIc.mega?'<svg class="qi" viewBox="0 0 24 24" aria-hidden="true">'+hubIc.mega+'</svg>':''),'GRATIS','¿Quieres publicar un anuncio en los clasificados?','Vende, compra o avisa algo a tus vecinos de Pradera.',['1 anuncio gratis al día que dura 24 horas','Con fotos, precio y tu WhatsApp','Celulares, muebles, ropa, empleo y más'],'cmxNew','','Publicar mi anuncio','com','Ver clasificados'));/* v307 */
+ if(pc)L.unshift(pc);else L.push(slide('bzk','Publica un anuncio en los clasificados',(typeof hubIc!=='undefined'&&hubIc.mega?'<svg class="qi" viewBox="0 0 24 24" aria-hidden="true">'+hubIc.mega+'</svg>':''),'GRATIS','¿Quieres publicar un anuncio en los clasificados?','Vende, compra o avisa algo a tus vecinos de Pradera.',['1 anuncio gratis al día que dura '+qhGT()/* v509 */,'Con fotos, precio y tu WhatsApp','Celulares, muebles, ropa, empleo y más'],'cmxNew','','Publicar mi anuncio','com','Ver clasificados'));/* v307 */
  L.push(slide('bzh','Arrienda o vende tu casa',IH,'INMUEBLES','¿Quieres arrendar o vender tu casa?','Publícala en Mi Pradera y que tus vecinos la vean.',['Fotos, precio y ubicación en el mapa','Te escriben directo a tu WhatsApp','Casas, apartamentos, locales y lotes'],'gdPub','inm','Publicar mi inmueble','arr','Ver inmuebles'));
  L.push(slide('bzv','Vende tu moto o carro',IV,'VEHÍCULOS','¿Vendes tu moto o tu carro?','Publícalo y llega a los compradores de Pradera.',['Fotos, precio, modelo y kilometraje','Te escriben directo a tu WhatsApp','Motos, carros, camionetas y más'],'gdPub','veh','Publicar mi vehículo','veh','Ver vehículos'));
  var d='';for(var i=0;i<L.length;i++)d+='<button type="button" data-bzdot="'+i+'" aria-label="Anuncio '+(i+1)+' de '+L.length+'"'+(i?'':' aria-current="true"')+'></button>';
@@ -5770,12 +5788,12 @@ function card(k,t,d,body){var i=ORD.indexOf(k);return '<section class="rlpc" dat
 window.rolesPubView=function(){setTimeout(flechas,0);var u=null,pr=null,nota='';try{u=S.user}catch(e){}try{pr=promoOn()}catch(e){}try{nota=payNote(0)}catch(e){nota='Pago único. No se renueva solo.'}
  var cta=u?'<button type="button" class="btn pink" data-act="codesModal">Activar un rol</button>'
   :'<button type="button" class="btn pink" data-act="regForm">Crear mi cuenta gratis</button><button type="button" class="btn ghost" data-act="loginForm">Ya tengo cuenta</button>';
- var cl='';try{cl='<div class="rlpw"><table class="rlpt"><thead><tr><th scope="col">Plan</th><th scope="col">Qué incluye</th><th scope="col">Precio</th></tr></thead><tbody><tr><th scope="row">Gratis</th><td>1 anuncio al día, dura 24 horas</td><td>Gratis</td></tr>'+
+ var cl='';try{cl='<div class="rlpw"><table class="rlpt"><thead><tr><th scope="col">Plan</th><th scope="col">Qué incluye</th><th scope="col">Precio</th></tr></thead><tbody><tr><th scope="row">Gratis</th><td>1 anuncio al día, dura '+qhGT()+qhGF()/* v509 */+'</td><td>Gratis</td></tr>'+
   COM_USES.map(function(c){return '<tr><th scope="row">'+esc(COMU[c].n)+'</th><td>'+COM_DAYS[c]+' anuncios al día durante '+COM_DAYS[c]+' días</td><td>'+money(comPrice(c))+'</td></tr>'}).join('')+'</tbody></table></div>'}catch(e){}
  return '<div class="rlp"><div class="hubbar"><button class="btn ghost" data-act="hubHome">← Inicio</button></div>'+
   '<div class="shead"><div><h2>Planes y precios</h2><p class="muted">Mira qué puedes publicar en Mi Pradera, qué ofrece cada plan y cuánto cuesta. Para publicar necesitas una cuenta; crearla es gratis.</p></div></div>'+
   barra()+(pr?'<p class="rlpp"><b>Promoción:</b> '+pr.pct+'% de descuento en los roles pagados hasta el '+new Date(pr.until).toLocaleDateString('es-CO')+'.</p>':'')+
-  card('free','Gratis con tu cuenta','No necesitas ningún plan para esto.',li(['Registrar tu negocio: nombre, logo, dirección, teléfono, descripción y 3 fotos del lugar','Publicar 1 clasificado al día, que dura 24 horas','Calificar tiendas, productos y servicios']))+
+  card('free','Gratis con tu cuenta','No necesitas ningún plan para esto.',li(['Registrar tu negocio: nombre, logo, dirección, teléfono, descripción y 3 fotos del lugar','Publicar 1 clasificado al día, que dura '+qhGT()+qhGF()/* v509 */,'Calificar tiendas, productos y servicios']))+
   card('merc','Comerciante','Para vender con tu tienda: productos con fotos y precios, y más.',li(['Tienda con productos, fotos y precios','Comidas, peluquería y servicios','Inmuebles y vehículos incluidos','Hasta 10 fotos del lugar y un video','Con «Varios negocios» por 6 meses o más: tu tienda sale destacada'])+tabla('merc','Un negocio','Varios negocios')+'<p class="rlpn">Un negocio: 1 tienda con productos, 1 servicio, 1 inmueble y 1 vehículo. Varios negocios: sin límite.</p>')+
   card('home','Vendedor de inmuebles','Para arrendar o vender casa, apartamento, habitación, local o lote.',li(['Anuncio con fotos, precio y ubicación en el mapa','Un inmueble: para el dueño de una sola propiedad (uno a la vez)','Varios inmuebles: inmobiliarias y dueños de varias propiedades, sin límite'])+tabla('home','Un inmueble','Varios inmuebles'))+
   card('car','Vendedor de vehículos','Para vender carro, moto, bicicleta u otro vehículo.',li(['Anuncio con fotos y precio','Un vehículo: para quien vende su carro o su moto (uno a la vez)','Varios vehículos: concesionarios y negocios de vehículos, sin límite'])+tabla('car','Un vehículo','Varios vehículos'))+
@@ -6282,7 +6300,7 @@ var t=0;new MutationObserver(function(){if(t)return;t=1;requestAnimationFrame(fu
 var IC='<svg class="qi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 8a5 5 0 0 1 0 8"/><path d="M18 5a9 9 0 0 1 0 14"/></svg>';
 var CK='<svg class="qi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 window.pubCta=function(){if(typeof MODE!=='undefined'&&MODE==='admin')return '';var li=function(x){return '<li>'+CK+'<span>'+x+'</span></li>'};
- return '<section class="bzc bzq" aria-label="Publica tu anuncio gratis"><div class="bzi" aria-hidden="true">'+IC+'</div><div class="bzt"><em>GRATIS</em><h3>Publica tu anuncio gratis</h3><p>Vende, arrienda, busca o regala algo. Tus vecinos te escriben directo a tu WhatsApp.</p><ul>'+li('Un anuncio gratis cada día')+li('Dura 24 horas a la vista de todos')+li('Con fotos o con video')+'</ul><button type="button" class="btn bzb" data-act="cmxNew">Publicar anuncio gratis</button></div></section>'};
+ return '<section class="bzc bzq" aria-label="Publica tu anuncio gratis"><div class="bzi" aria-hidden="true">'+IC+'</div><div class="bzt"><em>GRATIS</em><h3>Publica tu anuncio gratis</h3><p>Vende, arrienda, busca o regala algo. Tus vecinos te escriben directo a tu WhatsApp.</p><ul>'+li('Un anuncio gratis cada día')+li('Dura '+qhGT()+' a la vista de todos')/* v509 */+li('Con fotos o con video')+'</ul><button type="button" class="btn bzb" data-act="cmxNew">Publicar anuncio gratis</button></div></section>'};
 document.head.insertAdjacentHTML('beforeend','<style id="v380-css">.bzq{background:linear-gradient(135deg,#0b4fa8 0%,#0071e3 55%,#38bdf8 100%)}.bzq .bzb,.bzq .btn.bzb,html.dark .bzq .btn.bzb{color:#0b4fa8!important}'+
  '.cml{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}.cml label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid #d2d2d7;cursor:pointer;font-weight:500}.cml input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#0071e3}.cml span{display:flex;flex-direction:column;gap:2px}.cml small{font-size:13px;color:#6e6e73;font-weight:400}.cml i{font-style:normal}.cml label:has(input:checked){border-color:#0071e3;background:#eef5ff}'+
  'html.dark .cml label{border-color:#3a3a3c}html.dark .cml small{color:#a1a1a6}html.dark .cml label:has(input:checked){border-color:#4da3ff;background:#0b2340}</style>');
@@ -6837,7 +6855,7 @@ function inst(){if(comView0)return true;if(typeof comView!=='function'||typeof r
  try{hubIc.muro=MURO_IC;BN.forEach(function(x){if(x[0]==='com'){x[1]='Muro';x[2]='muro'}})}catch(e){}nombre();try{if(view==='com')render()}catch(e){}return true}
 /* ---- ventana «¿Qué quieres publicar?» ---- */
 function opt(ic,t,d,attrs){return '<button type="button" class="muop" '+attrs+'><span class="muoi">'+ic+'</span><span><b>'+t+'</b><small>'+d+'</small></span></button>'}
-function pubWin(){modal('<h2>¿Qué quieres publicar?</h2><p class="muted">Gratis: 1 anuncio clasificado al día, que dura 24 horas.</p><div class="muops">'+
+function pubWin(){modal('<h2>¿Qué quieres publicar?</h2><p class="muted">Gratis: 1 anuncio clasificado al día, que dura '+qhGT()+qhGF()/* v509 */+'.</p><div class="muops">'+
  opt(IC.cm,'Anuncio clasificado','Vende, compra, arrienda o regala algo','data-act="cmxNew"')+
  opt(IC.store,'Mi negocio o tienda','Regístralo gratis: nombre, logo, dirección y teléfono','data-act="newShop"')+
  opt(IC.casa,'Inmueble','Casa, apartamento, local o lote en arriendo o venta','data-act="gdPub" data-v="inm"')+
@@ -8960,6 +8978,167 @@ document.head.insertAdjacentHTML('beforeend','<style id="v508-css">.v508{margin:
  '.v508h{margin:8px 0 0;font-size:13px;opacity:.8}.v508e{margin:0;font-size:14px;opacity:.8}</style>');
 })();
 </script>
+<style id="v510-burbujas-barrio-css">/* v510: burbujas de barrio arriba de las listas (una fila que se desliza de lado) */
+.chips.v510{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:4px 0 14px;padding:2px 2px 4px}
+.chips.v510::-webkit-scrollbar{display:none}
+.chips.v510 .chip{flex:none;white-space:nowrap;padding:8px 14px;font-size:14px}
+</style>
+<script id="v510-burbujas-barrio">/* v510: BURBUJAS DE BARRIO ARRIBA DE LAS LISTAS. Recomendación aceptada por la dueña (1 de diciembre de 2026).
+   En Tiendas (y cada categoría de tiendas), Servicios, Arriendos, Ventas de inmuebles y Vehículos sale, justo arriba de la
+   lista, una fila que se desliza de lado con «Todos», «Zona urbana (n)», «Zona rural (n)» y cada barrio o corregimiento que
+   tiene publicaciones, con cuántas tiene: «Centro (12)». Primero los que más tienen. Tocar una burbuja filtra la lista igual
+   que la lista «Barrio» de los filtros (misma variable zoneF, v317 y v500); tocar «Todos» lo quita.
+   Los números cuentan lo que se vería con los demás filtros puestos (categoría, búsqueda, tipo…), sin contar el barrio.
+   Solo sale si hay publicaciones en 2 lugares o más. No sale en el inicio ni en el Muro.
+   Para quitarlo: borrar este archivo y v510-burbujas-barrio.css de src/orden.json. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+/* la lista de la vista actual, con los demás filtros pero sin el de barrio */
+function lista(){var z=zoneF,l=null;zoneF='';
+ try{if(view==='home'&&!(typeof hubOn==='function'&&hubOn()))l=filtered();
+  else if(view==='serv')l=(S.services||[]).filter(function(x){return vis(x)});
+  else if(typeof ADT==='object'&&ADT[view]&&typeof adLst==='function')l=adLst(view).l}catch(e){l=null}
+ zoneF=z;return l}
+function destino(){var a=document.getElementById('app');if(!a)return null;
+ if(view==='home')return a.querySelector('#grid');if(view==='serv')return a.querySelector('.grid');return a.querySelector('#adgrid')}
+function html(l){var c={};l.forEach(function(x){var z=String(x.zone||'').trim();if(z)c[z]=(c[z]||0)+1});
+ var zs=Object.keys(c);if(zs.length<2)return '';
+ zs.sort(function(a,b){return c[b]-c[a]||a.localeCompare(b,'es')});
+ var u=0,r=0;zs.forEach(function(z){var k=typeof znArea==='function'?znArea(z):'';if(k==='urb')u+=c[z];else if(k==='rur')r+=c[z]});
+ var b=function(v,t){return '<button type="button" class="chip" data-v510="'+E(v)+'" aria-pressed="'+(zoneF===v)+'">'+E(t)+'</button>'};
+ var h=b('','Todos');if(u&&r){h+=b('@urb','Zona urbana ('+u+')')+b('@rur','Zona rural ('+r+')')}
+ zs.forEach(function(z){h+=b(z,z+' ('+c[z]+')')});
+ if(zoneF&&zoneF[0]!=='@'&&!c[zoneF])h+=b(zoneF,zoneF+' (0)');
+ return '<div class="chips left v510" role="group" aria-label="Filtrar por barrio">'+h+'</div>'}
+function poner(){var app=document.getElementById('app');if(!app||typeof view==='undefined')return;
+ var w=app.querySelector('.v510'),d=destino(),l=d?lista():null,h=l?html(l):'';
+ if(!h){if(w)w.remove();return}
+ if(w&&w.nextElementSibling===d&&w.outerHTML===h)return;
+ var sl=w?w.scrollLeft:0;if(w)w.remove();d.insertAdjacentHTML('beforebegin',h);
+ var n=d.previousElementSibling;if(n&&sl)n.scrollLeft=sl}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-v510]');if(!b)return;
+ var v=b.getAttribute('data-v510');zoneF=(zoneF===v&&v)?'':v;var y=scrollY;try{render()}catch(x){}try{scrollTo(0,y)}catch(x){}
+ var t=document.querySelector('#t-zone');if(t)t.value=zoneF});
+var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;try{poner()}catch(e){}})}
+function arrancar(){var a=document.getElementById('app');if(!a)return;new MutationObserver(function(l){for(var i=0;i<l.length;i++){var t=l[i].target;if(t.closest&&t.closest('.v510'))continue;luego();return}}).observe(a,{childList:true,subtree:true});luego()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar);else arrancar();
+})();
+</script>
+<style id="v511-nuevo-desde-tu-visita-css">/* v511: «Nuevo desde tu última visita» en «Lo más reciente» */
+.v511s{margin:2px 0 6px;padding:10px 14px;border-radius:14px;background:var(--bg,#f2f2f4);font-size:14px}
+.v511s b{font-weight:700}
+.tdr.v511 .tdb em::after{content:"Nuevo";display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--rio,#0071e3);color:#fff;font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
+</style>
+<script id="v511-nuevo-desde-tu-visita">/* v511: AVISOS DE PUBLICACIONES NUEVAS PARA LOS VECINOS («Nuevo desde tu última visita»). Recomendación aceptada por la dueña
+   (1 de diciembre de 2026), en su versión dentro de la página (sin avisos del teléfono).
+   - Cada teléfono recuerda cuándo fue su última visita (qh_ultvis en este navegador; nada se guarda en Firebase).
+   - En «Lo más reciente» del inicio sale arriba «3 publicaciones nuevas desde tu última visita (hace 2 días)» y cada
+     publicación nueva lleva la marca «Nuevo». Cuenta tiendas, servicios, inmuebles, vehículos, clasificados y noticias
+     publicados después de la última visita; no cuenta los propios.
+   - Quien tiene cuenta recibe además el aviso en la campana (una vez por visita).
+   - La primera visita no marca nada. Mientras dure la visita (aunque recargue la página) se sigue comparando con la visita
+     anterior; la visita cuenta como nueva cuando pasan 30 minutos sin abrir la página.
+   Envuelve hubTodo (v375) sin cambiarlo. Para quitarlo: borrar este archivo y su CSS de src/orden.json. */
+(function(){
+var K='qh_ultvis',PAUSA=30*60000,prev=0;
+/* qh_ultvis = {prev: último momento de la visita anterior, ult: último momento de esta visita} */
+function lee(){try{var o=JSON.parse(localStorage.getItem(K)||'null');return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function guarda(t){try{localStorage.setItem(K,JSON.stringify({prev:prev,ult:t}))}catch(e){}}
+(function(){var o=lee(),t=Date.now();prev=o.ult&&t-o.ult<PAUSA?(Number(o.prev)||0):(Number(o.ult)||0);guarda(t)})();
+/* mientras la página siga abierta, la visita sigue viva */
+function vivo(){guarda(Date.now())}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')vivo()});setInterval(vivo,5*60000);
+window.qhUltVisita=function(){return prev};
+function T(x){var v=Number(x&&(x.ts||x.created||0));return isFinite(v)?v:0}
+function admin(){try{return typeof MODE!=='undefined'&&MODE==='admin'}catch(e){return false}}
+function mio(x){try{var k=QH.key();return !!k&&x.ownerKey===k}catch(e){return false}}
+/* las publicaciones nuevas, con la misma acción y el mismo id de su fila en «Lo más reciente» */
+function nuevas(){var N={};if(!prev||admin())return N;var add=function(a,x){if(T(x)>prev&&!mio(x))N[a+'|'+x.id]=1};
+ try{S.stores.forEach(function(s){if(vis(s)&&!ageBlock(s))add('open',s)})}catch(e){}
+ try{S.services.forEach(function(x){if(vis(x))add('serv',x)})}catch(e){}
+ try{S.ads.forEach(function(a){if(['veh','arr','casa'].includes(a.type)&&vis(a)&&!a.closed&&!expired(a))add('openAd',a)})}catch(e){}
+ try{(QH.COM||[]).forEach(function(a){if(comActive(a)&&!a.hid)add('cmxOpen',a)})}catch(e){}
+ try{(QH.NEWS||[]).forEach(function(n){add('nwOpen',n)})}catch(e){}
+ return N}
+function hace(t){var m=Math.floor((Date.now()-t)/60000),h=Math.floor(m/60),d=Math.floor(h/24);return d>=2?'hace '+d+' días':d===1?'ayer':h>=1?'hace '+h+(h===1?' hora':' horas'):'hace '+Math.max(m,1)+' min'}
+function frase(n){return n+(n===1?' publicación nueva':' publicaciones nuevas')+' desde tu última visita'}
+function envolver(){var f=window.hubTodo;if(typeof f!=='function'||f._v511)return;
+ var w=function(){var h=f.apply(this,arguments),N=nuevas(),n=Object.keys(N).length;if(!n)return h;
+  h=h.replace(/<button type="button" class="tdr" data-act="([^"]+)" data-id="([^"]+)">/g,function(m,a,id){return N[a+'|'+id]?m.replace('class="tdr"','class="tdr v511"'):m});
+  return '<p class="v511s" role="status"><b>'+frase(n)+'</b> ('+hace(prev)+')</p>'+h};
+ w._v511=1;window.hubTodo=w}
+envolver();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',envolver);
+/* campana: una vez por visita, cuando ya llegaron los datos */
+var avisado=false;
+function campana(){if(avisado)return;if(!prev){avisado=true;return}try{if(!S.user)return}catch(e){return}var n=Object.keys(nuevas()).length;avisado=true;
+ try{var cl='qh_ultvis_nf';if(localStorage.getItem(cl)===String(prev))return;localStorage.setItem(cl,String(prev))}catch(e){}
+ if(n&&typeof window.nfAdd==='function')nfAdd('Hay '+frase(n)+'. Míralas en «Lo más reciente» del inicio.',false)}
+function listo(){var sp=document.getElementById('splash');if(sp&&!sp.classList.contains('off'))return false;if(document.documentElement.classList.contains('qh-esq-wait'))return false;try{return (S.stores||[]).length+(S.ads||[]).length>0}catch(e){return false}}
+var vueltas=0,iv=setInterval(function(){if(avisado||++vueltas>60)return clearInterval(iv);if(listo())setTimeout(campana,1500)},1000);
+})();
+</script>
+<script id="v512-enlace-tienda-google">/* v512: PÁGINA DE CADA TIENDA PARA GOOGLE. La acción de GitHub (tools/productos.mjs, cada 10 minutos) crea p/<tienda>.html con el
+   nombre, la categoría, el barrio, la dirección, el horario, el teléfono y los productos de cada tienda, y los datos que lee Google
+   (Store de schema.org); la lista va en p/tiendas.json y las direcciones en p/sitemap.xml (anotado en robots.txt).
+   Aquí: al compartir o copiar el enlace de una tienda que ya tiene su página, el enlace es mipradera.com.co/p/<tienda>.html?a=1.
+   WhatsApp muestra la foto y el nombre de la tienda y, al abrirlo, la persona pasa sola a la tienda (por el ?a=1). Si la tienda aún no
+   tiene página, el enlace es el de siempre (?tienda=). Para quitarlo: borrar este archivo; storeUrl (04-cdf.js) vuelve al de siempre. */
+(function(){var L=null;
+function load(){if(!/^https?:$/.test(location.protocol))return;fetch('/p/tiendas.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():[]}).then(function(a){L=new Set(Array.isArray(a)?a:[])}).catch(function(){})}
+load();setInterval(load,10*60000);
+window.sLink=function(id){try{if(L&&/^[A-Za-z0-9_-]+$/.test(id)&&L.has(id))return location.origin+'/p/'+id+'.html?a=1'}catch(e){}return ''};
+window.__sLinkSet=function(a){L=new Set(a)}/* pruebas */;
+})();
+</script>
+<style id="v514-botones-ventanas-dinamicos-css">/* v514: al cerrar, la ventana se va hacia abajo con la misma curva con que entró (antes bajaba 10 px con una curva que arranca
+   lenta). Dura 180 ms: la copia de la v427 se quita a los 190 ms. Con «reducir movimiento» no se anima (regla general). */
+.mvg{animation:v514-out .18s cubic-bezier(.23,1,.32,1) forwards}
+.mvg>.modal{animation:v514-drop .18s cubic-bezier(.23,1,.32,1) forwards}
+@keyframes v514-out{to{opacity:0}}
+@keyframes v514-drop{to{opacity:0;transform:translateY(18px) scale(.96)}}
+</style>
+<script id="v514-botones-ventanas-dinamicos">/* v514: BOTONES Y VENTANAS CON MOVIMIENTO. Pedido por la dueña (1 de diciembre de 2026): «botones con movimiento cuando aparecen
+   por primera vez y ventanas con efecto dinámico, agradable de ver». Hecho con la skill `animate`.
+   - Botones: la PRIMERA vez que se entra a una pantalla en cada visita (inicio, una tienda, un producto, el Muro…), los botones
+     que se ven en ese momento aparecen en cascada: suben 10 px, crecen de 0,97 a 1 y se encienden, 340 ms, uno cada 35 ms
+     (máximo 12 en cascada). Al volver a esa pantalla ya no se mueven: lo que se usa todos los días no debe sentirse lento.
+     En el arranque espera a que lleguen los datos (los esqueletos de la v448). No toca la barra de abajo ni el encabezado.
+   - Ventanas: al abrirse (no al cambiar de una ventana a otra, que ya hace la v427) la ventana sube 24 px y crece de 0,95 a 1
+     en 320 ms, y lo que tiene adentro entra en cascada (uno cada 30 ms). Al cerrarse se va hacia abajo (v514 CSS).
+   Curva: cubic-bezier(.23,1,.32,1) (--ease de v106). Solo opacidad y transform, con element.animate (no cambia las clases ni
+   las animaciones propias de cada pieza). Con «reducir movimiento» no hace nada.
+   Para quitarlo: borrar este archivo y v514-botones-ventanas-dinamicos.css de src/orden.json. */
+(function(){
+var EASE='cubic-bezier(.23,1,.32,1)';
+var quieto=function(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+var BTN='.btn,.chip,.hubt,.pubopt,.muop,.bzb';
+/* ---------- botones ---------- */
+var vistas={},llaveAct='',hasta=0,hechos=new WeakSet();
+function llave(){try{return [view,cur,curP,curAd,curN].join('|')}catch(e){return ''}}
+function esperando(){return document.documentElement.classList.contains('qh-esq-wait')||!!document.querySelector('#splash:not(.off)')}
+function enVista(r){return r.bottom>0&&r.top<innerHeight&&r.width>0&&r.height>0}
+function botones(app){var L=[];
+ [].forEach.call(app.querySelectorAll(BTN),function(b){if(hechos.has(b)||b.closest('#bnav,header,.overlay,.v510,[aria-hidden="true"]'))return;hechos.add(b);
+  var r=b.getBoundingClientRect();if(enVista(r))L.push([r.top,r.left,b])});
+ L.sort(function(a,b){return (a[0]-b[0])||(a[1]-b[1])});
+ L.forEach(function(x,i){try{x[2].animate([{opacity:0,transform:'translateY(10px) scale(.97)'},{opacity:1,transform:'none'}],{duration:340,delay:Math.min(i,11)*35,easing:EASE,fill:'backwards'})}catch(e){}})}
+function app(){var a=document.getElementById('app');if(!a)return;
+ new MutationObserver(function(){if(quieto())return;var k=llave(),t=Date.now();
+  if(k!==llaveAct){llaveAct=k;if(!vistas[k]){vistas[k]=1;hasta=t+1200}else hasta=0}
+  if(esperando()){if(hasta)hasta=t+1200;return}
+  if(t<hasta)botones(a)}).observe(a,{childList:true,subtree:true})}
+/* ---------- ventanas ---------- */
+function ventana(o){if(quieto()||o.id!=='ov'||o.classList.contains('mv-swap'))return;var m=o.querySelector(':scope>.modal');if(!m)return;
+ try{m.animate([{opacity:0,transform:'translateY(24px) scale(.95)'},{opacity:1,transform:'none'}],{duration:320,easing:EASE,fill:'backwards'})}catch(e){}
+ var hijos=[].filter.call(m.children,function(c){return c.offsetParent!==null||c.getClientRects().length});
+ hijos.slice(0,10).forEach(function(c,i){try{c.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:300,delay:60+i*30,easing:EASE,fill:'backwards'})}catch(e){}})}
+function cuerpo(){new MutationObserver(function(L){L.forEach(function(m){[].forEach.call(m.addedNodes,function(n){if(n.nodeType===1&&n.classList&&n.classList.contains('overlay'))
+  /* la v427 marca «mv-swap» en el mismo momento: se mira en la siguiente vuelta */
+  Promise.resolve().then(function(){if(n.isConnected)ventana(n)})})})}).observe(document.body,{childList:true})}
+function inicia(){if(inicia.ya)return;inicia.ya=1;try{app();cuerpo()}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia);else inicia();
+})();
+</script>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';
@@ -9322,7 +9501,7 @@ function cdBox(){setTimeout(cdSubInit,0);const fd2=t=>new Date(t).toLocaleDateSt
  const sub=typeof cdTilesHTML==='function'?cdTilesHTML(tabs)/* v290: cuadros de roles */:`<div class="plsw"><button type="button" class="plar l" data-act="cdScr" data-d="-1" aria-label="Ver tipos anteriores" hidden>‹</button><div class="plsub" role="tablist" aria-label="Tipo de acceso">${tabs.map(u=>`<button type="button" role="tab" class="plsb${u===cdU?' on':''}" aria-selected="${u===cdU}" data-act="cdTab" data-v="${u}">${CD_SH[u]}</button>`).join('')}</div><button type="button" class="plar r" data-act="cdScr" data-d="1" aria-label="Ver más tipos" hidden>›</button></div>`;
  if(typeof cdTilesHTML==='function'&&!window.cdPick)return sub+'<p class="muted cdth">Toca un rol para ver sus planes y precios.</p>';/* v290: primero solo los roles */
  if(cdU==='com'){const cur=comCur(),all=['free'].concat(COM_USES);if(cmSel!=='free'&&!COM_USES.includes(cmSel))cmSel='free';
-  const card=u=>`<button type="button" class="plo cm${u===cmSel?' on':''}" role="radio" aria-checked="${u===cmSel}" data-act="cmxSel" data-v="${u}"><span class="plr"></span><span class="plb"><b>${u==='free'?'Gratis':COMU[u].n}</b>${u===cur?'<em class="plbadge">PLAN ACTUAL</em>':''}<small>${u==='free'?'1 anuncio al día · dura 24 horas':'Anuncia '+COM_DAYS[u]+' anuncios al día durante '+COM_DAYS[u]+' días'}</small></span><span class="plp">${u==='free'?'Gratis':money(comPrice(u))}<small>${u==='free'?'/ día':'/ '+COM_DAYS[u]+' días'}</small></span></button>`;
+  const card=u=>`<button type="button" class="plo cm${u===cmSel?' on':''}" role="radio" aria-checked="${u===cmSel}" data-act="cmxSel" data-v="${u}"><span class="plr"></span><span class="plb"><b>${u==='free'?'Gratis':COMU[u].n}</b>${u===cur?'<em class="plbadge">PLAN ACTUAL</em>':''}<small>${u==='free'?'1 anuncio al día · dura '+qhGT()+qhGF()/* v509 */:'Anuncia '+COM_DAYS[u]+' anuncios al día durante '+COM_DAYS[u]+' días'}</small></span><span class="plp">${u==='free'?'Gratis':money(comPrice(u))}<small>${u==='free'?'/ día':'/ '+COM_DAYS[u]+' días'}</small></span></button>`;
   return `${sub}<h2 class="plh">📢 Clasificados</h2><p class="plmut">Anuncios clasificados de tus vecinos.${comTiers().length?' Plan activo: '+comTiers().map(u=>COMU[u].n+' hasta el '+fd2(accEnd(u))).join(' · ')+'.':''}</p><div role="radiogroup" aria-label="Planes">${all.map(card).join('')}</div><div class="plsum"><b>Pago del plan</b><b id="cm-up">${cmSel==='free'?money(0):money(comPrice(cmSel))}</b></div><p class="plnote">${typeof payNote==='function'?payNote(0):'Pago único. No se renueva solo. Pagas por Nequi o transferencia y el administrador te entrega un código.'/* v233 */}</p><button type="button" class="plgo" id="cm-go" data-act="cmxGo"${cmSel==='free'?' disabled':''}>${cmSel===cur?'RENOVAR':'CONTINUAR'}</button>`}
  const u=cdU,e=typeof cdRawEnd==='function'?cdRawEnd(u):accEnd(u)/* v313 */,on=e>Date.now(),ms=codeMs(u),fr=codeFree(u),m=ms.includes(cdM)?cdM:ms[0];
  return `${sub}<h2 class="plh">${USES[u].ico} ${esc(USES[u].n)}</h2>${typeof cdSizeHTML==='function'?cdSizeHTML(u):''/* v313 */}<p class="plmut">${esc(USES[u].d)}</p><p class="plmut">${on?'<em class="plbadge">Activo</em> hasta el '+fd2(e):'Sin acceso activo'}</p>${!fr&&promoOn()?`<p class="plmut"><em class="plbadge">Promoción</em> ${promoOn().pct}% de descuento hasta el ${fd2(promoOn().until)}</p>`:''}<div role="radiogroup" aria-label="Duración del acceso">${ms.map(x=>`<button type="button" class="plo${x===m?' on':''}" role="radio" aria-checked="${x===m}" data-act="cdSel" data-m="${x}"><span class="plr"></span><span class="plb"><b>${codeMn(x)}</b><small>${u==='news'?'Para redactores: publica noticias durante '+codeMn(x):u==='comu'?'Avisos comunitarios sin límite en Clasificados durante '+codeMn(x):typeof cdOptTxt==='function'?cdOptTxt(u,x)/* v313 */:'Tienda, comidas, peluquería, servicios, inmuebles y vehículos sin límite durante '+codeMn(x)+(x>=6?' · ★ incluye destacado':'')}</small></span><span class="plp">${fr?'Gratis':cpHTML(u,x)}<small>/ ${codeMn(x)}</small></span></button>`).join('')}</div><div class="plsum"><b>${fr?'Costo del acceso':'Pago del acceso'}</b><b>${fr?'Gratis':cpHTML(u,m)}</b></div><p class="plnote">${fr?((typeof brebOn==='function'&&brebOn())?'Es gratis: toca «Obtener código gratis» y tu rol se activa al instante.':'Es gratis, pero necesitas un código. Pídeselo al administrador y actívalo abajo.'):(typeof payNote==='function'?payNote(0):'Pago único. No se renueva solo. Pagas por Nequi o transferencia y el administrador te entrega un código.')/* v233 */}</p><button type="button" class="plgo" data-act="codeBuy" data-u="${u}" data-m="${m}">${fr?'PEDIR CÓDIGO':on?'RENOVAR':'COMPRAR ACCESO'}</button>`}
@@ -9421,7 +9600,7 @@ else return null;return {k,id,t,sub,u}}).filter(Boolean);
 const need=f=>{if(S.user)f();else{after=f;loginForm()}};
 const zonesOf=l=>{const r=[...new Set(l.map(x=>(x.zone||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')),c={};l.forEach(x=>{const z=(x.zone||'').trim();if(z&&(typeof vis!=='function'||vis(x)))c[z]=(c[z]||0)+1});r.cnt=c;return r};/* v500: la lista lleva cuántas publicaciones visibles hay en cada barrio (r.cnt); znOpts (v317) las muestra */
 const toolsHTML=k=>`<div class="tools"><label for="t-sort">Ordenar</label><select id="t-sort" data-sel="sort"><option value="">Más recientes</option><option value="rate"${sortBy==='rate'?' selected':''}>Mejor calificadas</option><option value="az"${sortBy==='az'?' selected':''}>A – Z</option></select><label for="t-zone">Barrio</label><select id="t-zone" data-sel="zone"><option value="">Todos</option>${znOpts(zonesOf(k==='store'?S.stores:S.services),zoneF)}</select><button class="chip" data-act="favf" aria-pressed="${favOnly}">Solo favoritos</button></div>`;
-const storeUrl=id=>BASE_URL+'?tienda='+stRefId(id);/* v300: sin «#» *//* v297: con el nombre de la tienda */
+const storeUrl=id=>(window.sLink&&sLink(id))/* v512: página de la tienda con foto */||BASE_URL+'?tienda='+stRefId(id);/* v300: sin «#» *//* v297: con el nombre de la tienda */
 const adUrl=id=>BASE_URL+'#/a/'+encodeURIComponent(id);
 const pCode=p=>'QHP-'+String(p.id).toUpperCase();
 const prodUrl=(sid,pid,v,t)=>BASE_URL+'?producto='+stRefId(sid)+'/'+encodeURIComponent(pid)+(v?'&v='+v:'')+(t?'&talla='+encodeURIComponent(t):'');/* v300: sin «#» (el color va en v y la talla en talla) *//* v296: el enlace lleva el color (v) y la talla (t) */
@@ -10412,7 +10591,7 @@ else if(a==='codeBuy'){const u=b.dataset.u,m=+b.dataset.m,w=(S.site||{}).wa;if(!
 else if(a==='codeUse'){if(!S.user)return toast('Entra primero a tu cuenta');const v=$('#cd-in').value,cm=()=>{let m=$('#cd-msg');if(!m){m=document.createElement('p');m.id='cd-msg';m.setAttribute('role','alert');const i=$('#cd-in');if(i)i.insertAdjacentElement('afterend',m)}return m};b.disabled=true;
  try{const r=await QH.codeRedeem(v);toast('¡Código activado! '+(USES[r.use]||COMU[r.use]).n+' hasta el '+new Date(r.end).toLocaleDateString('es-CO')+(r.feat?' · con destacado':''));render(true);/* v256: abre directo lo que se crea con ese rol */setTimeout(()=>roleGo(r.use),350)}
  catch(e){const m=cm();m.className='cd-msg no';m.textContent='No se pudo activar: '+((e&&e.m)||'revisa el código e inténtalo de nuevo.');toast('El código no se pudo activar')}b.disabled=false}
-else if(a==='codePrices'){if(!adm)return;const cp={};CODE_USES.forEach(u=>CODE_MS.forEach(m=>{const e=$('#cp-'+u+'-'+m),v=e?parseInt(String(e.value).replace(/\D/g,''),10):NaN;if(isFinite(v)&&v>=0)cp[u+'_'+m]=v}));S.site={...S.site,accPrices:cp};save();render(true);toast('Precios guardados')}
+else if(a==='codePrices'){if(!adm)return;const cp={};CODE_USES.forEach(u=>CODE_MS.forEach(m=>{const e=$('#cp-'+u+'-'+m),v=e?parseInt(String(e.value).replace(/\D/g,''),10):NaN;if(isFinite(v)&&v>=0)cp[u+'_'+m]=v}));S.site={...S.site,accPrices:cp};delete S.site.codePrices/* v513: se borran los precios viejos, que ya no se usan */;save();render(true);toast('Precios guardados')}
 else if(a==='promoSave'){if(!adm)return;const pct=Math.min(90,Math.max(0,parseInt(String($('#pm-p').value).replace(/\D/g,''),10)||0)),d=$('#pm-u').value,until=d?new Date(d+'T23:59:59').getTime():0;if(pct&&!(until>Date.now()))return toast('Elige una fecha futura para la promoción');const n={...S.site};if(pct)n.promo={pct,until};else delete n.promo;S.site=n;save();render(true);toast(pct?'Promoción guardada':'Promoción quitada')}
 else if(a==='accRemind'){if(!adm)return;const p=QH.plans().find(x=>x.k===id),u=b.dataset.u;if(!p||!p.wa||!USES[u])return;const e=Number((p.acc||{})[u])||0;waOpen(String(p.wa).replace(/\D/g,''),'Hola '+(p.name||'')+', te escribo de Mi Pradera. Tu acceso de «'+USES[u].n+'» '+(e>Date.now()?'vence el ':'venció el ')+new Date(e).toLocaleDateString('es-CO')+'. ¿Quieres renovarlo? Te envío el código apenas me confirmes.')}
 else if(a==='codeGen'){if(!adm)return;const u=$('#cg-u').value,m=codeFree(u)?12:+$('#cg-m').value,n=Math.min(20,Math.max(1,parseInt($('#cg-n').value,10)||1));if(!USES[u]||!CODE_DAYS[m])return;b.disabled=true;try{const l=await QH.codeGen(u,m,n,($('#cg-why')||{}).value||'');cpTxt(l.map(codeFmt).join('\n'),n+(n===1?' código generado y copiado':' códigos generados y copiados'))}catch(e){toast('No se pudo generar ('+((e&&e.code)||'error')+'). ¿Publicaste las reglas nuevas?')}b.disabled=false;render(true)}
@@ -10670,7 +10849,7 @@ function comView(){const k=QH.key(),act=QH.COM.filter(a=>comActive(a)&&!a.hid),l
  const flt=`<h3 class="cmsec">${ct?'3':'2'}. Filtra los resultados</h3><div class="ftbar"><button class="chip" data-act="cmxFt" aria-expanded="${cmFOpen}">Filtros${nF?' ('+nF+')':''} ${cmFOpen?'▴':'▾'}</button>${on?' <button class="chip" data-act="cmxClr">Limpiar todo</button>':''}</div>${cmFOpen?`<div class="tools ftpanel"><label for="cmf-zone">Ubicación</label><select id="cmf-zone"><option value="">Todas</option>${znOpts(zs,cmF.zone)}</select><label for="cmf-cond">Estado</label><select id="cmf-cond"><option value="">Todos</option>${['Nuevo','Usado'].map(x=>`<option${cmF.cond===x?' selected':''}>${x}</option>`).join('')}</select><label for="cmf-days">Publicado</label><select id="cmf-days"><option value="">Cuando sea</option>${[[1,'Hoy'],[7,'Últimos 7 días'],[30,'Últimos 30 días']].map(([d,t])=>`<option value="${d}"${String(cmF.days)===String(d)?' selected':''}>${t}</option>`).join('')}</select><span class="pr" role="group" aria-label="Rango de precio"><input id="cmf-min" type="text" inputmode="numeric" data-money placeholder="Precio desde" aria-label="Precio desde" value="${esc(moneyFmt(cmF.min))}"><input id="cmf-max" type="text" inputmode="numeric" data-money placeholder="Precio hasta" aria-label="Precio hasta" value="${esc(moneyFmt(cmF.max))}"></span></div>`:''}`;
  const fe=l.filter(cmFeat),re=on?fe.concat(l.filter(a=>!cmFeat(a))):l.filter(a=>!cmFeat(a)),none=on?'<div class="empty">No encontramos clasificados con esos filtros.'+(query.trim()?' Búsqueda: «'+esc(query.trim())+'».':'')+'</div>':'<div class="empty">Todavía no hay anuncios activos. ¡Publica el primero!</div>';
  const list=on?`<h3 class="cmsec">Resultados (${l.length})</h3>${l.length?re.map(card).join(''):none}`:`${fe.length?`<h3 class="cmsec">★ Destacados</h3>${fe.map(card).join('')}`:''}<h3 class="cmsec">Recientes</h3>${re.length?re.map(card).join(''):(fe.length?'<p class="muted">No hay más anuncios por ahora.</p>':none)}`;
- return `${tabs()}<div class="hubbar">${back}</div>${catSearch('Buscar en Clasificados')}<div class="shead"><div><h2>Clasificados</h2><p class="muted">Anuncios clasificados de tus vecinos. Gratis: 1 anuncio al día que dura 24 horas.</p></div><div class="row"><button class="btn pink" data-act="pubAsk" data-v="com">📢 ¿Deseas publicar un anuncio?</button><button class="btn ghost" data-act="cmxPlans">Planes</button></div></div>${ops}${cats}${subs}${flt}<div class="cmf">${list}${old.length?`<div class="cg cmold"><h3>Mis anuncios vencidos</h3>${old.map(a=>`<div class="ci"><span>${esc(a.title)}</span><button class="btn ghost" data-act="cmxDel" data-id="${esc(a.id)}">Eliminar</button></div>`).join('')}</div>`:''}</div>`}
+ return `${tabs()}<div class="hubbar">${back}</div>${catSearch('Buscar en Clasificados')}<div class="shead"><div><h2>Clasificados</h2><p class="muted">Anuncios clasificados de tus vecinos. Gratis: 1 anuncio al día que dura ${qhGT()}${qhGF()/* v509 */}.</p></div><div class="row"><button class="btn pink" data-act="pubAsk" data-v="com">📢 ¿Deseas publicar un anuncio?</button><button class="btn ghost" data-act="cmxPlans">Planes</button></div></div>${ops}${cats}${subs}${flt}<div class="cmf">${list}${old.length?`<div class="cg cmold"><h3>Mis anuncios vencidos</h3>${old.map(a=>`<div class="ci"><span>${esc(a.title)}</span><button class="btn ghost" data-act="cmxDel" data-id="${esc(a.id)}">Eliminar</button></div>`).join('')}</div>`:''}</div>`}
 /* v111: Mis clasificados (panel del usuario): editar, renovar, ocultar/mostrar y eliminar. "hid" oculta el anuncio de la sección pública. */
 function comMineModal(){if(!S.user)return need(comMineModal);const l=comMine().sort((x,y)=>(y.ts||0)-(x.ts||0));
  const row=a=>{const on=comActive(a),st=!on?'Vencido':(a.hid?'Oculto':'Visible')+' · '+comLeft(a);
@@ -10678,7 +10857,7 @@ function comMineModal(){if(!S.user)return need(comMineModal);const l=comMine().s
  modal(`<h2>Mis clasificados</h2>${l.length?`<div class="cml">${l.map(row).join('')}</div>`:'<p class="muted">Todavía no tienes anuncios. Publica el primero.</p>'}<div class="row" style="margin-top:10px"><button class="btn pink" data-act="cmxNew">+ Nuevo anuncio</button><button class="btn ghost" data-act="close">Cerrar</button></div>`)}
 function comForm(a){if(!S.user&&!a&&MODE!=='admin'&&typeof window.qhPedirCuenta==='function')return qhPedirCuenta(()=>comForm());/* v429: para publicar hay que tener cuenta (v425); se pregunta aquí porque el panel abre #/clasificado al arrancar, antes de que un enganche externo alcance a ponerse */if(!S.user&&a)return need(()=>comForm(a))/* v255: sin cuenta se puede llenar un anuncio nuevo; al publicar se pide el registro */;
  let opts='',pls=[];
- if(!a){const w=comFreeWait();if(accOn('comu')){opts+='<option value="comu">Comunidad</option>';pls.push(['comu','🤝 Rol Comunidad','Aviso comunitario · dura 30 días · sin límite'])}if(!w){opts+='<option value="free">Gratis · dura 24 horas</option>';pls.push(['free','Gratis','Dura 24 horas'])}comTiers().forEach(u=>{const q=COM_DAYS[u]-comUsed(u);if(q>0){opts+=`<option value="${u}">${COMU[u].n} · dura ${COM_DAYS[u]} días (te quedan ${q})</option>`;pls.push([u,COMU[u].n,'Dura '+COM_DAYS[u]+' días · te quedan '+q])}});
+ if(!a){const w=comFreeWait();if(accOn('comu')){opts+='<option value="comu">Comunidad</option>';pls.push(['comu','🤝 Rol Comunidad','Aviso comunitario · dura 30 días · sin límite'])}if(!w){opts+='<option value="free">Gratis · dura '+qhGT()+'</option>';pls.push(['free','Gratis','Dura '+qhGT()+qhGF()])/* v509 */}comTiers().forEach(u=>{const q=COM_DAYS[u]-comUsed(u);if(q>0){opts+=`<option value="${u}">${COMU[u].n} · dura ${COM_DAYS[u]} días (te quedan ${q})</option>`;pls.push([u,COMU[u].n,'Dura '+COM_DAYS[u]+' días · te quedan '+q])}});
   if(!opts)return modal(`<h2>Ya usaste tu anuncio de hoy</h2><p>Tu anuncio gratis se renueva en unas ${w} h. Si quieres publicar ahora o que dure más, activa un plan.</p><div class="row" style="margin-top:8px"><button class="btn pink" data-act="cmxPlans">Ver planes</button><button class="btn ghost" data-act="close">Cerrar</button></div>`)}
  cmf={id:a?a.id:'',img:a?a.img:'',imgs:a&&!cmVid(a.link)?cmImgs(a):[],mode:a?(cmVid(a.link)?'vid':'img'):'txt',vcov:a&&cmVid(a.link)&&!ytId(a.link)?a.img:'',op:a&&a.op||'',cat:a?a.cat||'':(pls[0]&&pls[0][0]==='comu'?'com':''),sub:a&&a.sub||''};/* v206: con el rol Comunidad se propone «Comunidad y otros» */
  modal(`<h2>${a?'Editar anuncio':'Publicar anuncio'}</h2>${S.user?'':'<p class="shpnote"><b>Publicar es gratis.</b> Llena tu anuncio ahora; al tocar «Publicar» te pediremos crear tu cuenta (toma un minuto) y se publica solo.</p>'}<ol class="cwz-steps" aria-label="Pasos">${['Tipo','Contenido','Contacto'].map((n,i)=>`<li class="cwz-dot" data-s="${i+1}"><i>${i+1}</i><span>${n}</span></li>`).join('')}</ol><div class="cwz" data-s="1"><p class="cwz-q">¿Qué vas a publicar?</p><label for="cm-op">Tipo de publicación</label><select id="cm-op"><option value="">Elige…</option>${CM_OPS.map(([v,i,n])=>`<option value="${v}"${cmf.op===v?' selected':''}>${i} ${n}</option>`).join('')}</select><label for="cm-cat">Categoría</label><select id="cm-cat"><option value="">Elige…</option>${cmCatsFor(cmf.op)/* v216 */.map(([v,i,n,d])=>`<option value="${v}"${cmf.cat===v?' selected':''}>${i} ${esc(n)}</option>`).join('')}</select><p class="muted" id="cm-catd">${esc((cmCat(cmf.cat)||[])[3]||'')}</p>${cmPaidNote()/* v216 */}<label for="cm-sub">Subcategoría</label><select id="cm-sub">${cmSubOpts(cmf.cat,cmf.sub)}</select><p class="cwz-q">¿Cómo quieres mostrar tu anuncio?</p><div class="cwz-types" role="group" aria-label="Tipo de anuncio">${[['img','🖼️','Con foto','La forma que más llama la atención'],['txt','📝','Solo texto','Rápido: escribe y elige un color de fondo'],['vid','🎬','Video','Pega un enlace de YouTube, TikTok, Facebook…']].map(([v,i,n,d])=>`<button type="button" class="cwz-ty${a&&v===cmf.mode?' on':''}" data-act="cmxPick" data-v="${v}"><span>${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div><div class="cwz" data-s="2"><div class="cmpn" data-m="txt" style="${cmf.mode==='txt'?'':'display:none'}"><label for="cm-it">Texto del anuncio (puedes poner emojis 😀)</label><textarea id="cm-it" rows="3" maxlength="200" placeholder="🔥 Vendo nevera, $500.000 📞"></textarea><label for="cm-ib">Fondo</label><select id="cm-ib"><option value="#0b2f7a|#ffffff">Azul</option><option value="#0B7A5C|#ffffff">Verde</option><option value="#b4236b|#ffffff">Rosado</option><option value="#fde68a|#1f2937">Amarillo</option><option value="#ffffff|#111827">Blanco</option><option value="#111827|#ffffff">Negro</option></select><div class="cmprev" id="cm-pt"></div></div><div class="cmpn" data-m="vid" style="${cmf.mode==='vid'?'':'display:none'}"><label for="cm-v">Enlace del video (YouTube, Facebook, Instagram, TikTok o Drive)</label><input id="cm-v" type="text" inputmode="url" placeholder="https://" value="${esc(a&&cmVid(a.link)?a.link:'')}"><p class="muted">Tus vecinos verán un botón «▶ Ver video». Los videos de YouTube se ven dentro de la página; los de Facebook, Instagram, TikTok o Drive se abren en su app.</p><label for="cm-vcov">Imagen de portada (recomendada)</label><div class="cmprev" id="cm-vprev">${cmf.vcov?`<img src="${esc(cmf.vcov)}" alt="">`:''}</div><input id="cm-vcov" type="file" accept="image/*"><p class="muted">En YouTube la portada se crea sola. En las demás redes sube una captura del video para que tu anuncio se vea mejor.</p></div><div class="cmpn" data-m="img" style="${cmf.mode==='img'?'':'display:none'}"><label for="cm-img">Fotos del anuncio (hasta 3; la primera es la principal)</label><div class="cmimgs" id="cm-prev">${cmImgsHTML()}</div><input id="cm-img" type="file" accept="image/*" multiple></div><label for="cm-t">Título <small class="cwz-n" id="cm-t-n">${(a?a.title:'').length}/60</small></label><input id="cm-t" type="text" maxlength="60" placeholder="Ej: Vendo nevera en buen estado" value="${esc(a?a.title:'')}"><label for="cm-x">Descripción <small class="cwz-n" id="cm-x-n">${(a?a.text:'').length}/400</small></label><textarea id="cm-x" rows="4" maxlength="400" placeholder="Cuenta qué ofreces, el precio y dónde estás.">${esc(a?a.text:'')}</textarea><div class="cwz-chips" aria-label="Agregar a la descripción">${['🕘 Horario: '].map(c=>`<button type="button" class="cwz-chip" data-act="cmxChip" data-v="${c}">+ ${c.split(':')[0]}</button>`).join('')}</div><label for="cm-pr">Precio (opcional)</label><input id="cm-pr" type="text" inputmode="numeric" data-money placeholder="Ej: 500.000" value="${a&&a.price?moneyFmt(a.price):''}"><label for="cm-cd">Estado (opcional)</label><select id="cm-cd"><option value="">No aplica</option>${['Nuevo','Usado'].map(x=>`<option${a&&a.cond===x?' selected':''}>${x}</option>`).join('')}</select>${PHOTO_NOTE}</div><div class="cwz" data-s="3"><label for="cm-o">Tu nombre</label><input id="cm-o" type="text" maxlength="30" value="${esc(a?a.owner:((S.user&&S.user.name)||''))}"><label for="cm-w">WhatsApp de contacto</label><input id="cm-w" type="tel" placeholder="3001234567" value="${esc(a?a.wa:((S.user&&S.user.wa)||''))}"><label for="cm-z">Ubicación (barrio o vereda)</label><input id="cm-z" type="text" maxlength="40" list="cm-zl" autocomplete="off" placeholder="Ej: Centro" value="${esc(a&&a.zone||'')}"><datalist id="cm-zl">${zonesOf(QH.COM.concat(S.stores)).map(z=>`<option value="${esc(z)}">`).join('')}</datalist><div id="cm-lw" style="${cmf.mode==='vid'?'display:none':''}"><label for="cm-l">Enlace web (opcional, por ejemplo tu tienda)</label><input id="cm-l" type="text" inputmode="url" placeholder="https://" value="${esc(a&&!cmVid(a.link)?a.link:'')}"></div>${a?'':`<label>¿Cuánto tiempo quieres que dure?</label><input type="hidden" id="cm-p" value="${pls[0][0]}"><div class="cwz-pls" role="radiogroup" aria-label="Plan">${pls.map((p,i)=>`<button type="button" class="cwz-pl${i?'':' on'}" role="radio" data-act="cmxPlanPick" data-v="${p[0]}"><b>${esc(p[1])}</b><small>${esc(p[2])}</small></button>`).join('')}</div>`}<div class="cwz-pv" id="cm-pv"></div></div><div class="err" id="err"></div><div class="cwz-ft"><button type="button" class="btn ghost" id="cm-back" data-act="cmxBackStep">← Atrás</button><button type="button" class="btn pink" id="cm-next" data-act="cmxNext">Siguiente →</button><button type="button" class="btn pink" id="cm-save" data-act="cmxSave">${a?'Guardar cambios':'Publicar'}</button><button type="button" class="btn ghost" data-act="close">Cancelar</button></div>`);cmStep(a?2:1)}
@@ -10694,7 +10873,7 @@ async function comSave(b){const err=$('#err'),t=$('#cm-t').value.trim(),x=$('#cm
  const now=Date.now();let a;
  if(cmf.id){const old=QH.COM.find(z=>z.id===cmf.id);if(!old)return err.textContent='Ese anuncio ya no existe.';a=Object.assign({},old,{title:t,text:x,owner:o,wa:w,link:l,img:cmf.img,ed:now},xf)}
  else{const pl=$('#cm-p').value;if(pl==='free'?comFreeWait():pl==='comu'?!accOn('comu'):!(accOn(pl)&&comUsed(pl)<COM_DAYS[pl]))return err.textContent='Ese plan no está disponible ahora. Cierra y vuelve a intentarlo.';
-  a=Object.assign({id:'c'+now.toString(36)+Math.random().toString(36).slice(2,6),ownerKey:QH.key(),owner:o,title:t,text:x,img:cmf.img,wa:w,link:l,pl,ts:now,exp:now+(pl==='free'?DAY:pl==='comu'?30*DAY:COM_DAYS[pl]*DAY)},xf)}
+  a=Object.assign({id:'c'+now.toString(36)+Math.random().toString(36).slice(2,6),ownerKey:QH.key(),owner:o,title:t,text:x,img:cmf.img,wa:w,link:l,pl,ts:now,exp:now+(pl==='free'?qhGD()*DAY/* v509 */:pl==='comu'?30*DAY:COM_DAYS[pl]*DAY)},xf)}
  if(a.pl==='comu'&&a.cat!=='com'){cmStep(1);return $('#err').textContent='Con el rol Comunidad solo puedes publicar en la categoría «Comunidad y otros».'}
  b.disabled=true;try{await QH.comPut(a);closeModal();toast(cmf.id?'Anuncio actualizado':'¡Anuncio publicado!');render(true)}catch(e){err.textContent=e&&e.m?e.m:(e&&e.code==='permission-denied'?'No se pudo publicar: faltan publicar las reglas de Firestore para «community». Avisa al administrador.':'No se pudo publicar. Revisa tu internet.')}b.disabled=false}
 /* v255: anuncio clasificado sin cuenta. El borrador (CMG) se guarda al tocar «Publicar»; tras registrarse o entrar se publica solo (plan gratis de 24 horas) */
@@ -10704,11 +10883,11 @@ function comGuestAsk(){after=comGuestShow;modal(`<h2>Crea tu cuenta para publica
 function cmgClear(){CMG=null;try{localStorage.removeItem('qh_cmg')}catch(e){}}
 let cmgTry=0;function cmgPend(){if(!S.user||MODE==='admin')return;if(document.querySelector('#ov')){if(cmgTry++<80)setTimeout(cmgPend,1500);return}/* espera a que se cierre otra ventana (p. ej. la bienvenida) */if(!CMG){try{CMG=JSON.parse(localStorage.getItem('qh_cmg')||'null')}catch(e){CMG=null}}if(!CMG||!CMG.t)return;if(Date.now()-(CMG.ts||0)>7*DAY)return cmgClear();comGuestShow()}
 function comGuestShow(){const G=CMG;if(!G||!S.user)return;const pr=G.xf&&G.xf.price?money(G.xf.price):'';
- modal(`<h2>Tienes un anuncio pendiente</h2><p>Ya tienes tu cuenta. Revisa tu anuncio y publícalo.</p><div class="cmpv">${G.img?`<img src="${esc(G.img)}" alt="">`:''}<div><b>${esc(G.t)}</b>${pr?`<span class="cmpv-p">${pr}</span>`:''}<small>${esc([G.o,G.xf&&G.xf.zone].filter(Boolean).join(' · '))}</small>${G.x?`<p>${esc(G.x.length>140?G.x.slice(0,140)+'…':G.x)}</p>`:''}</div></div><p class="muted">${(()=>{try{if(accOn('comu')&&G.xf&&G.xf.cat==='com')return 'Se publica con tu rol Comunidad y dura 30 días.';const t=comTiers().filter(u=>COM_DAYS[u]-comUsed(u)>0);if(t.length)return 'Se publica con tu plan y dura '+COM_DAYS[t[0]]+' días.'}catch(e){}return 'Se publica gratis y dura 24 horas.'})()}</p><div class="row" style="margin-top:10px"><button type="button" class="btn pink" data-act="cmGuestRetry">Publicar ahora</button><button type="button" class="btn ghost" data-act="cmGuestDel">Descartar</button></div>`)}
+ modal(`<h2>Tienes un anuncio pendiente</h2><p>Ya tienes tu cuenta. Revisa tu anuncio y publícalo.</p><div class="cmpv">${G.img?`<img src="${esc(G.img)}" alt="">`:''}<div><b>${esc(G.t)}</b>${pr?`<span class="cmpv-p">${pr}</span>`:''}<small>${esc([G.o,G.xf&&G.xf.zone].filter(Boolean).join(' · '))}</small>${G.x?`<p>${esc(G.x.length>140?G.x.slice(0,140)+'…':G.x)}</p>`:''}</div></div><p class="muted">${(()=>{try{if(accOn('comu')&&G.xf&&G.xf.cat==='com')return 'Se publica con tu rol Comunidad y dura 30 días.';const t=comTiers().filter(u=>COM_DAYS[u]-comUsed(u)>0);if(t.length)return 'Se publica con tu plan y dura '+COM_DAYS[t[0]]+' días.'}catch(e){}return 'Se publica gratis y dura '+qhGT()+'.'/* v509 */})()}</p><div class="row" style="margin-top:10px"><button type="button" class="btn pink" data-act="cmGuestRetry">Publicar ahora</button><button type="button" class="btn ghost" data-act="cmGuestDel">Descartar</button></div>`)}
 async function comGuestPub(){const G=CMG;if(!G||!S.user)return;
  let pl='free';try{if(accOn('comu')&&G.xf&&G.xf.cat==='com')pl='comu';else{const t=comTiers().filter(u=>COM_DAYS[u]-comUsed(u)>0);if(t.length)pl=t[0]}}catch(e){}/* v263 */
  if(pl==='free'&&comFreeWait()){cmgClear();return modal(`<h2>Ya usaste tu anuncio gratis de hoy</h2><p>Tu anuncio gratis se renueva en unas ${comFreeWait()} h. Si quieres publicar ahora o que dure más, activa un plan.</p><div class="row" style="margin-top:8px"><button class="btn pink" data-act="cmxPlans">Ver planes</button><button class="btn ghost" data-act="close">Cerrar</button></div>`)}
- const now=Date.now(),a=Object.assign({id:'c'+now.toString(36)+Math.random().toString(36).slice(2,6),ownerKey:QH.key(),owner:G.o,title:G.t,text:G.x,img:G.img,wa:G.w,link:G.l,pl,ts:now,exp:now+(pl==='free'?1:pl==='comu'?30:COM_DAYS[pl])*DAY},G.xf);
+ const now=Date.now(),a=Object.assign({id:'c'+now.toString(36)+Math.random().toString(36).slice(2,6),ownerKey:QH.key(),owner:G.o,title:G.t,text:G.x,img:G.img,wa:G.w,link:G.l,pl,ts:now,exp:now+(pl==='free'?qhGD()/* v509 */:pl==='comu'?30:COM_DAYS[pl])*DAY},G.xf);
  try{await QH.comPut(a);cmgClear();closeModal(1);view='com';render();scrollTo(0,0);toast('¡Anuncio publicado!')}
  catch(e){modal(`<h2>No se pudo publicar todavía</h2><p>${esc(e&&e.m?e.m:'Revisa tu internet y vuelve a intentarlo.')}</p><div class="row" style="margin-top:8px"><button class="btn pink" data-act="cmGuestRetry">Intentar de nuevo</button><button class="btn ghost" data-act="close">Cerrar</button></div>`)}}
 /* v256: después de activar un rol se abre directo lo que se crea con él (noticia, tienda/productos, aviso, clasificado, servicio, anuncio) */
@@ -10728,7 +10907,7 @@ function roleReady(u,end){const n=(USES[u]||(typeof COMU==='object'&&COMU[u])||{
  modal(`<h2>¡Código activado!</h2><p>Tu rol <b>${esc(n)}</b> está activo${end?' hasta el '+new Date(end).toLocaleDateString('es-CO'):''}.</p><div class="row" style="margin-top:10px"><button type="button" class="btn pink" data-act="roleGo" data-v="${esc(u)}">${roleBtnTxt(u)}</button><button type="button" class="btn ghost" data-act="close">Más tarde</button></div>`)}
 function comPlansView(){if(!S.user)return `<div class="shead"><h2>Planes de Clasificados</h2></div><div class="cg"><p class="muted">Entra para ver y activar tus planes.</p><button class="btn pink" data-act="pLogin">Entrar</button></div>`;
  const cur=comCur(),fd=t=>new Date(t).toLocaleDateString('es-CO'),all=['free'].concat(COM_USES),
- card=u=>`<button type="button" class="plo cm${u===cmSel?' on':''}" role="radio" aria-checked="${u===cmSel}" data-act="cmxSel" data-v="${u}"><span class="plr"></span><span class="plb"><b>${u==='free'?'Gratis':COMU[u].n}</b>${u===cur?'<em class="plbadge">PLAN ACTUAL</em>':''}<small>${u==='free'?'1 anuncio al día · dura 24 horas':'Anuncia '+COM_DAYS[u]+' anuncios al día durante '+COM_DAYS[u]+' días'}</small></span><span class="plp">${u==='free'?'Gratis':money(comPrice(u))}<small>${u==='free'?'/ día':'/ '+COM_DAYS[u]+' días'}</small></span></button>`;
+ card=u=>`<button type="button" class="plo cm${u===cmSel?' on':''}" role="radio" aria-checked="${u===cmSel}" data-act="cmxSel" data-v="${u}"><span class="plr"></span><span class="plb"><b>${u==='free'?'Gratis':COMU[u].n}</b>${u===cur?'<em class="plbadge">PLAN ACTUAL</em>':''}<small>${u==='free'?'1 anuncio al día · dura '+qhGT()+qhGF()/* v509 */:'Anuncia '+COM_DAYS[u]+' anuncios al día durante '+COM_DAYS[u]+' días'}</small></span><span class="plp">${u==='free'?'Gratis':money(comPrice(u))}<small>${u==='free'?'/ día':'/ '+COM_DAYS[u]+' días'}</small></span></button>`;
  return `<div class="shead"><div><h2>Planes de Clasificados</h2><p class="muted">Compra el código de tu plan y actívalo aquí mismo.</p></div><button class="btn ghost" data-act="cmxBack">← Volver</button></div><div class="plx">${plSteps(1)}<h2 class="plh">CAMBIA TU PLAN</h2><div role="radiogroup" aria-label="Planes">${all.map(card).join('')}</div><div class="plsum"><b>Pago del plan</b><b id="cm-up">${cmSel==='free'?money(0):money(comPrice(cmSel))}</b></div><p class="plnote">Pago único. No se renueva solo.</p><button type="button" class="plgo" id="cm-go" data-act="cmxGo"${cmSel==='free'?' disabled':''}>${cmSel===cur?'RENOVAR':'CONTINUAR'}</button></div><p class="muted" style="margin:10px 2px">${typeof payNote==='function'?payNote(1):'Pagas por Nequi o transferencia y el administrador te entrega un código de 12 caracteres. Actívalo abajo y publica hasta el número de anuncios de tu plan.'/* v233 */}</p>${comTiers().length?`<div class="cg"><h3>Tus planes activos</h3>${comTiers().map(u=>`<p class="muted">${COMU[u].n}: hasta el ${fd(accEnd(u))} · anuncios activos ${comUsed(u)}/${COM_DAYS[u]}</p>`).join('')}</div>`:''}<div class="cg"><h3>Tengo un código</h3><label for="cd-in">Código de 12 caracteres</label><input id="cd-in" type="text" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX"><div class="row"><button class="btn pink" data-act="codeUse">Activar código</button></div></div>`}
 function comCodAdmin(){return `<div class="cg"><h3>📢 Clasificados: precios y códigos</h3><p class="muted">Cada plan dura esos días y permite ese mismo número de anuncios activos. Precios que ven los usuarios:</p><div class="row">${COM_USES.map(u=>`<div style="flex:1 1 90px"><label for="cmp-${u}">${COM_DAYS[u]} días</label><input id="cmp-${u}" type="text" inputmode="numeric" value="${comPrice(u)}"></div>`).join('')}</div><button class="btn pink" style="margin-top:10px" data-act="cmxPrices">Guardar precios</button><h4 style="margin-top:14px">Generar códigos</h4><label for="cm-gu">Plan</label><select id="cm-gu">${COM_USES.map(u=>`<option value="${u}">${COMU[u].n}</option>`).join('')}</select><label for="cm-gn">Cantidad (1 a 20)</label><input id="cm-gn" type="text" inputmode="numeric" value="1"><button class="btn pink" style="margin-top:10px" data-act="cmxGen">Generar</button></div>`}
 function comAdm(){const l=QH.COM;if(!l.length)return '';return `<div class="cg"><h3>Clasificados (${l.length})</h3>${l.map(a=>`<div class="ci adm${comActive(a)?'':' out'}"><span>${esc(a.title)} <small>· ${esc(a.owner||'')} · ${comActive(a)?esc(comLeft(a)):'vencido'}</small></span><div class="row"><button class="btn ghost" data-act="cmxAdmDel" data-id="${esc(a.id)}">Eliminar</button></div></div>`).join('')}</div>`}
@@ -10758,7 +10937,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
   else if(pl==='obi'){if(comMine().some(z=>z.pl==='obi'&&z.id!==ad.id&&now-(z.ts||0)<DAY))return toast('Hoy ya publicaste otro obituario. Intenta mañana.')}/* v265 */
   else if(!accOn(pl))return toast('Tu plan ya no está activo. Compra un plan para renovar.');
   else if(pl!=='comu'&&!comActive(ad)&&comUsed(pl)>=COM_DAYS[pl])return toast('Ya usas todos los anuncios de tu plan.');
-  b.disabled=true;QH.comPut(Object.assign({},ad,{ts:now,exp:now+(pl==='free'?1:pl==='obi'?3:pl==='comu'?30:COM_DAYS[pl])*DAY,hid:false,ed:now})).then(()=>{toast('Anuncio renovado y visible');comMineModal()},e=>{b.disabled=false;comErr(e,'renovar')/* v323 */})}
+  b.disabled=true;QH.comPut(Object.assign({},ad,{ts:now,exp:now+(pl==='free'?qhGD()/* v509 */:pl==='obi'?3:pl==='comu'?30:COM_DAYS[pl])*DAY,hid:false,ed:now})).then(()=>{toast('Anuncio renovado y visible');comMineModal()},e=>{b.disabled=false;comErr(e,'renovar')/* v323 */})}
  else if(a==='cmxDelMine'){if(!ad||ad.ownerKey!==QH.key()||!await askC('¿Eliminar este anuncio?'))return;QH.comDel(id).then(()=>{toast('Anuncio eliminado');comMineModal()},e=>comErr(e,'eliminar'))/* v323 */}
  else if(a==='cmxDel'){if(!ad||ad.ownerKey!==QH.key()||!await askC('¿Eliminar este anuncio?'))return;QH.comDel(id).then(()=>toast('Anuncio eliminado'),e=>comErr(e,'eliminar'))/* v323 */}
  else if(a==='cmxAdmDel'){if(!adm||!ad||!await askC('¿Eliminar este anuncio de Clasificados?'))return;QH.comDel(id).then(()=>toast('Anuncio eliminado'),e=>comErr(e,'eliminar'))/* v323 */}

@@ -1,0 +1,6 @@
+/* v514: al cerrar, la ventana se va hacia abajo con la misma curva con que entró (antes bajaba 10 px con una curva que arranca
+   lenta). Dura 180 ms: la copia de la v427 se quita a los 190 ms. Con «reducir movimiento» no se anima (regla general). */
+.mvg{animation:v514-out .18s cubic-bezier(.23,1,.32,1) forwards}
+.mvg>.modal{animation:v514-drop .18s cubic-bezier(.23,1,.32,1) forwards}
+@keyframes v514-out{to{opacity:0}}
+@keyframes v514-drop{to{opacity:0;transform:translateY(18px) scale(.96)}}
