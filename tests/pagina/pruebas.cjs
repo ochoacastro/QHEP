@@ -2338,6 +2338,25 @@ const PRUEBAS = {
     check('v513: al guardar quedan guardados los precios de hoy y se borran los viejos', d && d.accPrices && d.accPrices.merc1_1 === 25000 && d.accPrices.home1_1 === 15000 && !('codePrices' in d) && d.comPrices.c3 === 2000 && d.name === 'Mi Pradera', JSON.stringify(d).slice(0, 300));
     sinErrores(p, 'Precios viejos'); await p.cerrar();
   },
+  async aficheEmpleo() { // v515: afiche de los avisos de empleo
+    const now = Date.now(), D = 864e5;
+    const txt = 'Trabajo informal\nEmpresa: Restaurante El Fogón\nForma de trabajo: Por días · Jornada: Medio tiempo\nHorario: Lunes a sábado de 7 a. m. a 1 p. m.\nPago: $50.000 por día\nFunciones: Lavar loza, apoyar en la cocina y mantener el orden.\nRequisitos: Responsable y puntual';
+    const seed = { 'community/e1': { id: 'e1', ownerKey: 'kB', owner: 'Ana Pérez', pl: 'free', op: 'oemp', cat: 'emp', sub: 'Restaurantes y cocina', title: 'Se busca: Auxiliar de cocina', text: txt, price: 50000, zone: 'Centro', wa: '3112223344', img: '', ts: now - 3600e3, exp: now + 7 * D },
+      'community/e2': { id: 'e2', ownerKey: 'kC', owner: 'Luis', pl: 'free', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: 'Poco uso', price: 450000, zone: 'Centro', wa: '3001234567', img: '', ts: now - 7200e3, exp: now + 7 * D } };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { view = 'com'; render() }); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => { const c = document.querySelector('.cmc[data-cid="e1"]'), o = document.querySelector('.cmc[data-cid="e2"]'); return { a: !!(c && c.querySelector('.v515')), t: c ? c.querySelector('.v515').textContent : '', img: c ? !!c.querySelector('img.cmi') : true, p: c ? getComputedStyle(c.querySelector('.cmb>p:not(.cmpr)') || document.body).display : '', o: !!(o && o.querySelector('.v515')) } });
+    check('v515: el aviso de empleo muestra el afiche en vez de la imagen', r.a && !r.img, JSON.stringify(r).slice(0, 200));
+    check('v515: el afiche trae empresa, barrio, puesto, funciones, jornada, horario, sueldo, WhatsApp y «Vigente hasta»', /Restaurante El Fogón/.test(r.t) && /Centro/.test(r.t) && /Auxiliar de cocina/.test(r.t) && /Lavar loza/.test(r.t) && /Medio tiempo/.test(r.t) && /Lunes a sábado/.test(r.t) && /\$50\.000 por día/.test(r.t) && /311 222 3344/.test(r.t) && /Vigente hasta/.test(r.t), r.t);
+    check('v515: sin foto lleva la imagen de muestra con «Imagen de referencia»', /Imagen de referencia/.test(r.t));
+    check('v515: el texto no se repite debajo del afiche', r.p === 'none', r.p);
+    check('v515: los demás clasificados no cambian', !r.o);
+    if (process.env.FOTO_V515) { await p.evaluate(() => document.querySelector('.cmc[data-cid="e1"]').scrollIntoView({ block: 'start' })); await p.evaluate(() => scrollBy(0, -70)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V515 }) }
+    await p.evaluate(() => { const a = QH.COM.find(x => x.id === 'e1'); a.imgs = ['data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="#c97"/></svg>')]; render() }); await p.waitForTimeout(400);
+    check('v515: con foto, la foto va a la derecha del afiche', await p.evaluate(() => !!document.querySelector('.cmc[data-cid="e1"] .v515r > img') && !document.querySelector('.cmc[data-cid="e1"] .v515m')));
+    sinErrores(p, 'Afiche de empleo'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });

@@ -1,0 +1,27 @@
+/* v515: afiche de los avisos de empleo (forma de afiche; colores de Mi Pradera: toldo de cuatro colores y azul oscuro).
+   Los colores van en variables propias (--afa…) sin palabras como ink, bg o line, para que el modo oscuro automático (v219) no
+   los cambie: el afiche se ve igual en claro y en oscuro. */
+.v515{--afa:#0b1f4d;--afb:#13307a;--afc:#ffffff;--afd:#c9d6f5;--afe:#ffa800;position:relative;display:grid;grid-template-columns:62% 38%;aspect-ratio:4/5;overflow:hidden;background:linear-gradient(160deg,var(--afb),var(--afa) 70%);color:var(--afc);font-size:12.5px;line-height:1.35}
+.v515t{position:absolute;left:0;right:0;top:0;height:8px;z-index:2;background:linear-gradient(90deg,#ffa800 0 25%,#ff4d79 25% 50%,#14b88a 50% 75%,#38bdf8 75%)}
+.v515l{position:relative;z-index:1;display:flex;flex-direction:column;gap:7px;padding:20px 10px 14px 14px;min-width:0}
+.v515e{display:flex;align-items:center;gap:8px;min-width:0}
+.v515e span{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--afc);color:var(--afa);font-weight:800;font-size:17px}
+.v515e b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v515z{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;padding:3px 10px 3px 7px;border-radius:999px;background:#ffffff1f;font-weight:600;font-size:12px}
+.v515z svg,.v515w svg{width:14px;height:14px;flex:none}
+.v515 h3{margin:2px 0 0;font-size:16px;line-height:1.2;font-weight:800;text-transform:uppercase;letter-spacing:.01em;color:var(--afc);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.v515 dl{margin:0;padding:9px 10px;border-radius:12px;background:#ffffff14;display:grid;gap:1px;flex:1;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 85%,transparent);mask-image:linear-gradient(#000 85%,transparent)}
+.v515 dt{font-weight:800;color:var(--afc)}
+.v515 dd{margin:0 0 3px;color:var(--afd);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.v515 dd::before{content:"• "}
+.v515w{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--afc);color:var(--afa);font-weight:800;font-size:13px}
+.v515r{position:relative;min-width:0}
+.v515r>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.v515m{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(170deg,var(--mu),var(--afa));color:var(--afc)}
+.v515m svg{width:64%;height:auto;opacity:.95}
+.v515m small{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#0006}
+.v515v{position:absolute;left:8px;right:8px;bottom:12px;display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:12px;background:#0b1f4dd9;font-size:11px;line-height:1.2}
+.v515v svg{width:20px;height:20px;flex:none}
+.v515v b{display:block;color:var(--afe);font-size:12px}
+/* el texto del aviso ya va en el afiche: no se repite debajo */
+.cmc.v515a .cmb>p:not(.cmpr){display:none}
