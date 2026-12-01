@@ -2294,6 +2294,24 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v520-afiche-todos-css\">",
+  "f": "estilos/v520-afiche-todos.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v520-afiche-todos\">",
+  "f": "codigo/v520-afiche-todos.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [

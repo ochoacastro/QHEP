@@ -2438,6 +2438,28 @@ const PRUEBAS = {
     check('v519: en el modo administrador el clasificado gratis no tiene el límite de 1 al día', await p.evaluate(() => comFreeWait() === 0));
     sinErrores(p, 'Administrador y anuncios'); await p.cerrar();
   },
+  async aficheTodos() { // v520: el afiche en todos los clasificados y en el anuncio abierto de arriendos, ventas y vehículos
+    const now = Date.now(), D = 864e5, foto = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="#c97"/></svg>').toString('base64');
+    const seed = { 'community/c1': { id: 'c1', ownerKey: 'kB', owner: 'Luis Gómez', pl: 'free', op: 'vendo', cat: 'hog', sub: '', title: 'Vendo nevera Haceb', text: 'Poco uso, 300 litros', price: 450000, cond: 'Usado', zone: 'Centro', wa: '3001234567', img: foto, ts: now - D, exp: now + 6 * D },
+      'ads/v1': { id: 'v1', type: 'veh', title: 'Vendo moto AKT 125', price: 4500000, zone: 'San José', desc: 'Al día', imgs: [foto, foto], owner: 'Marta', wa: '3112223344', ownerKey: 'kM', ownerUid: 'uM', ts: now - D, _o: 1, f: { vtype: 'Moto', brand: 'AKT', line: 'NKD 125', year: 2021 } },
+      'ads/a1': { id: 'a1', type: 'arr', title: 'Apartamento de 2 habitaciones', price: 800000, zone: 'Centro', desc: '', imgs: [], owner: 'Rosa', wa: '3159998877', ownerKey: 'kR', ownerUid: 'uR', ts: now - D, _o: 1, f: { ptype: 'Apartamento', beds: 2, baths: 1 } } };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1500);
+    await p.evaluate(() => { view = 'com'; render() }); await p.waitForTimeout(700);
+    const c = await p.evaluate(() => { const k = document.querySelector('.cmc[data-cid="c1"]'); return k ? { af: !!k.querySelector('.v520'), t: (k.querySelector('.v520') || {}).textContent || '', zoom: !!k.querySelector('.v520 [data-act="cmxZoom"] img'), texto: getComputedStyle(k.querySelector('.cmb>p:not(.cmpr)')).display } : null });
+    check('v520: el clasificado muestra el afiche con tipo, categoría, precio, estado, WhatsApp y «Vigente hasta»', c && c.af && /Vendo nevera Haceb/.test(c.t) && /Vendo/.test(c.t) && /\$450\.000/.test(c.t) && /Usado/.test(c.t) && /300 123 4567/.test(c.t) && /Vigente hasta/.test(c.t), JSON.stringify(c).slice(0, 300));
+    check('v520: la foto del clasificado se sigue ampliando y el texto sigue debajo', c && c.zoom && c.texto !== 'none', JSON.stringify(c && { z: c.zoom, t: c.texto }));
+    if (process.env.FOTO_V520) { await p.evaluate(() => document.querySelector('.cmc[data-cid="c1"]').scrollIntoView({ block: 'start' })); await p.evaluate(() => scrollBy(0, -70)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V520 }) }
+    await p.evaluate(() => { view = 'ad'; curAd = 'v1'; render(); scrollTo(0, 0) }); await p.waitForTimeout(700);
+    const v = await p.evaluate(() => { const g = document.querySelector('.adview > .gal'); return { af: !!g.querySelector('.v520'), t: (g.querySelector('.v520') || {}).textContent || '', zoom: !!g.querySelector('.v520 [data-act="zoomAd"]'), grande: !!g.querySelector(':scope > .zoom'), thumbs: !!g.querySelector('.thumbs2') } });
+    check('v520: el vehículo abierto muestra el afiche con sus datos, en vez de la foto grande', v.af && /Vendo moto AKT 125/.test(v.t) && /AKT/.test(v.t) && /2021/.test(v.t) && /311 222 3344/.test(v.t) && !v.grande, JSON.stringify(v).slice(0, 300));
+    check('v520: la foto del afiche se amplía y las miniaturas siguen debajo', v.zoom && v.thumbs);
+    if (process.env.FOTO_V520B) { await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V520B }) }
+    await p.evaluate(() => { curAd = 'a1'; render(); scrollTo(0, 0) }); await p.waitForTimeout(700);
+    const a = await p.evaluate(() => { const g = document.querySelector('.adview > .gal'); return { af: !!g.querySelector('.v520'), t: (g.querySelector('.v520') || {}).textContent || '', mu: (g.querySelector('.v520mu img') || {}).getAttribute && g.querySelector('.v520mu img').getAttribute('src') } });
+    check('v520: el arriendo sin foto lleva el afiche con la imagen de muestra', a.af && /Apartamento/.test(a.t) && /Habitaciones/.test(a.t) && /muestra\/apartamento\.webp/.test(a.mu || ''), JSON.stringify(a).slice(0, 300));
+    sinErrores(p, 'Afiche para todos'); await p.cerrar();
+  },
   async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
     const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
     const p = await abrir({ seed });
