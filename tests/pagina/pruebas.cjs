@@ -2116,8 +2116,9 @@ const PRUEBAS = {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
       await ctx.route(/gstatic\.com\/firebasejs\//, r => r.fulfill({ body: /app-compat/.test(r.request().url()) ? FB : '', contentType: 'application/javascript' }));
       await ctx.route(/workers\.dev|googleapis|google\.com|fonts\./, r => r.fulfill({ status: 500, body: '' }));
-      await ctx.addInitScript(() => { window.__seed = { 'meta/site': { zonas: { urb: ['Centro', 'El Prado'], rur: ['Bolo Azul'] } } }; window.__authUser = { uid: 'anon', isAnonymous: true } });
-      const p = await ctx.newPage(); p.errores = []; p.on('pageerror', e => p.errores.push(e.message)); p.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) p.errores.push(m.text().slice(0, 160)) });
+      await ctx.addInitScript(() => { window.__seed = { 'meta/site': { zonas: { urb: ['Centro', 'El Prado'], rur: ['Bolo Azul'] } } }; window.__authUser = { uid: 'anon', isAnonymous: true, getIdToken: async () => 'TOKEN' } });
+      const p = await ctx.newPage(); p.errores = []; p.avisos = []; p.on('pageerror', e => p.errores.push(e.message)); p.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) p.errores.push(m.text().slice(0, 160)) });
+      p.on('request', r => { if (/workers\.dev\/aviso$/.test(r.url())) p.avisos.push([r.headers().authorization, r.postData()]) }); // v505
       await p.goto(base + '/publicar.html' + ruta); await p.waitForTimeout(1200); p.cerrar = () => ctx.close(); return p };
     let p = await abrirPub('?tipo=arr');
     check('publicar.html: se dibuja con «Te lo publicamos» y ya marcado «Arriendo» (?tipo=arr)', await p.evaluate(() => /Te lo publicamos/.test(document.querySelector('h1').textContent) && document.querySelector('input[name="tipo"][value="arr"]').checked && !document.getElementById('inm').hidden && document.getElementById('veh').hidden && /Canon mensual/.test(document.getElementById('precio-l').textContent)));
@@ -2130,12 +2131,17 @@ const PRUEBAS = {
       v('nombre', 'Marta Gómez'); v('tel', '300 123 4567'); document.getElementById('acepta').checked = true; document.getElementById('enviar').click() }); await p.waitForTimeout(800);
     const d = await p.evaluate(() => window.__fake.docs['solicitudes/anon_1']);
     check('Envía el anuncio a solicitudes/<uid>_1 con sus datos y la foto', !!d && d.uid === 'anon' && d.n === 1 && d.tipo === 'arr' && d.titulo === 'Apartamento de 2 habitaciones' && d.precio === 600000 && d.zona === 'El Prado' && d.ptype === 'Apartamento' && d.beds === 2 && d.baths === 1 && d.estado === 'nueva' && d.fotos.length === 1 && /^data:image\//.test(d.fotos[0]) && !('vtype' in d), JSON.stringify(d && Object.assign({}, d, { fotos: d.fotos && d.fotos.length })));
+    await p.waitForTimeout(300);
+    check('v505: al enviar, la página le avisa al worker (/aviso) solo con el número, para el aviso por Telegram', p.avisos.length === 1 && p.avisos[0][0] === 'Bearer TOKEN' && p.avisos[0][1] === JSON.stringify({ sol: 'anon_1' }), JSON.stringify(p.avisos));
     check('Pantalla de listo con «En revisión»', await p.evaluate(() => !document.getElementById('done').hidden && /En revisión/.test(document.getElementById('mis').textContent) && !document.getElementById('corregir').hidden));
     await p.evaluate(() => document.getElementById('otro').click()); await p.waitForTimeout(200);
     await p.evaluate(() => { document.querySelector('input[name="tipo"][value="veh"]').click(); const v = (id, x) => { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })) };
       v('titulo', 'Yamaha FZ 150'); document.getElementById('vtype').value = 'Moto'; v('marca', 'Yamaha'); v('anio', '2019'); v('nombre', 'Marta Gómez'); v('tel', '3001234567'); document.getElementById('acepta').checked = true; document.getElementById('enviar').click() }); await p.waitForTimeout(800);
     const d2 = await p.evaluate(() => window.__fake.docs['solicitudes/anon_2']);
     check('«Publicar otro anuncio» guarda el segundo en <uid>_2 (un vehículo, sin campos de inmueble)', !!d2 && d2.n === 2 && d2.tipo === 'veh' && d2.vtype === 'Moto' && d2.anio === 2019 && !('ptype' in d2) && await p.evaluate(() => document.querySelectorAll('#mis li').length === 2), JSON.stringify(d2));
+    await p.evaluate(() => { document.getElementById('corregir') && document.getElementById('corregir').hidden === false ? document.getElementById('corregir').click() : null }); await p.waitForTimeout(200);
+    if (await p.evaluate(() => !document.getElementById('main').hidden)) { await p.evaluate(() => { document.getElementById('desc').value = 'Corregido'; document.getElementById('enviar').click() }); await p.waitForTimeout(700); }
+    check('v505: corregir un anuncio ya enviado no repite el aviso', p.avisos.length === 2 && JSON.parse(p.avisos[1][1]).sol === 'anon_2', JSON.stringify(p.avisos));
     if (p.errores.length) check('publicar.html: sin errores', false, p.errores.join(' | '));
     await p.cerrar();
     // panel del administrador

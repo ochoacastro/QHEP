@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://flat-lab-b020subir-imagenes.ronaldochoacastro.workers.dev https://*.googleapis.com https://*.google.com https://*.gstatic.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Inscribe tu negocio en Mi Pradera: llena el formulario y el administrador crea tu tienda y tu cuenta.">
 <meta property="og:title" content="Inscribe tu negocio en Mi Pradera">
 <meta property="og:description" content="Llena el formulario y te creamos la tienda. Te enviamos por WhatsApp tu correo y tu clave para entrar.">
@@ -478,6 +478,10 @@ const pantallaListo = d => { $('#main').hidden = true; $('#done').hidden = false
   $('#doneL').innerHTML = [['Negocio', d.negocio], ['Dueño o representante', d.nombre], ['Correo', d.correo], ['WhatsApp', d.tel], ['Enviada', d.act ? new Date(d.act).toLocaleString('es-CO', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : '']].filter(x => x[1]).map(x => `<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('');
   scrollTo(0, 0); $('#done').focus({ preventScroll: true }); };
 $('#corregir').addEventListener('click', () => { $('#done').hidden = true; $('#main').hidden = false; if (previo) { pon(previo); $('#enviar').textContent = 'Guardar cambios'; } $('#nombre').focus(); scrollTo(0, 0); });
+/* v505: aviso por Telegram al administrador. Solo se manda el número: el worker (v14) lee el documento con esta misma sesión
+   y arma el mensaje. Si el worker aún no tiene /aviso o falla, no pasa nada: el envío ya quedó guardado. */
+const WORKER = 'https://flat-lab-b020subir-imagenes.ronaldochoacastro.workers.dev';
+function avisar(id) { try { auth.currentUser.getIdToken().then(t => fetch(WORKER + '/aviso', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ ins: id }) })).catch(() => {}); } catch (e) {} }
 async function conecta() {
   if (typeof firebase === 'undefined') throw new Error('nofb');
   if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(CFG);
@@ -502,7 +506,9 @@ $('#fi').addEventListener('submit', async e => { e.preventDefault(); const E = $
   b.disabled = true; const t0 = b.textContent; b.textContent = 'Enviando…';
   try { if (!fs || !uid) await conecta();
     const now = Date.now(), doc = { uid, ts: previo && previo.ts || now, act: now, estado: 'nueva', acepta: previo && previo.acepta || now, ...d };
+    const nueva = !previo;
     await fs.collection('inscripciones').doc(uid).set(doc);
+    if (nueva) avisar(uid); /* v505: aviso por Telegram al administrador (worker v14, POST /aviso) */
     previo = doc; try { localStorage.removeItem('qh_insc'); } catch (x) {}
     pantallaListo(doc); }
   catch (x) { const c = x && x.code || ''; E.textContent = c === 'permission-denied' ? 'No se pudo guardar. Revisa que la fecha y la hora de tu teléfono estén bien, y que las fotos no sean muy pesadas. Vuelve a intentarlo.' : c === 'unavailable' || /network/i.test(c) ? 'Sin conexión. Revisa tu internet y vuelve a tocar «' + t0 + '».' : 'No se pudo enviar. Vuelve a intentarlo en un momento.'; }
