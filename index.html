@@ -8535,6 +8535,65 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 var t=0;new MutationObserver(function(){if(t)return;t=1;requestAnimationFrame(function(){t=0;sync()})}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+<style id="v498-inicio-accesos-css">/* v498: INICIO CON LOS ACCESOS A LA VISTA. Idea tomada de una app de avisos que mandó la dueña (sin copiar su marca):
+   que los accesos a las secciones se vean al entrar. En celular el título «¿Qué hay en Pradera?» queda más compacto, para
+   que la cuadrícula de secciones suba, y cada acceso lleva un fondo suave del color de su sección (la v370 los había dejado
+   grises), con el ícono en ese color. Solo CSS. Para quitarlo: borrar este archivo de src/orden.json. */
+@media (max-width:900px){
+ html.qcl .hub .hubhero.hh2{padding-top:6px!important;padding-bottom:4px!important;min-height:0!important}
+ html.qcl .hub .hh2 h2{font-size:28px!important;line-height:1.08!important;margin:0!important}
+ html.qcl .hub .hh2>p{font-size:14px!important;margin:4px auto 8px!important}
+ html.qcl .hub .hubg{margin-top:6px!important;row-gap:14px!important}
+}
+html.qcl .hubg .hubi{background:color-mix(in srgb,var(--c) 13%,#fff)!important;border:1px solid color-mix(in srgb,var(--c) 22%,transparent)!important}
+html.qcl .hubg .hubi svg{width:48%!important;height:48%!important;stroke-width:2.2!important}
+html.dark.qcl .hubg .hubi{background:color-mix(in srgb,var(--c) 24%,#1c1c1e)!important;border-color:color-mix(in srgb,var(--c) 40%,transparent)!important}
+html.qcl .hubg .hubt>span:last-child{font-weight:600}
+</style>
+<style id="v499-barra-accion-css">/* v499: barra de acción fija abajo (celular), encima de la barra de navegación, en el anuncio y en el producto */
+@media (max-width:900px){
+ body.v499on #app{padding-bottom:calc(var(--v499h,72px) + 12px)}
+ body.v499on .adview .stbar,#v499b{position:fixed!important;left:0;right:0;bottom:var(--v499n,0px);z-index:34;margin:0!important;display:flex;align-items:center;gap:8px;
+  padding:10px 12px 26px!important;/* abajo, espacio para el botón redondo «Publicar» de la barra de navegación */background:var(--card,#fff)!important;border:0!important;border-top:1px solid var(--line,#e3e3e8)!important;border-radius:0!important;box-shadow:0 -6px 18px #0b2f7a14!important}
+ body.v499on .adview .stbar .btn,#v499b .btn{flex:1 1 0;min-height:48px;font-size:16px;padding:10px 12px;margin:0}
+ #v499b .v499p{flex:0 1 auto;min-width:0;display:grid;line-height:1.1}
+ #v499b .v499p b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #v499b .v499p small{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #v499b .v499f{flex:0 0 48px;width:48px;height:48px;padding:0;display:grid;place-items:center;border:1px solid var(--line,#d8dce5);border-radius:14px;background:none;color:inherit;font-size:22px;cursor:pointer}
+ #v499b .v499f[aria-pressed="true"]{color:#E0245E}
+}
+@media (min-width:901px){#v499b{display:none!important}}
+</style>
+<script id="v499-barra-accion">/* v499: BARRA DE ACCIÓN FIJA ABAJO en el anuncio y en el producto (celular). Idea tomada de una app de avisos que mandó la dueña:
+   una acción principal siempre a la vista. Va encima de la barra de navegación de abajo (#bnav).
+   - Anuncio (arriendo, venta, vehículo): la barra «Llamar · WhatsApp» que ya tenía el anuncio (.stbar, de antes) quedaba detrás
+     de la barra de navegación y no se veía; ahora queda fija y visible.
+   - Producto: precio, «Agregar al carrito» (o «Consultar por WhatsApp» si no tiene precio, o «Agotado») y el corazón de guardar.
+     Los botones usan las mismas acciones de la página (addP, ask, fav): no cambia cómo se agrega ni cómo se guarda.
+   En computador no sale (la caja de compra ya va fija a la derecha, v430). Para quitarlo: borrar este archivo y su CSS. */
+(function(){
+var E=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+function cel(){return matchMedia('(max-width:900px)').matches}
+function txt(el){return el?String(el.textContent||'').replace(/\s+/g,' ').trim():''}
+function barraProducto(){var app=document.getElementById('app'),b=document.getElementById('v499b');
+ var add=app&&app.querySelector('.pvbtn[data-act="addP"]'),ask=app&&app.querySelector('.pvbtn[data-act="ask"]');
+ if(typeof view==='undefined'||view!=='prod'||(!add&&!ask)){if(b)b.remove();return false}
+ var s=null,p=null;try{s=S.stores.find(function(x){return x.id===cur});p=s&&s.products.find(function(x){return x.id===curP})}catch(e){}
+ var pr=txt(app.querySelector('.pvpr b')),fav=false;try{fav=isFav('prod',s.id+'__'+p.id)}catch(e){}
+ var btn=add?'<button type="button" class="btn pink" data-act="addP"'+(add.disabled?' disabled':'')+'>'+(add.disabled?'Agotado':'Agregar al carrito')+'</button>':'<button type="button" class="btn pink" data-act="ask" data-id="'+E(ask.getAttribute('data-id'))+'">Consultar por WhatsApp</button>';
+ var h='<div class="v499p"><b>'+E(pr||'Consultar precio')+'</b><small>'+E(p?p.name:'')+'</small></div>'+btn+
+  (s&&p?'<button type="button" class="v499f" data-act="fav" data-k="prod" data-id="'+E(s.id+'__'+p.id)+'" aria-pressed="'+fav+'" aria-label="'+(fav?'Quitar de favoritos':'Guardar en favoritos')+'">'+(fav?'♥':'♡')+'</button>':'');
+ if(!b){b=document.createElement('div');b.id='v499b';b.setAttribute('role','region');b.setAttribute('aria-label','Comprar');document.body.appendChild(b)}
+ if(b.getAttribute('data-h')!==h){b.innerHTML=h;b.setAttribute('data-h',h)}return true}
+function mide(){var n=document.getElementById('bnav'),r=document.documentElement;r.style.setProperty('--v499n',(n&&getComputedStyle(n).display!=='none'?Math.round(n.getBoundingClientRect().height):0)+'px');/* #bnav es fijo: offsetParent siempre es null */
+ var b=document.getElementById('v499b')||document.querySelector('.adview .stbar');if(b)r.style.setProperty('--v499h',b.offsetHeight+'px')}
+function revisa(){var on=false;try{if(cel()){on=barraProducto();if(!on&&typeof view!=='undefined'&&view==='ad'&&document.querySelector('#app .adview .stbar'))on=true}else{var b=document.getElementById('v499b');if(b)b.remove()}}catch(e){}
+ document.body.classList.toggle('v499on',on);if(on)mide()}
+var pend=0;function luego(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;revisa()})}
+function arrancar(){new MutationObserver(function(l){for(var i=0;i<l.length;i++){var t=l[i].target;if(t&&t.id==='v499b'||(t&&t.closest&&t.closest('#v499b')))continue;luego();return}}).observe(document.body,{childList:true,subtree:true,characterData:true});addEventListener('resize',luego);luego()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arrancar);else arrancar();
+})();
+</script>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';

@@ -1,0 +1,14 @@
+/* v498: INICIO CON LOS ACCESOS A LA VISTA. Idea tomada de una app de avisos que mandó la dueña (sin copiar su marca):
+   que los accesos a las secciones se vean al entrar. En celular el título «¿Qué hay en Pradera?» queda más compacto, para
+   que la cuadrícula de secciones suba, y cada acceso lleva un fondo suave del color de su sección (la v370 los había dejado
+   grises), con el ícono en ese color. Solo CSS. Para quitarlo: borrar este archivo de src/orden.json. */
+@media (max-width:900px){
+ html.qcl .hub .hubhero.hh2{padding-top:6px!important;padding-bottom:4px!important;min-height:0!important}
+ html.qcl .hub .hh2 h2{font-size:28px!important;line-height:1.08!important;margin:0!important}
+ html.qcl .hub .hh2>p{font-size:14px!important;margin:4px auto 8px!important}
+ html.qcl .hub .hubg{margin-top:6px!important;row-gap:14px!important}
+}
+html.qcl .hubg .hubi{background:color-mix(in srgb,var(--c) 13%,#fff)!important;border:1px solid color-mix(in srgb,var(--c) 22%,transparent)!important}
+html.qcl .hubg .hubi svg{width:48%!important;height:48%!important;stroke-width:2.2!important}
+html.dark.qcl .hubg .hubi{background:color-mix(in srgb,var(--c) 24%,#1c1c1e)!important;border-color:color-mix(in srgb,var(--c) 40%,transparent)!important}
+html.qcl .hubg .hubt>span:last-child{font-weight:600}

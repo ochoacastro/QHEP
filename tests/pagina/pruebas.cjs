@@ -2038,6 +2038,42 @@ const PRUEBAS = {
     check('En la tarjeta quedan en orden: Por hora, Por 4 horas, Por 12 horas, Por día', o.join('|') === 'Por hora|Por 4 horas|Por 12 horas|Por día', o.join('|'));
     sinErrores(p, 'Alquiler por horas y noche'); await p.cerrar();
   },
+  async inicioAccesosYBarra() { // v498: accesos del inicio con color y a la vista; v499: barra de acción fija en el anuncio y el producto (celular)
+    const now = Date.now();
+    const seed = { 'stores/s0': { id: 's0', name: 'Panadería La Espiga', cat: 'Panaderías y pastelerías', wa: '3112223344', zone: 'Centro', ownerKey: 'k0', ownerUid: 'u0', products: [], _o: 1 },
+      'products/s0__p1': { id: 'p1', sid: 's0', name: 'Torta de chocolate', price: 45000, imgs: [], ownerKey: 'k0', ownerUid: 'u0', _o: 1 },
+      'products/s0__p2': { id: 'p2', sid: 's0', name: 'Pan del día', price: 0, imgs: [], ownerKey: 'k0', ownerUid: 'u0', _o: 2 },
+      'products/s0__p3': { id: 'p3', sid: 's0', name: 'Mantecada', price: 3000, imgs: [], ownerKey: 'k0', ownerUid: 'u0', _o: 3, out: true },
+      'stores/v0': { id: 'v0', name: 'Arriendos Ana', cat: 'Arriendos', wa: '3112223355', zone: 'Centro', ownerKey: 'k9', ownerUid: 'u9', products: [], _o: 2 },
+      'products/v0__q1': { id: 'q1', sid: 'v0', name: 'Casa en el centro', price: 900000, imgs: [], ownerKey: 'k9', ownerUid: 'u9', _o: 1 },
+      'ads/a1': { id: 'a1', type: 'arr', title: 'Apartamento de 2 habitaciones', price: 600000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts: now, _o: 1, f: { ptype: 'Apartamento' } } };
+    let p = await abrir({ seed });
+    const g = await p.evaluate(() => { const b = document.querySelector('.hubg .hubt'), i = b.querySelector('.hubi'), c = getComputedStyle(i).backgroundColor, h = document.querySelector('.hubg').getBoundingClientRect().top; return { c, h, n: document.querySelectorAll('.hubg .hubt').length } });
+    check('v498: los accesos del inicio tienen fondo de color (no gris) y la cuadrícula empieza en la primera pantalla', g.n >= 8 && g.c !== 'rgb(242, 242, 244)' && g.h < 420, JSON.stringify(g));
+    await p.evaluate(() => { view = 'prod'; cur = 's0'; curP = 'p1'; render(); scrollTo(0, 0) }); await p.waitForTimeout(500);
+    const b = await p.evaluate(() => { const b = document.getElementById('v499b'), n = document.getElementById('bnav'); if (!b) return null; const r = b.getBoundingClientRect(), rn = n.getBoundingClientRect(); return { t: b.textContent.replace(/\s+/g, ' ').trim(), fijo: getComputedStyle(b).position, encima: r.bottom <= rn.top + 1 && r.top > 400, add: !!b.querySelector('[data-act="addP"]:not([disabled])') } });
+    check('v499: el producto tiene abajo una barra fija con el precio, «Agregar al carrito» y el corazón, encima de la barra de navegación', !!b && b.fijo === 'fixed' && b.encima && b.add && /\$\s?45\.000/.test(b.t) && /Torta de chocolate/.test(b.t), JSON.stringify(b));
+    await p.evaluate(() => document.querySelector('#v499b [data-act="addP"]').click()); await p.waitForTimeout(300);
+    check('v499: «Agregar al carrito» de la barra agrega el producto', await p.evaluate(() => Object.keys(S.cart).some(k => k.startsWith('s0|p1')) && Object.values(S.cart).reduce((a, b) => a + b, 0) === 1));
+    await p.evaluate(() => document.querySelector('#v499b [data-act="fav"]').click()); await p.waitForTimeout(400);
+    check('v499: el corazón de la barra guarda el producto en favoritos', await p.evaluate(() => isFav('prod', 's0__p1') && document.querySelector('#v499b [data-act="fav"]').getAttribute('aria-pressed') === 'true'));
+    await p.evaluate(() => { curP = 'p2'; render() }); await p.waitForTimeout(400);
+    check('v499: sin precio, la barra dice «Consultar precio» y se puede agregar al carrito (como en la página, v439)', await p.evaluate(() => { const b = document.getElementById('v499b'); return !!b && !!b.querySelector('[data-act="addP"]:not([disabled])') && /Consultar precio/.test(b.textContent) }));
+    await p.evaluate(() => { cur = 'v0'; curP = 'q1'; render() }); await p.waitForTimeout(400);
+    check('v499: en una tienda de arriendos o ventas, la barra dice «Consultar por WhatsApp»', await p.evaluate(() => { const b = document.getElementById('v499b'); return !!b && !!b.querySelector('[data-act="ask"][data-id="q1"]') && !b.querySelector('[data-act="addP"]') }));
+    await p.evaluate(() => { view = 'prod'; cur = 's0'; curP = 'p3'; render() }); await p.waitForTimeout(400);
+    check('v499: agotado, el botón de la barra dice «Agotado» y no se puede tocar', await p.evaluate(() => { const x = document.querySelector('#v499b [data-act="addP"]'); return !!x && x.disabled && /Agotado/.test(x.textContent) }));
+    await p.evaluate(() => { view = 'ad'; curAd = 'a1'; render(); scrollTo(0, 0) }); await p.waitForTimeout(500);
+    const a = await p.evaluate(() => { const s = document.querySelector('.adview .stbar'), n = document.getElementById('bnav'); if (!s) return null; const r = s.getBoundingClientRect(); return { fijo: getComputedStyle(s).position, encima: r.bottom <= n.getBoundingClientRect().top + 1 && r.top > 400, t: s.textContent, sinProducto: !document.getElementById('v499b') } });
+    check('v499: en el anuncio, «Llamar · WhatsApp» queda fija y a la vista (antes quedaba detrás de la barra de navegación)', !!a && a.fijo === 'fixed' && a.encima && /Llamar/.test(a.t) && /WhatsApp/.test(a.t) && a.sinProducto, JSON.stringify(a));
+    await p.evaluate(() => { view = 'home'; render() }); await p.waitForTimeout(400);
+    check('v499: en el inicio no hay barra', await p.evaluate(() => !document.getElementById('v499b') && !document.body.classList.contains('v499on')));
+    sinErrores(p, 'Accesos y barra (celular)'); await p.cerrar();
+    p = await abrir({ seed, ancho: 1280, alto: 900 });
+    await p.evaluate(() => { view = 'prod'; cur = 's0'; curP = 'p1'; render() }); await p.waitForTimeout(500);
+    check('v499: en computador no sale la barra (la caja de compra ya va a la derecha)', await p.evaluate(() => !document.getElementById('v499b')));
+    sinErrores(p, 'Barra (computador)'); await p.cerrar();
+  },
 };
 
 (async () => {

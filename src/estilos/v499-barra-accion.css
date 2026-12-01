@@ -1,0 +1,13 @@
+/* v499: barra de acción fija abajo (celular), encima de la barra de navegación, en el anuncio y en el producto */
+@media (max-width:900px){
+ body.v499on #app{padding-bottom:calc(var(--v499h,72px) + 12px)}
+ body.v499on .adview .stbar,#v499b{position:fixed!important;left:0;right:0;bottom:var(--v499n,0px);z-index:34;margin:0!important;display:flex;align-items:center;gap:8px;
+  padding:10px 12px 26px!important;/* abajo, espacio para el botón redondo «Publicar» de la barra de navegación */background:var(--card,#fff)!important;border:0!important;border-top:1px solid var(--line,#e3e3e8)!important;border-radius:0!important;box-shadow:0 -6px 18px #0b2f7a14!important}
+ body.v499on .adview .stbar .btn,#v499b .btn{flex:1 1 0;min-height:48px;font-size:16px;padding:10px 12px;margin:0}
+ #v499b .v499p{flex:0 1 auto;min-width:0;display:grid;line-height:1.1}
+ #v499b .v499p b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #v499b .v499p small{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #v499b .v499f{flex:0 0 48px;width:48px;height:48px;padding:0;display:grid;place-items:center;border:1px solid var(--line,#d8dce5);border-radius:14px;background:none;color:inherit;font-size:22px;cursor:pointer}
+ #v499b .v499f[aria-pressed="true"]{color:#E0245E}
+}
+@media (min-width:901px){#v499b{display:none!important}}

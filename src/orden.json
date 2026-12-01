@@ -2042,6 +2042,33 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v498-inicio-accesos-css\">",
+  "f": "estilos/v498-inicio-accesos.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "css",
+  "tag": "<style id=\"v499-barra-accion-css\">",
+  "f": "estilos/v499-barra-accion.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v499-barra-accion\">",
+  "f": "codigo/v499-barra-accion.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [
