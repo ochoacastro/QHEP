@@ -2074,6 +2074,42 @@ const PRUEBAS = {
     check('v499: en computador no sale la barra (la caja de compra ya va a la derecha)', await p.evaluate(() => !document.getElementById('v499b')));
     sinErrores(p, 'Barra (computador)'); await p.cerrar();
   },
+  async barriosParecidosVigencia() { // v500: números en el filtro de barrio; v501: anuncios parecidos y del anunciante; v502: «Vigente hasta» y tiendas verificadas
+    const now = Date.now(), seed = {};
+    const ad = (id, type, title, zone, f, ok, ts, extra) => seed['ads/' + id] = Object.assign({ id, type, title, price: 500000, zone, desc: '', imgs: [], owner: 'X', wa: '3001234567', ownerKey: ok, ownerUid: 'u' + ok, ts: ts || now, _o: 1, f }, extra || {});
+    ad('a1', 'arr', 'Apartamento centro', 'Centro', { ptype: 'Apartamento' }, 'kB');
+    ad('a2', 'arr', 'Casa con patio', 'La Libertad', { ptype: 'Casa' }, 'kB');
+    ad('a3', 'arr', 'Apartaestudio', 'Centro', { ptype: 'Apartamento' }, 'kC', now - 55 * 864e5);
+    ad('a4', 'arr', 'Apartamento oculto', 'Centro', { ptype: 'Apartamento' }, 'kD', now, { hidden: true });
+    ad('a5', 'arr', 'Apartamento arrendado', 'Centro', { ptype: 'Apartamento' }, 'kE', now, { closed: true });
+    ad('a6', 'veh', 'Moto', 'Centro', { vtype: 'Moto' }, 'kB');
+    seed['stores/s0'] = { id: 's0', name: 'Panadería La Espiga', cat: 'Otros', wa: '3112223344', zone: 'Centro', ownerKey: 'k0', ownerUid: 'u0', products: [], verified: true, _o: 1 };
+    seed['stores/s1'] = { id: 's1', name: 'Droguería', cat: 'Otros', wa: '3112223355', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 2 };
+    let p = await abrir({ seed });
+    const v = await p.evaluate(() => [...document.querySelectorAll('.v502t .v502c .v502n')].map(b => b.textContent.trim()));
+    check('v502: el inicio muestra «Tiendas verificadas» solo con las verificadas', v.length === 1 && v[0] === 'Panadería La Espiga', JSON.stringify(v));
+    await p.evaluate(() => document.querySelector('[data-v502s="s0"]').click()); await p.waitForTimeout(400);
+    check('v502: tocar el logo abre la tienda', await p.evaluate(() => view === 'store' && cur === 's0'));
+    await p.evaluate(() => { view = 'arr'; render(); const b = document.querySelector('[data-act="adFt"]'); if (b) b.click() }); await p.waitForTimeout(400);
+    const z = await p.evaluate(() => [...document.getElementById('t-zone').options].map(o => o.textContent));
+    check('v500: el filtro de barrio dice cuántos hay en cada uno (sin contar ocultos)', z.includes('Centro (3)') && z.includes('La Libertad (1)') && z.includes('Toda la zona urbana (4)'), JSON.stringify(z));
+    check('v502: en la lista, el anuncio al que le quedan 5 días dice «Vence en 5 días»', await p.evaluate(() => { const c = document.querySelector('.adcard[data-id="a3"]'), d = document.querySelector('.adcard[data-id="a1"]'); return !!c && /Vence en 5 días/.test(c.textContent) && !!d && !d.querySelector('.v502pv') }));
+    await p.evaluate(() => { view = 'ad'; curAd = 'a1'; render() }); await p.waitForTimeout(500);
+    const a = await p.evaluate(() => { const g = s => [...document.querySelectorAll('.v501[data-v501="' + s + '"] .adcard')].map(c => c.getAttribute('data-id')); return { vig: (document.querySelector('.adview .v502v') || {}).textContent || '', suyos: g('anunciante'), par: g('parecidos'), h: [...document.querySelectorAll('.v501h')].map(h => h.textContent) } });
+    const fin = await p.evaluate(() => new Date(S.ads.find(x => x.id === 'a1').ts + AD_MS).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }));
+    check('v502: el anuncio dice «Vigente hasta el …» (60 días desde que se publicó)', a.vig === 'Vigente hasta el ' + fin, a.vig + ' / ' + fin);
+    check('v501: «Más de este anunciante» trae sus otros anuncios (también de otro tipo)', a.suyos.join() === 'a2,a6' || a.suyos.join() === 'a6,a2', JSON.stringify(a));
+    check('v501: «Inmuebles parecidos» trae los del mismo tipo, sin ocultos, cerrados ni los del anunciante', a.par.join() === 'a3' && a.h.includes('Inmuebles parecidos'), JSON.stringify(a));
+    await p.evaluate(() => document.querySelector('.v501[data-v501="parecidos"] .adcard').click()); await p.waitForTimeout(500);
+    check('v501: tocar un anuncio parecido lo abre', await p.evaluate(() => view === 'ad' && curAd === 'a3' && /Apartaestudio/.test(document.querySelector('.adview h2').textContent)));
+    await p.evaluate(() => { view = 'prod'; S.stores.find(x => x.id === 's0').products.push({ id: 'p1', name: 'Pan', price: 1000, imgs: [] }, { id: 'p2', name: 'Torta', price: 5000, imgs: [] }); cur = 's0'; curP = 'p1'; render() }); await p.waitForTimeout(500);
+    check('v501: el producto conserva su fila, ahora «Más de esta tienda y parecidos», sin otra repetida', await p.evaluate(() => /Más de esta tienda y parecidos/.test(document.querySelector('#app').textContent) && !/Quienes vieron/.test(document.querySelector('#app').textContent) && !document.querySelector('.v501w')));
+    sinErrores(p, 'Barrios, parecidos y vigencia'); await p.cerrar();
+    await conCuenta(p = await abrir({ seed }));
+    await p.evaluate(() => { S.myAds.push('a1'); view = 'ad'; curAd = 'a1'; render() }); await p.waitForTimeout(500);
+    check('v502: el dueño no ve «Vigente hasta» repetido (ya ve sus días)', await p.evaluate(() => !document.querySelector('.adview .v502v')));
+    sinErrores(p, 'Vigencia (dueño)'); await p.cerrar();
+  },
 };
 
 (async () => {
