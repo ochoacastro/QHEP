@@ -81,13 +81,13 @@ function big(o){var cv=document.createElement('canvas');cv.width=W;cv.height=H;d
 /* v265: cupo propio del obituario (pl 'obi'): 3 días gratis, 1 al día por persona, sin gastar el anuncio gratis del día */
 function obiToday(){try{var n=Date.now();return comMine().some(function(a){return a.pl==='obi'&&n-(a.ts||0)<864e5})}catch(e){return false}}
 function plan(){try{if(accOn('comu'))return 'comu';var t=comTiers().filter(function(u){return COM_DAYS[u]-comUsed(u)>0});if(t.length)return t[0];if(!obiToday())return 'obi';return comFreeWait()?'':'free'}catch(e){return 'obi'}}
-function durTxt(){var pl=(typeof S!=='undefined'&&S.user)?plan():'obi';return pl==='comu'?'Con tu rol Comunidad dura 30 días.':pl==='obi'?'Es gratis y dura 3 días.':pl==='free'?'Ya publicaste un obituario hoy: este usará tu anuncio gratis del día y dura 24 horas.':pl?'Con tu plan dura '+COM_DAYS[pl]+' días.':'Hoy ya publicaste un obituario y usaste tu anuncio gratis: podrás publicar mañana.'}
+function durTxt(){var pl=(typeof S!=='undefined'&&S.user)?plan():'obi';return pl==='comu'?'Con tu rol Comunidad dura 30 días.':pl==='obi'?'Es gratis y dura 3 días.':pl==='free'?'Ya publicaste un obituario hoy: este usará tu anuncio gratis del día y dura '+qhGT()+'.'/* v509 */:pl?'Con tu plan dura '+COM_DAYS[pl]+' días.':'Hoy ya publicaste un obituario y usaste tu anuncio gratis: podrás publicar mañana.'}
 async function publish(b){var o=vals(),er=document.getElementById('ob-err'),m=check(o);if(m){er.textContent=m;return}
  if(!S.user){CMO=o;return need(function(){form2()})}
  var pl=plan();if(!pl){er.textContent='Hoy ya publicaste un obituario y usaste tu anuncio gratis. Puedes publicarlo mañana o activar un plan de Clasificados o el rol Comunidad.';return}
  b.disabled=true;er.textContent='Preparando la imagen…';await fready();var img=big(o);try{if(typeof r2up==='function')img=await r2up(img)}catch(e){}
  if(String(img).length>790000){b.disabled=false;er.textContent='La imagen quedó muy pesada. Prueba con otra foto.';return}
- var ex=exTxt(o),now=Date.now(),DAYMS=86400000,days=pl==='free'?1:pl==='obi'?3:pl==='comu'?30:COM_DAYS[pl],
+ var ex=exTxt(o),now=Date.now(),DAYMS=86400000,days=pl==='free'?qhGD()/* v509 */:pl==='obi'?3:pl==='comu'?30:COM_DAYS[pl],
   tx=(o.msg+(o.bn?'\n'+dmy(o.bn)+' - '+dmy(o.dd):(o.dd.length===4?'\nFalleció en ':'\nFalleció el ')+dmy(o.dd))+(ex?'\nExequias: '+[ex.a,ex.b].filter(Boolean).join(', '):'')).slice(0,500),
   a={id:'c'+now.toString(36)+Math.random().toString(36).slice(2,6),ownerKey:QH.key(),owner:(o.by||S.user.name||'Familia').slice(0,30),title:('Obituario: '+o.nm).slice(0,80),text:tx,img:img,wa:o.wa,link:'',pl:pl,ts:now,exp:now+days*DAYMS,op:'',cat:'com',sub:'Obituarios',price:0,zone:'Pradera',cond:'',imgs:[]};
  er.textContent='Publicando…';try{await QH.comPut(a);closeModal(1);view='com';render();scrollTo(0,0);toast('Obituario publicado')}catch(e){b.disabled=false;er.textContent=(e&&e.m)||(e&&e.code==='permission-denied'?'No se pudo publicar. Revisa que tu cuenta esté verificada.':'No se pudo publicar. Revisa tu internet.')}}

@@ -2237,6 +2237,26 @@ const PRUEBAS = {
     check('v508: las visitas del dueño a su tienda no se cuentan', await p.evaluate(h => window.__fake.docs['vistas/s1_' + h].v === 12 && !Object.keys(localStorage).some(k => /^qh_st_v_s1_/.test(k)), hoy));
     sinErrores(p, 'Estadísticas (dueño)'); await p.cerrar();
   },
+  async gratis7Dias() { // v509: el clasificado gratis dura 7 días hasta el 31 de marzo de 2027; después vuelve a 24 horas
+    const p = await abrir({}); await conCuenta(p); await p.waitForTimeout(300);
+    const t = await p.evaluate(() => ({ d: qhGD(), t: qhGT(), f: qhGF() }));
+    check('v509: hoy el gratis dura 7 días, hasta el 31 de marzo de 2027', t.d === 7 && t.t === '7 días' && t.f === ' (hasta el 31 de marzo de 2027)', JSON.stringify(t));
+    await p.evaluate(() => { const fa = firebase.auth(); fa.currentUser = { uid: 'uA', isAnonymous: false, email: 'ana@x.co' }; try { QH.comListen() } catch (e) {} const n = Date.now(); __fake.docs['community/c1'] = { id: 'c1', ownerKey: QH.key(), owner: 'Ana', pl: 'free', title: 'Vendo nevera', text: '', img: '', wa: '3155555233', link: '', cat: 'hog', ts: n - 2 * 864e5, exp: n - 864e5 }; __fake.notify('community/c1') }); await p.waitForTimeout(1700);
+    await p.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'cmxRenew'; b.dataset.id = 'c1'; document.getElementById('app').appendChild(b); b.click() }); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => { const a = __fake.docs['community/c1']; return Math.round((a.exp - a.ts) / 36e5) });
+    check('v509: renovar el anuncio gratis lo deja 7 días (168 horas)', r === 168, String(r));
+    await p.evaluate(() => { qhPublicar() }); await p.waitForTimeout(300);
+    check('v509: «¿Qué quieres publicar?» dice que el gratis dura 7 días', await p.evaluate(() => /1 anuncio clasificado al día, que dura 7 días \(hasta el 31 de marzo de 2027\)/.test(document.getElementById('ov').textContent)));
+    await p.evaluate(() => { closeModal(1); __fake.docs['community/c1'].ts = Date.now() - 2 * 864e5; __fake.notify('community/c1') }); await p.waitForTimeout(1700);
+    await p.evaluate(() => { comForm() }); await p.waitForTimeout(500);
+    check('v509: en el formulario del clasificado el plan gratis dice «Dura 7 días»', await p.evaluate(() => /Dura 7 días \(hasta el 31 de marzo de 2027\)/.test(document.getElementById('ov').textContent) || [...document.querySelectorAll('#cm-p option')].some(o => o.textContent === 'Gratis · dura 7 días')));
+    await p.evaluate(() => { location.hash = '#/roles' }); await p.waitForTimeout(600);
+    check('v509: «Planes y precios» dice que el clasificado gratis dura 7 días', await p.evaluate(() => /1 clasificado al día, que dura 7 días/.test(document.getElementById('app').textContent) && /1 anuncio al día, dura 7 días/.test(document.getElementById('app').textContent)));
+    await p.evaluate(() => { const f = Date.parse('2027-04-01T05:00:01Z'); Date.now = () => f });
+    const d = await p.evaluate(() => ({ d: qhGD(), t: qhGT(), f: qhGF() }));
+    check('v509: desde el 1 de abril de 2027 el gratis vuelve a 24 horas', d.d === 1 && d.t === '24 horas' && d.f === '', JSON.stringify(d));
+    sinErrores(p, 'Gratis de 7 días'); await p.cerrar();
+  },
 };
 
 (async () => {

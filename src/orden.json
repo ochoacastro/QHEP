@@ -293,6 +293,15 @@
  },
  {
   "t": "js",
+  "tag": "<script id=\"v509-gratis-7-dias\">",
+  "f": "codigo/v509-gratis-7-dias.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
   "tag": "<script id=\"v218-cupos\">",
   "f": "codigo/v218-cupos.js"
  },

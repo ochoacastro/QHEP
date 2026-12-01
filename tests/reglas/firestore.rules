@@ -2,6 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // v58 (sobre v57): el clasificado gratis (pl 'free') puede durar hasta 7 dias y 1 hora (608400000 ms; antes 25 horas,
+    // 90000000), al crearlo y al renovarlo. La pagina (v509) le pone 7 dias hasta el 31 de marzo de 2027 y despues vuelve a
+    // 24 horas. Sigue siendo 1 gratis al dia (lo cuenta la pagina). Lo demas es igual a v57.
     // v57 (sobre v56): estadisticas para el comerciante (v508): coleccion vistas/<id de la tienda>_<AAAAMMDD> con v (personas
     // que vieron la tienda), w (WhatsApp) y l (llamadas). Cualquier sesion (tambien anonima) suma de a 1 en una tienda que
     // exista; solo leen el dueño de la tienda (ownerUid) y el administrador. Lo demas es igual a v56.
@@ -467,7 +470,7 @@ service cloud.firestore {
 
     // ---------- Clasificados (v8): anuncios clasificados ----------
     // Crear: sesion real, ownerUid propio, campos acotados y vencimiento razonable
-    // (gratis: maximo ~25 h; con plan: maximo 31 dias).
+    // (gratis: maximo 7 dias y 1 hora desde la v58 (antes ~25 h); con plan: maximo 31 dias).
     // v8: el dueno puede ocultar/mostrar (campo "hid") y RENOVAR (cambiar ts y exp), siempre dentro de los
     // mismos limites de la creacion; pl y dueno no se pueden cambiar.
     // Para borrar vencidos automaticamente: Firestore > TTL > coleccion "community", campo "ttl".
@@ -505,7 +508,7 @@ service cloud.firestore {
         && request.resource.data.exp is number
         && request.resource.data.exp > request.time.toMillis() - 60000
         && request.resource.data.exp <= request.time.toMillis()
-             + (request.resource.data.pl == 'free' ? 90000000 : 2678400000);
+             + (request.resource.data.pl == 'free' ? 608400000 : 2678400000);
       allow update: if isAdmin()
         // v44: coleccion mensajes (formulario Escribenos del pie de pagina).
     // v43: el dueño también se reconoce por su correo o celular verificado (keyMine del ownerKey);
@@ -523,7 +526,7 @@ service cloud.firestore {
                 || (request.resource.data.exp is number
                     && request.resource.data.exp > request.time.toMillis() - 60000
                     && request.resource.data.exp <= request.time.toMillis()
-                         + (request.resource.data.pl == 'free' ? 90000000 : (request.resource.data.pl == 'obi' ? 262800000 : 2678400000))))
+                         + (request.resource.data.pl == 'free' ? 608400000 : (request.resource.data.pl == 'obi' ? 262800000 : 2678400000))))
             && (request.resource.data.ts == resource.data.ts
                 || (request.resource.data.ts is number
                     && request.resource.data.ts >= request.time.toMillis() - 300000
