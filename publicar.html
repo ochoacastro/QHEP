@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="description" content="Publica tu anuncio en Mi Pradera sin crear cuenta: nos mandas los datos y nosotros lo publicamos.">
+<meta property="og:title" content="Te lo publicamos · Mi Pradera">
+<meta property="og:description" content="Arriendos, ventas, vehículos y clasificados: llena el formulario, sin cuenta, y Mi Pradera lo publica por ti.">
+<meta property="og:image" content="https://mipradera.com.co/og-image.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="preload" href="/fuentes/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<title>Te lo publicamos</title>
+<style>
+/* v503: «TE LO PUBLICAMOS» (mipradera.com.co/publicar). Página aparte, como inscribir.html (de donde salen estos estilos).
+   Quien no quiere crear cuenta llena el anuncio aquí (arriendo, venta de inmueble, vehículo u otro anuncio) y queda en
+   Firestore solicitudes/<uid>_<n> (reglas v56; hasta 9 por sesión). El administrador lo ve en el panel (pestaña «Por publicar»,
+   src/codigo/v503-te-lo-publicamos.js), lo revisa y lo publica con el formulario de siempre, ya lleno. */
+@font-face{font-family:Outfit;font-display:swap;font-weight:100 900;src:url(/fuentes/outfit-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:Outfit;font-display:swap;font-weight:100 900;src:url(/fuentes/outfit-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Onest;font-display:swap;font-weight:100 900;src:url(/fuentes/onest-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:Onest;font-display:swap;font-weight:100 900;src:url(/fuentes/onest-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+:root{--bg:#fff;--ink:#1d1d1f;--mute:#6e6e73;--soft:#f2f2f4;--line:#e3e3e8;--a:#0071e3;--a2:#0062c4;--onA:#fff;--ok:#0f8a65;--red:#d70015;--mango:#ffa800;--guava:#ff4d79;--lulo:#14b88a;--rio:#5433eb;--r-s:14px;--r-m:18px;--r-l:24px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--ink:#f5f5f7;--mute:#a1a1a6;--soft:#1c1c1e;--line:#2c2c2e;--a:#0a84ff;--a2:#409cff;--onA:#fff;--ok:#30d158;--red:#ff6961;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--ink:#f5f5f7;--mute:#a1a1a6;--soft:#1c1c1e;--line:#2c2c2e;--a:#0a84ff;--a2:#409cff;--onA:#fff;--ok:#30d158;--red:#ff6961;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--a)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.wrap{width:min(640px,100%);margin-inline:auto;padding-inline:16px}
+h1,h2,h3{font-family:Onest,Outfit,system-ui,sans-serif;letter-spacing:-.03em;margin:0}
+/* barra de arriba */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding-block:10px}
+.top img{display:block;height:40px;width:auto}
+.logo-d{display:none!important}
+:root[data-theme="dark"] .logo-c{display:none!important}:root[data-theme="dark"] .logo-d{display:block!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo-c{display:none!important}:root:not([data-theme="light"]) .logo-d{display:block!important}}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:999px;background:var(--soft);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* encabezado: la tienda con su toldo */
+.hero{padding:18px 0 8px}
+.shop{display:block;width:min(300px,78%);height:auto;margin:0 0 18px}
+.shop .l{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.shop .w{fill:var(--soft)}
+.shop .g{fill:var(--bg)}
+.hero h1{font-size:clamp(36px,10vw,52px);line-height:1.02;font-weight:650;letter-spacing:-.045em;max-width:12ch}
+.hero p{margin:14px 0 0;color:var(--mute);font-size:18px;max-width:36ch}
+.pasos{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:12px;counter-reset:p}
+.pasos li{counter-increment:p;display:grid;grid-template-columns:32px 1fr;gap:12px;align-items:start;font-size:16px}
+.pasos li::before{content:counter(p);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--soft);font-weight:600;font-size:15px}
+.pasos b{font-weight:600}
+/* formulario */
+form{margin:30px 0 0}
+.sec{margin-top:34px;padding-top:26px;border-top:1px solid var(--line)}
+.sec:first-child{margin-top:0}
+.sec h2{font-size:24px;font-weight:650;line-height:1.15}
+.sec>.sub{margin:6px 0 0;color:var(--mute);font-size:15px}
+.f{margin-top:18px}
+.f>label,.f>.lb{display:block;font-weight:500;font-size:16px;margin-bottom:7px}
+.f>label small,.f>.lb small{font-weight:400;color:var(--mute)}
+.opt{color:var(--mute);font-weight:400}
+.req{color:var(--red);font-weight:600}
+input[type=text],input[type=email],input[type=tel],input[type=url],select,textarea{width:100%;min-height:52px;padding:12px 16px;border:1.5px solid transparent;border-radius:var(--r-s);background:var(--soft);font-size:17px;outline:none;-webkit-appearance:none;appearance:none}
+textarea{min-height:96px;resize:vertical;line-height:1.4}
+select{padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:20px}
+input:focus,select:focus,textarea:focus{border-color:var(--a);background-color:var(--bg)}
+[aria-invalid="true"]{border-color:var(--red)!important}
+.hint{margin:6px 0 0;color:var(--mute);font-size:14px}
+.err{margin:6px 0 0;color:var(--red);font-size:14px;font-weight:500}
+.err:empty{display:none}
+.cnt{float:right;font-weight:400;color:var(--mute);font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:420px){.two{grid-template-columns:1fr}}
+.add{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:10px;padding:8px 2px;border:0;background:none;color:var(--a);font-weight:500;cursor:pointer}
+/* v495: cada sede en su propia caja */
+.sede{position:relative;margin:14px 0 0;padding:14px 16px 16px;border:1.5px solid var(--line);border-radius:var(--r-m);min-width:0}
+.sede legend{padding:0 6px;font-weight:600;font-size:16px}
+.sede .f{margin-top:12px}.sede .f:first-of-type{margin-top:4px}
+.sede .sq{position:absolute;top:-6px;right:12px;min-height:36px;padding:6px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+/* opciones como píldoras */
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{position:relative}
+.pill input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pill span{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:999px;background:var(--soft);border:1.5px solid transparent;font-size:16px;cursor:pointer;user-select:none}
+.pill input:checked+span{background:var(--bg);border-color:var(--a);color:var(--a);font-weight:500}
+.pill input:focus-visible+span{outline:3px solid var(--a);outline-offset:2px}
+.pill img{height:22px;width:auto;border-radius:4px}
+.pill .bx{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--mute);display:grid;place-items:center;flex:none}
+.pill input:checked+span .bx{background:var(--a);border-color:var(--a)}
+.pill .bx svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.pill input:checked+span .bx svg{opacity:1}
+/* fotos */
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pic{position:relative;aspect-ratio:3/4;border-radius:var(--r-m);background:var(--soft);overflow:hidden}
+.pic.logo{aspect-ratio:1;width:112px;border-radius:22px}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic.logo img{object-fit:contain;background:#fff}
+.pic label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mute);font-size:14px;text-align:center;cursor:pointer;border:1.5px dashed var(--line);border-radius:inherit;padding:8px}
+.pic label:hover{border-color:var(--a);color:var(--a)}
+.pic label .ic{width:26px;height:26px}
+.pic input{position:absolute;opacity:0;width:1px;height:1px}
+.pic:focus-within label{outline:3px solid var(--a);outline-offset:2px}
+.pic .x{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;cursor:pointer}
+.pic .x .ic{width:18px;height:18px}
+.pic.busy::after{content:"Preparando…";position:absolute;inset:0;display:grid;place-items:center;background:var(--soft);color:var(--mute);font-size:14px}
+/* horario */
+.hrs{display:grid;gap:8px}
+.hr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:6px 12px 10px;border-radius:var(--r-s);background:var(--soft)}
+.hr .ts{grid-column:1/-1}
+.hr .dia{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;cursor:pointer}
+.hr .dia input{width:22px;height:22px;accent-color:var(--a);margin:0}
+.hr .ts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.hr .ts select{width:auto;min-height:44px;padding:8px 34px 8px 12px;background-color:var(--bg);background-position:right 8px center;font-size:16px}
+.hr .ts span{color:var(--mute);font-size:15px}
+.hr.off{padding-bottom:6px}
+.hr.off .ts,.hr.off .tb{display:none}
+.hr.off::after{content:"Cerrado";color:var(--mute);font-size:15px}
+.hr .t2{display:contents}
+.hr .t2[hidden]{display:none!important}
+.hr .tb{min-height:40px;padding:6px 10px;border:0;border-radius:999px;background:none;color:var(--a);font-size:15px;cursor:pointer}
+.hr .tb.q{color:var(--mute)}
+/* aceptar y enviar */
+.ok-row{display:flex;gap:12px;align-items:flex-start;margin-top:26px;padding:16px;border-radius:var(--r-m);background:var(--soft);font-size:15px;cursor:pointer}
+.ok-row input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--a)}
+.send{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;margin:20px 0 10px;padding:14px 22px;border:0;border-radius:999px;background:var(--a);color:var(--onA);font-size:18px;font-weight:600;cursor:pointer}
+.send:hover{background:var(--a2)}
+.send:disabled{opacity:.55;cursor:default}
+.send:active:not(:disabled){transform:scale(.985)}
+.foot{margin:18px 0 48px;color:var(--mute);font-size:14px}
+.note{margin:22px 0 0;padding:14px 16px;border-radius:var(--r-m);background:var(--soft);font-size:15px}
+.note b{font-weight:600}
+/* listo */
+.done{padding:20px 0 56px}
+.done .big{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--lulo);color:#fff;margin-bottom:20px}
+.done .big .ic{width:36px;height:36px;stroke-width:2.6}
+.done h1{font-size:clamp(32px,9vw,44px);line-height:1.05;font-weight:650;letter-spacing:-.04em}
+.done p{color:var(--mute);font-size:18px;max-width:38ch}
+.done dl{margin:24px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:16px}
+.done dt{color:var(--mute)}
+.done dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;margin:26px 10px 0 0;padding:12px 20px;border-radius:999px;border:0;background:var(--soft);color:var(--ink);font-weight:500;text-decoration:none;cursor:pointer}
+.btn2.pri{background:var(--a);color:var(--onA)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:12px 18px;border-radius:var(--r-s);background:var(--ink);color:var(--bg);font-size:15px;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+@media (prefers-reduced-motion:no-preference){.send,.pill span,.btn2{transition:transform .12s ease,background-color .15s ease,border-color .15s ease}}
+/* v503: tipos de anuncio y lista de lo enviado */
+.tipos{display:grid;gap:10px}
+.tipo{position:relative;display:block}
+.tipo input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.tipo span{display:grid;gap:2px;padding:14px 16px;border-radius:var(--r-m);background:var(--soft);border:1.5px solid transparent;cursor:pointer}
+.tipo b{font-weight:600}
+.tipo small{color:var(--mute);font-size:14px}
+.tipo input:checked+span{background:var(--bg);border-color:var(--a)}
+.tipo input:checked+span b{color:var(--a)}
+.tipo input:focus-visible+span{outline:3px solid var(--a);outline-offset:2px}
+.mis{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px}
+.mis li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--r-s);background:var(--soft);font-size:15px}
+.mis li b{font-weight:500;overflow-wrap:anywhere}
+.mis em{flex:none;font-style:normal;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--bg)}
+.mis em.pub{color:var(--ok)}
+.mis em.des{color:var(--mute)}
+.mis a{font-size:14px}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <a href="/" aria-label="Mi Pradera, ir a la página principal"><img class="logo-c" src="/logo-mp.webp" alt="Mi Pradera" width="59" height="40"><img class="logo-d" src="/logo-mp-oscuro.webp" alt="Mi Pradera" width="59" height="40"></a>
+  <a class="back" href="/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Volver a Mi Pradera</a>
+</header>
+
+<main class="wrap" id="main">
+  <section class="hero">
+    <h1>Te lo publicamos</h1>
+    <p>¿No quieres crear una cuenta? Mándanos los datos de tu anuncio y Mi Pradera lo publica por ti.</p>
+    <ol class="pasos">
+      <li><span><b>Llenas este formulario</b> con tu anuncio y unas fotos.</span></li>
+      <li><span><b>Lo revisamos</b> y lo publicamos en Mi Pradera.</span></li>
+      <li><span><b>Te escriben a tu WhatsApp</b> los vecinos interesados.</span></li>
+    </ol>
+    <p class="note">Si después quieres cambiar el precio o avisar que ya se vendió o se arrendó, escríbenos. Si prefieres manejar tus anuncios tú mismo, <a href="/?panel#/clasificado">crea tu cuenta</a>.</p>
+  </section>
+
+  <form id="fp" novalidate>
+    <section class="sec" aria-labelledby="s1">
+      <h2 id="s1">¿Qué quieres publicar?</h2>
+      <div class="f tipos" role="radiogroup" aria-labelledby="s1">
+        <label class="tipo"><input type="radio" name="tipo" value="arr"><span><b>Arriendo</b><small>Casa, apartamento, habitación o local para arrendar</small></span></label>
+        <label class="tipo"><input type="radio" name="tipo" value="casa"><span><b>Venta de inmueble</b><small>Casa, apartamento, lote o finca en venta</small></span></label>
+        <label class="tipo"><input type="radio" name="tipo" value="veh"><span><b>Vehículo</b><small>Carro, moto, bicicleta y más</small></span></label>
+        <label class="tipo"><input type="radio" name="tipo" value="com"><span><b>Otro anuncio</b><small>Algo que vendes, un servicio, un empleo o un aviso</small></span></label>
+      </div>
+      <p class="err" id="tipo-e" role="alert"></p>
+    </section>
+
+    <section class="sec" aria-labelledby="s2">
+      <h2 id="s2">Tu anuncio</h2>
+      <p class="sub">Los campos con <span class="req" aria-hidden="true">*</span> son obligatorios.</p>
+      <div class="f"><label for="titulo">Título <span class="req" aria-hidden="true">*</span></label>
+        <input id="titulo" type="text" maxlength="70" required aria-describedby="titulo-e" placeholder="Ej: Apartamento de 2 habitaciones cerca al parque"><p class="err" id="titulo-e"></p></div>
+      <div id="inm" hidden>
+        <div class="f"><label for="ptype">Tipo de inmueble</label><select id="ptype"></select></div>
+        <div class="two"><div class="f"><label for="beds">Habitaciones</label><input id="beds" type="text" inputmode="numeric" maxlength="2" placeholder="0"></div>
+          <div class="f"><label for="baths">Baños</label><input id="baths" type="text" inputmode="numeric" maxlength="2" placeholder="0"></div></div>
+      </div>
+      <div id="veh" hidden>
+        <div class="f"><label for="vtype">Tipo de vehículo</label><select id="vtype"><option value="">Elige…</option><option>Carro</option><option>Camioneta o campero</option><option>Moto</option><option>Bicicleta</option><option>Otro</option></select></div>
+        <div class="two"><div class="f"><label for="marca">Marca</label><input id="marca" type="text" maxlength="30" placeholder="Ej: Chevrolet"></div>
+          <div class="f"><label for="linea">Línea o modelo</label><input id="linea" type="text" maxlength="40" placeholder="Ej: Spark GT"></div></div>
+        <div class="f"><label for="anio">Año (modelo)</label><input id="anio" type="text" inputmode="numeric" maxlength="4" placeholder="Ej: 2015" aria-describedby="anio-e"><p class="err" id="anio-e"></p></div>
+      </div>
+      <div class="f"><label for="precio" id="precio-l">Precio <span class="opt">(opcional)</span></label>
+        <input id="precio" type="text" inputmode="numeric" maxlength="16" placeholder="$ 0"></div>
+      <div class="f"><label for="zona">Barrio o corregimiento <span class="opt">(opcional)</span></label>
+        <select id="zona"></select></div>
+      <div class="f" id="zonaO-w" hidden><label for="zonaOtra">Escribe el lugar</label><input id="zonaOtra" type="text" maxlength="40"></div>
+      <div class="f"><label for="desc">Descripción <span class="opt">(opcional)</span> <span class="cnt" id="desc-n" aria-hidden="true">0 / 600</span></label>
+        <textarea id="desc" maxlength="600" rows="5" placeholder="Cuéntanos cómo es, en qué estado está, qué incluye…"></textarea></div>
+    </section>
+
+    <section class="sec" aria-labelledby="s3">
+      <h2 id="s3">Fotos</h2>
+      <p class="sub">Hasta 3 fotos. La primera es la principal. Por tu seguridad, no subas fotos de documentos ni de rostros de menores.</p>
+      <div class="f"><div class="pics" id="fotos-p"></div><p class="err" id="fotos-e" role="alert"></p></div>
+    </section>
+
+    <section class="sec" aria-labelledby="s4">
+      <h2 id="s4">Tus datos</h2>
+      <div class="f"><label for="nombre">Tu nombre <span class="req" aria-hidden="true">*</span></label>
+        <input id="nombre" type="text" maxlength="60" autocomplete="name" required aria-describedby="nombre-e"><p class="err" id="nombre-e"></p></div>
+      <div class="f"><label for="tel">WhatsApp <span class="req" aria-hidden="true">*</span></label>
+        <input id="tel" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" required aria-describedby="tel-h tel-e" placeholder="300 123 4567">
+        <p class="hint" id="tel-h">Aquí te escriben los interesados y aquí te avisamos cuando lo publiquemos.</p><p class="err" id="tel-e"></p></div>
+    </section>
+
+    <label class="ok-row" for="acepta"><input type="checkbox" id="acepta" aria-describedby="acepta-e"><span>Acepto los <a href="/?legal=terms" target="_blank" rel="noopener">Términos de uso</a> y autorizo el tratamiento de mis datos según la <a href="/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>, para que Mi Pradera publique mi anuncio con mi nombre y mi WhatsApp. <span class="req" aria-hidden="true">*</span></span></label>
+    <p class="err" id="acepta-e"></p>
+    <p class="err" id="enviar-e" role="alert"></p>
+    <button class="send" type="submit" id="enviar">Enviar anuncio</button>
+    <p class="foot">Revisamos cada anuncio antes de publicarlo. Si algo no está claro, te escribimos al WhatsApp.</p>
+  </form>
+</main>
+
+<main class="wrap done" id="done" hidden tabindex="-1">
+  <div class="big"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+  <h1>Recibimos tu anuncio</h1>
+  <p>Lo revisamos y lo publicamos en Mi Pradera. Te avisamos por WhatsApp.</p>
+  <h2 style="margin-top:28px;font-size:20px">Tus anuncios enviados desde este teléfono</h2>
+  <ul class="mis" id="mis"></ul>
+  <div><button class="btn2 pri" type="button" id="otro">Publicar otro anuncio</button><button class="btn2" type="button" id="corregir" hidden>Corregir el último</button><a class="btn2" href="/">Ir a Mi Pradera</a></div>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script>
+/* v503: programa de «Te lo publicamos». Guarda en solicitudes/<uid>_<n> (reglas v56): n de 1 a 9 por sesión (la página entra como
+   sesión anónima si no hay cuenta). Las fotos se reducen aquí y van dentro del documento (sin cuenta no se puede subir a R2);
+   el administrador las sube al publicar. Mientras siga «nueva», se puede corregir desde el mismo teléfono.
+   Los textos (no las fotos) quedan de borrador en este teléfono (localStorage qh_pub). */
+(async () => {
+const CFG = { apiKey: 'AIzaSyAeKBOFG5nBIfL1tJoLW4JiKmzySiEoNAg', authDomain: 'qhep-b812f.firebaseapp.com', projectId: 'qhep-b812f', storageBucket: 'qhep-b812f.firebasestorage.app', messagingSenderId: '799855828473', appId: '1:799855828473:web:ce1060358a18820dbbb128' };
+const RC_ENT = '6LcaDhguAAAAAEuRH9ah74jx2wRLAY4UY6xvUf18';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IC = { cam: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+  x: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  chk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' };
+const toast = t => { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.k); toast.k = setTimeout(() => { e.hidden = true; }, 3200); };
+try { const t = localStorage.getItem('qh_theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; } catch (e) {}
+
+/* ---------- listas: las mismas de la página principal ---------- */
+/* barrios y corregimientos de fábrica (v317-zonas.js); el administrador los cambia en meta/site.zonas */
+let URB = ['Centro', 'Alto del Castillo', 'Antonio Ricaurte', 'Bello Horizonte', 'Berlín', 'El Bolito', 'El Cairo', 'El Jardín', 'Jorge Eliécer Gaitán', 'La Bodega', 'La Colina', 'La Esperanza', 'La Libertad', 'La Lorena', 'La Michela', 'La Misericordia', 'Las Vegas', 'Los Comuneros', 'Manuel José Ramírez', 'Marsella', 'Oriente', 'Panchinita', 'Primero de Mayo', 'Provivienda', 'Puertas del Sol', 'Puerto Nuevo', 'San José', 'San Roque', 'Serrezuela', 'Villamarina', 'Bosques de la Colina', 'Bosques de la Pradera', 'El Prado', 'La María I', 'La María II', 'Las Margaritas', 'Portal de Castilla'];
+let RUR = ['Arenillo', 'Bolívar', 'Bolo Azul', 'Bolo Blanco', 'Bolo Hartonal', 'El Líbano', 'El Nogal', 'El Recreo', 'El Retiro', 'La Carbonera', 'La Feria', 'La Floresta', 'La Fría', 'La Granja', 'La Ruiza', 'La Tupia', 'Lomitas', 'Los Pinos', 'Párraga', 'Potrerito', 'San Antonio', 'San Isidro', 'Vallecito'];
+
+const cargaImg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; });
+async function reduce(f, pasos, tope) { const im = await cargaImg(f); let d = '';
+  for (const [max, q] of pasos) { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    d = c.toDataURL('image/webp', q); if (!/^data:image\/webp/.test(d)) d = c.toDataURL('image/jpeg', q); if (d.length <= tope) return d; }
+  return ''; }
+
+const PT = { arr: ['Apartamento', 'Casa', 'Apartaestudio', 'Habitación', 'Local', 'Oficina', 'Bodega', 'Finca', 'Lote'], casa: ['Casa', 'Apartamento', 'Lote', 'Finca', 'Local', 'Otro'] };
+const dig = s => String(s || '').replace(/\D/g, '');
+const val = id => $('#' + id).value.trim();
+const radio = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value || '';
+const money = n => n ? '$ ' + (+n).toLocaleString('es-CO') : '';
+let fs = null, auth = null, uid = '', MIS = [], edita = 0, cargado = false;
+
+/* barrios: la misma lista de la página principal, con «Otro lugar» */
+function pintaZonas(sel) { const z = $('#zona'), v = sel ?? z.value, o = L => L.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const conoce = !v || URB.includes(v) || RUR.includes(v) || v === '__otro';
+  z.innerHTML = '<option value="">Elige el barrio o corregimiento</option><optgroup label="Zona urbana (barrios)">' + o(URB) + '</optgroup><optgroup label="Zona rural (corregimientos)">' + o(RUR) + `</optgroup><option value="__otro"${v === '__otro' || !conoce ? ' selected' : ''}>Otro lugar</option>`;
+  if (!conoce) $('#zonaOtra').value = v; $('#zonaO-w').hidden = z.value !== '__otro'; }
+pintaZonas();
+/* lo que se pregunta según el tipo */
+function muestra() { const t = radio('tipo'), inm = t === 'arr' || t === 'casa';
+  $('#inm').hidden = !inm; $('#veh').hidden = t !== 'veh';
+  if (inm) { const v = $('#ptype').value, l = PT[t]; $('#ptype').innerHTML = '<option value="">Elige…</option>' + l.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join(''); }
+  $('#precio-l').innerHTML = (t === 'arr' ? 'Canon mensual' : t === 'casa' ? 'Valor de venta' : 'Precio') + ' <span class="opt">(opcional)</span>';
+  $('#zonaO-w').hidden = $('#zona').value !== '__otro'; $('#desc-n').textContent = $('#desc').value.length + ' / 600'; }
+
+/* fotos: 3 casillas */
+const FOTOS = ['', '', ''];
+function casilla(i) { const v = FOTOS[i];
+  return v ? `<img src="${esc(v)}" alt="Foto ${i + 1}"><button type="button" class="x" data-quita="${i}" aria-label="Quitar la foto ${i + 1}">${IC.x}</button>`
+    : `<label for="foto-f${i}">${IC.cam}<span>Foto ${i + 1}</span></label><input type="file" id="foto-f${i}" accept="image/*" data-pon="${i}">`; }
+function pintaFotos() { $('#fotos-p').innerHTML = FOTOS.map((_, i) => `<div class="pic" id="pic-${i}">${casilla(i)}</div>`).join(''); }
+pintaFotos();
+document.addEventListener('change', async e => { const t = e.target; if (!t.dataset || t.dataset.pon == null) return; const f = t.files && t.files[0]; if (!f) return; const i = +t.dataset.pon, box = $('#pic-' + i); $('#fotos-e').textContent = '';
+  if (!/^image\//.test(f.type)) { $('#fotos-e').textContent = 'Ese archivo no es una imagen. Elige una foto.'; return; }
+  box.classList.add('busy');
+  try { const d = await reduce(f, [[1280, .78], [1100, .72], [960, .66], [820, .6], [700, .55]], 270000); if (!d) throw new Error('grande'); FOTOS[i] = d; }
+  catch (x) { $('#fotos-e').textContent = 'No se pudo usar esa imagen. Prueba con otra foto (JPG o PNG).'; }
+  box.classList.remove('busy'); pintaFotos(); const fx = $('#pic-' + i).querySelector('.x'); fx && fx.focus(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-quita]'); if (!b) return; FOTOS[+b.dataset.quita] = ''; pintaFotos(); const l = $('#pic-' + b.dataset.quita).querySelector('label'); l && l.focus(); });
+
+document.addEventListener('change', () => { muestra(); guarda(); });
+document.addEventListener('input', e => { if (e.target.id === 'precio') { const n = dig(e.target.value).slice(0, 12); e.target.value = money(n); } if (/^(beds|baths)$/.test(e.target.id)) e.target.value = dig(e.target.value).slice(0, 2); if (e.target.id === 'anio') e.target.value = dig(e.target.value).slice(0, 4); muestra(); guarda(); });
+
+/* leer y poner */
+function lee() { const t = radio('tipo'), inm = t === 'arr' || t === 'casa', zona = $('#zona').value, n = s => Math.min(99, +dig(val(s)) || 0);
+  const d = { tipo: t, titulo: val('titulo').replace(/\s+/g, ' '), precio: Math.min(100000000000, +dig(val('precio')) || 0), zona: zona === '__otro' ? val('zonaOtra') : zona, desc: val('desc'),
+    nombre: val('nombre').replace(/\s+/g, ' '), tel: val('tel'), fotos: FOTOS.filter(Boolean) };
+  if (inm) Object.assign(d, { ptype: $('#ptype').value, beds: n('beds'), baths: n('baths') });
+  if (t === 'veh') Object.assign(d, { vtype: $('#vtype').value, marca: val('marca'), linea: val('linea'), anio: +dig(val('anio')) || 0 });
+  return d; }
+function pon(d) { const r = document.querySelector(`input[name="tipo"][value="${d.tipo}"]`); if (r) r.checked = true; muestra();
+  ['titulo', 'desc', 'nombre', 'tel', 'marca', 'linea'].forEach(k => { if (d[k] != null) $('#' + k).value = d[k]; });
+  if (d.precio) $('#precio').value = money(d.precio); if (d.beds) $('#beds').value = d.beds; if (d.baths) $('#baths').value = d.baths; if (d.anio) $('#anio').value = d.anio;
+  pintaZonas(d.zona || ''); muestra(); if (d.ptype) $('#ptype').value = d.ptype; if (d.vtype) $('#vtype').value = d.vtype;
+  if (Array.isArray(d.fotos)) { [0, 1, 2].forEach(i => { const f = d.fotos[i]; FOTOS[i] = typeof f === 'string' && /^data:image\/(webp|jpeg);base64,/.test(f) ? f : ''; }); pintaFotos(); }
+  if (d.acepta) $('#acepta').checked = true; muestra(); }
+function guarda() { if (!cargado) return; try { const d = lee(); delete d.fotos; localStorage.setItem('qh_pub', JSON.stringify(d)); } catch (e) {} }
+function limpia() { $('#fp').reset(); FOTOS.fill(''); pintaFotos(); pintaZonas(''); muestra(); try { localStorage.removeItem('qh_pub'); } catch (e) {} }
+
+/* revisar */
+function marca(id, msg) { const i = $('#' + id), e = $('#' + id + '-e'); if (e) e.textContent = msg || ''; if (i) i.setAttribute('aria-invalid', msg ? 'true' : 'false'); return !msg; }
+function revisa(d) { const t = dig(d.tel), y = new Date().getFullYear();
+  const r = [marca('tipo', d.tipo ? '' : 'Elige qué quieres publicar.'),
+    marca('titulo', d.titulo.length < 3 ? 'Escribe un título para tu anuncio.' : ''),
+    marca('anio', d.tipo === 'veh' && d.anio && (d.anio < 1950 || d.anio > y + 1) ? 'Revisa el año del vehículo.' : ''),
+    marca('nombre', d.nombre.length < 2 ? 'Escribe tu nombre.' : ''),
+    marca('tel', !t.length ? 'Escribe tu WhatsApp.' : t.length < 7 ? 'Revisa el número: le faltan números.' : ''),
+    marca('acepta', $('#acepta').checked ? '' : 'Para enviar tu anuncio, marca que aceptas los Términos y la Política de privacidad.')];
+  if (!r.every(Boolean)) { const p = document.querySelector('[aria-invalid="true"]') || $('#tipo-e'); if (p) { p.focus && p.focus({ preventScroll: true }); p.scrollIntoView({ block: 'center' }); } return false; }
+  return true; }
+['titulo', 'nombre', 'tel', 'anio'].forEach(id => $('#' + id).addEventListener('input', () => { if ($('#' + id).getAttribute('aria-invalid') === 'true') marca(id, ''); }));
+$('#acepta').addEventListener('change', () => marca('acepta', ''));
+document.querySelectorAll('input[name="tipo"]').forEach(r => r.addEventListener('change', () => marca('tipo', '')));
+
+/* conexión */
+async function conecta() {
+  if (typeof firebase === 'undefined') throw new Error('nofb');
+  if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(CFG);
+  if (/(^|\.)mipradera\.com\.co$/.test(location.hostname) && firebase.appCheck) { try { firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(RC_ENT), true); } catch (e) {} }
+  fs = firebase.firestore(); auth = firebase.auth(); auth.languageCode = 'es';
+  let u = await new Promise(ok => { const un = auth.onAuthStateChanged(x => { un && un(); ok(x); }); });
+  if (!u) { await auth.signInAnonymously(); u = auth.currentUser; }
+  uid = u && u.uid || ''; if (!uid) throw new Error('nouid');
+  return u; }
+async function listas() {
+  try { const m = await fs.collection('meta').doc('site').get(), s = m.exists ? m.data() || {} : {};
+    const z = s.zonas || {}; if (Array.isArray(z.urb) && z.urb.length) URB = z.urb.filter(x => typeof x === 'string'); if (Array.isArray(z.rur) && z.rur.length) RUR = z.rur.filter(x => typeof x === 'string');
+    URB = URB.slice().sort((a, b) => a === 'Centro' ? -1 : b === 'Centro' ? 1 : a.localeCompare(b, 'es')); RUR = RUR.slice().sort((a, b) => a.localeCompare(b, 'es'));
+  } catch (e) {}
+  const zv = $('#zona').value === '__otro' ? val('zonaOtra') || '__otro' : $('#zona').value; pintaZonas(zv); muestra(); }
+/* lo que ya envió desde este teléfono: solicitudes/<uid>_1 … _9 */
+async function misAnuncios() { const l = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => fs.collection('solicitudes').doc(uid + '_' + n).get().then(s => s.exists ? Object.assign({ id: s.id }, s.data()) : null).catch(() => null)));
+  MIS = l.filter(Boolean); return MIS; }
+const TIPON = { arr: 'Arriendo', casa: 'Venta de inmueble', veh: 'Vehículo', com: 'Otro anuncio' };
+function pantallaListo() { $('#main').hidden = true; $('#done').hidden = false;
+  $('#mis').innerHTML = MIS.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).map(x => { const e = x.estado || 'nueva';
+    return `<li><span><b>${esc(x.titulo)}</b><br><small>${esc(TIPON[x.tipo] || '')}</small></span>${e === 'publicada' ? `<span><em class="pub">Publicado</em>${x.adId ? `<br><a href="/#/a/${encodeURIComponent(x.adId)}">Ver</a>` : ''}</span>` : e === 'descartada' ? '<em class="des">No se publicó</em>' : '<em>En revisión</em>'}</li>`; }).join('');
+  const ult = MIS.filter(x => (x.estado || 'nueva') === 'nueva').sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
+  $('#corregir').hidden = !ult; $('#corregir').dataset.id = ult ? ult.id : ''; $('#otro').hidden = MIS.length >= 9;
+  scrollTo(0, 0); $('#done').focus({ preventScroll: true }); }
+$('#otro').addEventListener('click', () => { edita = 0; limpia(); $('#enviar').textContent = 'Enviar anuncio'; $('#done').hidden = true; $('#main').hidden = false; scrollTo(0, 0); });
+$('#corregir').addEventListener('click', () => { const x = MIS.find(y => y.id === $('#corregir').dataset.id); if (!x) return; edita = x.n; limpia(); pon(x); $('#enviar').textContent = 'Guardar cambios'; $('#done').hidden = true; $('#main').hidden = false; scrollTo(0, 0); });
+
+/* enviar */
+$('#fp').addEventListener('submit', async e => { e.preventDefault(); const E = $('#enviar-e'), b = $('#enviar'); E.textContent = '';
+  const d = lee(); if (!revisa(d)) return;
+  b.disabled = true; const t0 = b.textContent; b.textContent = 'Enviando…';
+  try { if (!fs || !uid) await conecta(); if (!cargado || !MIS.length) await misAnuncios();
+    const usados = MIS.map(x => x.n), n = edita || [1, 2, 3, 4, 5, 6, 7, 8, 9].find(k => !usados.includes(k));
+    if (!n) { E.textContent = 'Ya enviaste 9 anuncios desde este teléfono. Escríbenos para publicar más.'; b.disabled = false; b.textContent = t0; return; }
+    const prev = MIS.find(x => x.n === n), now = Date.now();
+    const doc = Object.fromEntries(Object.entries({ ...d, uid, n, ts: prev && prev.ts || now, act: now, estado: 'nueva', acepta: prev && prev.acepta || now }).filter(([k, v]) => v !== '' && !(k !== 'precio' && v === 0) && !(Array.isArray(v) && !v.length && k !== 'fotos')));
+    await fs.collection('solicitudes').doc(uid + '_' + n).set(doc);
+    MIS = MIS.filter(x => x.n !== n).concat([{ ...doc, id: uid + '_' + n }]); edita = 0;
+    try { localStorage.removeItem('qh_pub'); } catch (x) {}
+    pantallaListo(); }
+  catch (x) { const c = x && x.code || ''; E.textContent = c === 'permission-denied' ? 'No se pudo guardar. Revisa que la fecha y la hora de tu teléfono estén bien, y que las fotos no sean muy pesadas. Vuelve a intentarlo.' : c === 'unavailable' || /network/i.test(c) ? 'Sin conexión. Revisa tu internet y vuelve a tocar «' + t0 + '».' : 'No se pudo enviar. Vuelve a intentarlo en un momento.'; }
+  b.disabled = false; b.textContent = t0; });
+
+/* arranque */
+try { const q = new URLSearchParams(location.search).get('tipo'); if (q && TIPON[q]) { const r = document.querySelector(`input[name="tipo"][value="${q}"]`); if (r) r.checked = true; } } catch (e) {}
+try { const b = JSON.parse(localStorage.getItem('qh_pub') || 'null'); if (b && typeof b === 'object') pon(b); } catch (e) {}
+muestra(); cargado = true;
+try { const u = await conecta();
+  if (u && !u.isAnonymous) { let p = {}; try { p = JSON.parse(u.displayName || '{}') || {}; } catch (x) { p = { n: u.displayName }; }
+    if (!val('nombre') && p.n) $('#nombre').value = String(p.n).slice(0, 60); if (!val('tel') && p.w) $('#tel').value = p.w; }
+  await listas(); await misAnuncios();
+  if (MIS.length) { const a = document.createElement('p'); a.className = 'note'; a.innerHTML = 'Ya enviaste ' + (MIS.length === 1 ? 'un anuncio' : MIS.length + ' anuncios') + ' desde este teléfono. <a href="#" id="ver-mis">Ver cómo van</a>'; $('.hero').appendChild(a);
+    $('#ver-mis').addEventListener('click', ev => { ev.preventDefault(); pantallaListo(); }); }
+} catch (e) { /* sin conexión: el formulario se puede llenar y se vuelve a intentar al enviar */ }
+})();
+</script>
+</body>
+</html>

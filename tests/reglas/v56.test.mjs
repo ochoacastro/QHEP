@@ -1,0 +1,46 @@
+import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
+import {doc,setDoc,getDoc,updateDoc,deleteDoc,getDocs,collection} from 'firebase/firestore';import fs from 'fs';
+// v56: «Te lo publicamos» (mipradera.com.co/publicar): solicitudes/<uid>_<n>, n de 1 a 9. Cualquier sesión (también anónima)
+// manda su anuncio; solo lo leen quien lo envió y el administrador; se corrige o se retira mientras siga «nueva».
+const now=Date.now();
+const env=await initializeTestEnvironment({projectId:'demo-qhep56',firestore:{rules:fs.readFileSync(process.env.RULES,'utf8'),host:'127.0.0.1',port:8089}});
+await env.clearFirestore();
+const ctx=(uid,tok)=>env.authenticatedContext(uid,tok).firestore();
+const anon={firebase:{sign_in_provider:'anonymous'}};
+const pw=(email)=>({email,email_verified:true,firebase:{sign_in_provider:'password'}});
+const X=ctx('anX',anon),Y=ctx('anY',anon),ADM=ctx('KUowZZ25CePVc9IXGmhCLVbbSIB3',pw('admin@x.co')),NADIE=env.unauthenticatedContext().firestore();
+const img=n=>'data:image/webp;base64,'+'A'.repeat(n);
+const sol=(uid,n,o={})=>({uid,n,ts:now,act:now,estado:'nueva',acepta:now,tipo:'arr',titulo:'Apartamento de 2 habitaciones',nombre:'Marta Gómez',tel:'3001234567',
+  precio:600000,zona:'Centro',desc:'Cerca del parque',ptype:'Apartamento',beds:2,baths:1,fotos:[img(250000),img(250000),img(250000)],...o});
+const out=[];const t=async(n,want,fn)=>{let ok;try{await fn();ok=true}catch(e){ok=false}out.push([n,ok,want])};
+await t('Sin cuenta (sesión anónima) manda su anuncio completo con 3 fotos',true,()=>setDoc(doc(X,'solicitudes/anX_1'),sol('anX',1)));
+await t('Un vehículo con marca, línea y año',true,()=>setDoc(doc(X,'solicitudes/anX_2'),{uid:'anX',n:2,ts:now,act:now,estado:'nueva',acepta:now,tipo:'veh',titulo:'Yamaha FZ 150',nombre:'Marta',tel:'3001234567',precio:7500000,zona:'Centro',vtype:'Moto',marca:'Yamaha',linea:'FZ 150',anio:2019,fotos:[]}));
+await t('Solo con lo obligatorio (otro anuncio)',true,()=>setDoc(doc(Y,'solicitudes/anY_1'),{uid:'anY',n:1,ts:now,act:now,estado:'nueva',acepta:now,tipo:'com',titulo:'Vendo bicicleta',nombre:'Luis',tel:'3157654321'}));
+await t('Lee su propio anuncio',true,()=>getDoc(doc(X,'solicitudes/anX_1')));
+await t('Lee un número suyo que todavía no existe (para saber cuál sigue)',true,()=>getDoc(doc(X,'solicitudes/anX_9')));
+await t('No lee el de otra persona',false,()=>getDoc(doc(Y,'solicitudes/anX_1')));
+await t('No lista los anuncios',false,()=>getDocs(collection(X,'solicitudes')));
+await t('Sin ninguna sesión no manda',false,()=>setDoc(doc(NADIE,'solicitudes/z_1'),sol('z',1)));
+await t('No se manda con el id de otra persona',false,()=>setDoc(doc(Y,'solicitudes/anX_3'),sol('anX',3)));
+await t('El número del id debe ser el del anuncio',false,()=>setDoc(doc(X,'solicitudes/anX_4'),sol('anX',5)));
+await t('Número 10: rechazado (hasta 9 por sesión)',false,()=>setDoc(doc(X,'solicitudes/anX_10'),sol('anX',10)));
+await t('No nace ya «publicada»',false,()=>setDoc(doc(X,'solicitudes/anX_5'),sol('anX',5,{estado:'publicada'})));
+await t('Tipo que no existe: rechazado',false,()=>setDoc(doc(X,'solicitudes/anX_5'),sol('anX',5,{tipo:'empleo'})));
+await t('Título de más de 70 letras: rechazado',false,()=>setDoc(doc(X,'solicitudes/anX_5'),sol('anX',5,{titulo:'x'.repeat(71)})));
+await t('Sin WhatsApp: rechazado',false,()=>{const d=sol('anX',5);delete d.tel;return setDoc(doc(X,'solicitudes/anX_5'),d)});
+await t('Precio como texto: rechazado',false,()=>setDoc(doc(X,'solicitudes/anX_5'),sol('anX',5,{precio:'600000'})));
+await t('Cuatro fotos: rechazado',false,()=>setDoc(doc(X,'solicitudes/anX_5'),sol('anX',5,{fotos:[img(9),img(9),img(9),img(9)]})));
+await t('Foto muy pesada: rechazado',false,()=>setDoc(doc(X,'solicitudes/anX_5'),sol('anX',5,{fotos:[img(300100)]})));
+await t('Campo de más: rechazado',false,()=>setDoc(doc(X,'solicitudes/anX_5'),sol('anX',5,{adId:'a1'})));
+await t('Fecha de envío vieja: rechazado',false,()=>setDoc(doc(X,'solicitudes/anX_5'),sol('anX',5,{ts:now-86400000})));
+await t('Corrige su anuncio mientras está nuevo',true,()=>updateDoc(doc(X,'solicitudes/anX_1'),{precio:550000,act:now+1}));
+await t('No se pone «publicada» a sí mismo',false,()=>updateDoc(doc(X,'solicitudes/anX_1'),{estado:'publicada'}));
+await t('No cambia la fecha de envío',false,()=>updateDoc(doc(X,'solicitudes/anX_1'),{ts:now-5}));
+await t('Otra persona no lo cambia',false,()=>updateDoc(doc(Y,'solicitudes/anX_1'),{titulo:'otra cosa'}));
+await t('Administrador lista los anuncios por publicar',true,()=>getDocs(collection(ADM,'solicitudes')));
+await t('Administrador lo marca como publicado, con el anuncio y sin las fotos',true,()=>updateDoc(doc(ADM,'solicitudes/anX_1'),{estado:'publicada',adId:'a123',pub:now,fotos:[]}));
+await t('Ya publicado: quien lo envió no lo cambia',false,()=>updateDoc(doc(X,'solicitudes/anX_1'),{titulo:'otra'}));
+await t('Ya publicado: quien lo envió no lo borra',false,()=>deleteDoc(doc(X,'solicitudes/anX_1')));
+await t('Retira su anuncio nuevo',true,()=>deleteDoc(doc(Y,'solicitudes/anY_1')));
+await t('Administrador borra uno',true,()=>deleteDoc(doc(ADM,'solicitudes/anX_1')));
+fs.writeFileSync(process.env.OUT,JSON.stringify(out));await env.cleanup();

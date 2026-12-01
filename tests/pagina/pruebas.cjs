@@ -2110,6 +2110,62 @@ const PRUEBAS = {
     check('v502: el dueño no ve «Vigente hasta» repetido (ya ve sus días)', await p.evaluate(() => !document.querySelector('.adview .v502v')));
     sinErrores(p, 'Vigencia (dueño)'); await p.cerrar();
   },
+  async teLoPublicamos() { // v503: «Te lo publicamos»: publicar.html sin cuenta, panel «Por publicar» y las entradas en la página
+    const abrirPub = async (ruta = '') => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+      await ctx.route(/gstatic\.com\/firebasejs\//, r => r.fulfill({ body: /app-compat/.test(r.request().url()) ? FB : '', contentType: 'application/javascript' }));
+      await ctx.route(/workers\.dev|googleapis|google\.com|fonts\./, r => r.fulfill({ status: 500, body: '' }));
+      await ctx.addInitScript(() => { window.__seed = { 'meta/site': { zonas: { urb: ['Centro', 'El Prado'], rur: ['Bolo Azul'] } } }; window.__authUser = { uid: 'anon', isAnonymous: true } });
+      const p = await ctx.newPage(); p.errores = []; p.on('pageerror', e => p.errores.push(e.message)); p.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) p.errores.push(m.text().slice(0, 160)) });
+      await p.goto(base + '/publicar.html' + ruta); await p.waitForTimeout(1200); p.cerrar = () => ctx.close(); return p };
+    let p = await abrirPub('?tipo=arr');
+    check('publicar.html: se dibuja con «Te lo publicamos» y ya marcado «Arriendo» (?tipo=arr)', await p.evaluate(() => /Te lo publicamos/.test(document.querySelector('h1').textContent) && document.querySelector('input[name="tipo"][value="arr"]').checked && !document.getElementById('inm').hidden && document.getElementById('veh').hidden && /Canon mensual/.test(document.getElementById('precio-l').textContent)));
+    await p.evaluate(() => document.getElementById('enviar').click()); await p.waitForTimeout(300);
+    check('Sin datos no envía y marca título, nombre, WhatsApp y aceptar', await p.evaluate(() => ['titulo', 'nombre', 'tel', 'acepta'].every(id => document.getElementById(id).getAttribute('aria-invalid') === 'true') && !Object.keys(window.__fake.docs).some(k => k.startsWith('solicitudes/'))));
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC', 'base64');
+    await p.setInputFiles('#foto-f0', { name: 'casa.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(600);
+    await p.evaluate(() => { const v = (id, x) => { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })) };
+      v('titulo', 'Apartamento de 2 habitaciones'); document.getElementById('ptype').value = 'Apartamento'; v('beds', '2'); v('baths', '1'); v('precio', '600000'); document.getElementById('zona').value = 'El Prado'; v('desc', 'Cerca del parque');
+      v('nombre', 'Marta Gómez'); v('tel', '300 123 4567'); document.getElementById('acepta').checked = true; document.getElementById('enviar').click() }); await p.waitForTimeout(800);
+    const d = await p.evaluate(() => window.__fake.docs['solicitudes/anon_1']);
+    check('Envía el anuncio a solicitudes/<uid>_1 con sus datos y la foto', !!d && d.uid === 'anon' && d.n === 1 && d.tipo === 'arr' && d.titulo === 'Apartamento de 2 habitaciones' && d.precio === 600000 && d.zona === 'El Prado' && d.ptype === 'Apartamento' && d.beds === 2 && d.baths === 1 && d.estado === 'nueva' && d.fotos.length === 1 && /^data:image\//.test(d.fotos[0]) && !('vtype' in d), JSON.stringify(d && Object.assign({}, d, { fotos: d.fotos && d.fotos.length })));
+    check('Pantalla de listo con «En revisión»', await p.evaluate(() => !document.getElementById('done').hidden && /En revisión/.test(document.getElementById('mis').textContent) && !document.getElementById('corregir').hidden));
+    await p.evaluate(() => document.getElementById('otro').click()); await p.waitForTimeout(200);
+    await p.evaluate(() => { document.querySelector('input[name="tipo"][value="veh"]').click(); const v = (id, x) => { const e = document.getElementById(id); e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })) };
+      v('titulo', 'Yamaha FZ 150'); document.getElementById('vtype').value = 'Moto'; v('marca', 'Yamaha'); v('anio', '2019'); v('nombre', 'Marta Gómez'); v('tel', '3001234567'); document.getElementById('acepta').checked = true; document.getElementById('enviar').click() }); await p.waitForTimeout(800);
+    const d2 = await p.evaluate(() => window.__fake.docs['solicitudes/anon_2']);
+    check('«Publicar otro anuncio» guarda el segundo en <uid>_2 (un vehículo, sin campos de inmueble)', !!d2 && d2.n === 2 && d2.tipo === 'veh' && d2.vtype === 'Moto' && d2.anio === 2019 && !('ptype' in d2) && await p.evaluate(() => document.querySelectorAll('#mis li').length === 2), JSON.stringify(d2));
+    if (p.errores.length) check('publicar.html: sin errores', false, p.errores.join(' | '));
+    await p.cerrar();
+    // panel del administrador
+    const img = 'data:image/webp;base64,UklGRhYAAABXRUJQVlA4TAoAAAAvAAAAAAfQ//73';
+    const s1 = { uid: 'anX', n: 1, ts: 1, act: 2, estado: 'nueva', acepta: 1, tipo: 'arr', titulo: 'Apartamento de 2 habitaciones', nombre: 'Marta Gómez', tel: '300 123 4567', precio: 600000, zona: 'Centro', desc: 'Cerca del parque', ptype: 'Apartamento', beds: 2, baths: 1, fotos: [img, 'javascript:alert(1)'] };
+    const s2 = { uid: 'anY', n: 1, ts: 1, act: 3, estado: 'nueva', acepta: 1, tipo: 'com', titulo: 'Vendo bicicleta', nombre: 'Luis', tel: '3157654321', precio: 250000, zona: 'Centro', desc: 'Rin 26' };
+    p = await abrir({ admin: true, seed: { 'solicitudes/anX_1': s1, 'solicitudes/anY_1': s2 } });
+    await p.evaluate(() => { closeModal(1); view = 'admin'; render() }); await p.waitForTimeout(600);
+    check('Pestaña «Por publicar» con 2 nuevos (en rojo)', await p.evaluate(() => { const b = document.querySelector('.tabs.admg [data-v="sol"]'); return !!b && /Por publicar/.test(b.textContent) && b.querySelector('.admn') && b.querySelector('.admn').textContent === '2' && !b.querySelector('.admn').dataset.z }));
+    await p.evaluate(() => { at = 'sol'; render() }); await p.waitForTimeout(400);
+    check('Cada anuncio es una tarjeta con contacto, el anuncio y solo las fotos válidas', await p.evaluate(() => { const d = document.querySelector('.insk[data-solk="anX_1"]'), t = d.textContent; return /Marta Gómez/.test(t) && /600\.000/.test(t) && /Apartamento · 2 hab · 1 baño/.test(t) && d.querySelectorAll('.insimg img').length === 1 && !d.innerHTML.includes('javascript:') }));
+    await p.evaluate(() => { window.r2up = async () => 'https://pub-419ea53b95de40199910716cc66fd035.r2.dev/u/adm/1-abcdef12.webp'; document.querySelector('[data-sol="publicar"][data-id="anX_1"]').click() }); await p.waitForTimeout(900);
+    const f = await p.evaluate(() => { const g = id => (document.getElementById(id) || {}).value; return { h: (document.querySelector('#ov h2') || {}).textContent, t: g('af-title'), pt: g('af-ptype'), pr: g('af-price'), z: g('af-zone'), d: g('af-desc'), o: g('a-owner'), w: g('a-wa'), b: g('af-beds'), im: af.imgs.slice() } });
+    check('«Publicar» abre el formulario de arriendo lleno, con la foto subida a R2', /Publicar arriendo/.test(f.h) && f.t === 'Apartamento de 2 habitaciones' && f.pt === 'Apartamento' && /600\.000/.test(f.pr) && f.z === 'Centro' && f.d === 'Cerca del parque' && f.o === 'Marta Gómez' && f.w === '3001234567' && f.b === '2' && f.im.length === 1 && /^https:\/\/pub-/.test(f.im[0]), JSON.stringify(f));
+    await p.evaluate(() => document.querySelector('#ov [data-act="saveAd"]').click()); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => { const s = window.__fake.docs['solicitudes/anX_1'], a = s && s.adId && window.__fake.docs['ads/' + s.adId]; return { s: s && { estado: s.estado, adId: s.adId, fotos: s.fotos }, a: a && { title: a.title, owner: a.owner, wa: a.wa, type: a.type, imgs: a.imgs } } });
+    check('Al publicar, el anuncio sale con el nombre y el WhatsApp de la persona y la tarjeta queda «publicada» sin fotos', !!r.s && r.s.estado === 'publicada' && !!r.a && r.a.title === 'Apartamento de 2 habitaciones' && r.a.owner === 'Marta Gómez' && r.a.wa === '3001234567' && r.a.type === 'arr' && r.s.fotos.length === 0, JSON.stringify(r));
+    await p.evaluate(() => { closeModal(1); view = 'admin'; at = 'sol'; render() }); await p.waitForFunction(() => !!document.querySelector('.insk[data-solk="anX_1"] [data-sol="ver"]'), null, { timeout: 5000 }).catch(() => {});
+    check('En «Publicados»: «Ver anuncio» y «Avisar por WhatsApp» con el enlace', await p.evaluate(() => { const k = document.querySelector('.insk[data-solk="anX_1"]'), a = k && k.querySelector('.insk-a a[href^="https://wa.me/573001234567"]'); return !!k && !!k.querySelector('[data-sol="ver"]') && !!a && /ya publicamos tu anuncio/.test(decodeURIComponent(a.href)) && /#\/a\//.test(decodeURIComponent(a.href)) }));
+    await p.evaluate(() => document.querySelector('[data-sol="publicar"][data-id="anY_1"]').click()); await p.waitForTimeout(900);
+    check('Un «Otro anuncio» abre el formulario del clasificado con título, descripción, precio, nombre y WhatsApp', await p.evaluate(() => { const g = id => (document.getElementById(id) || {}).value; return g('cm-t') === 'Vendo bicicleta' && g('cm-x') === 'Rin 26' && /250\.000/.test(g('cm-pr')) && g('cm-o') === 'Luis' && g('cm-w') === '3157654321' }));
+    sinErrores(p, 'Por publicar (administrador)'); await p.cerrar();
+    // entradas en la página
+    p = await abrir();
+    await p.evaluate(() => { closeModal(1); const b = document.createElement('button'); b.dataset.act = 'pubMenu'; document.body.appendChild(b); b.click(); b.remove() }); await p.waitForTimeout(400);
+    if (!(await p.evaluate(() => /Qué quieres publicar/.test((document.querySelector('#ov h2') || {}).textContent || '')))) await p.evaluate(() => { try { pubMenu() } catch (e) {} }); await p.waitForTimeout(300);
+    check('«¿Qué quieres publicar?» tiene arriba «Te lo publicamos · sin cuenta», que lleva a /publicar', await p.evaluate(() => { const a = document.querySelector('#ov .v503o'); return !!a && /publicar$/.test(a.href) && /sin cuenta/.test(a.textContent) }));
+    await p.evaluate(() => { closeModal(1); qhPedirCuenta(() => {}) }); await p.waitForTimeout(400);
+    check('El aviso «Para publicar necesitas una cuenta» ofrece «Te lo publicamos»', await p.evaluate(() => { const n = document.querySelector('#ov .rgpn'); return !!n && !!n.querySelector('.v503l a[href="publicar"]') }));
+    sinErrores(p, 'Te lo publicamos (página)'); await p.cerrar();
+  },
 };
 
 (async () => {
