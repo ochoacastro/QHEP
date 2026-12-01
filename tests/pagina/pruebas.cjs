@@ -2338,6 +2338,36 @@ const PRUEBAS = {
     check('v513: al guardar quedan guardados los precios de hoy y se borran los viejos', d && d.accPrices && d.accPrices.merc1_1 === 25000 && d.accPrices.home1_1 === 15000 && !('codePrices' in d) && d.comPrices.c3 === 2000 && d.name === 'Mi Pradera', JSON.stringify(d).slice(0, 300));
     sinErrores(p, 'Precios viejos'); await p.cerrar();
   },
+  async botonesVentanasDinamicos() { // v514: botones en cascada la primera vez que se entra a una pantalla; ventanas con entrada y contenido en cascada
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 } };
+    const p = await abrir({ seed });
+    const anim = sel => p.evaluate(s => [...document.querySelectorAll(s)].filter(b => b.getAnimations().some(a => a.constructor.name === 'Animation')).length, sel); // solo las de element.animate (v514), no las transiciones de CSS
+    await p.evaluate(() => { view = 'serv'; render() }); await p.waitForTimeout(60);
+    const n1 = await anim('#app .btn, #app .chip');
+    check('v514: la primera vez que se entra a una pantalla, sus botones aparecen en cascada', n1 >= 2, String(n1));
+    const d = await p.evaluate(() => { const l = [...document.querySelectorAll('#app .btn, #app .chip')].map(b => b.getAnimations()[0]).filter(Boolean).map(a => a.effect.getTiming().delay); return [Math.min(...l), Math.max(...l)] });
+    check('v514: los botones salen uno tras otro (cada uno con su retraso)', d[1] > d[0], JSON.stringify(d));
+    await p.waitForTimeout(600);
+    await p.evaluate(() => { view = 'home'; render() }); await p.waitForTimeout(400);
+    await p.evaluate(() => { view = 'serv'; render() }); await p.waitForTimeout(60);
+    check('v514: al volver a la misma pantalla los botones ya no se mueven', await anim('#app .btn, #app .chip') === 0);
+    check('v514: la barra de abajo no se mueve', await anim('#bnav button') === 0);
+    await p.evaluate(() => modal('<h2>Prueba</h2><p>Uno</p><p>Dos</p><button class="btn">Listo</button>')); await p.waitForTimeout(40);
+    const m = await p.evaluate(() => ({ m: document.querySelector('#ov .modal').getAnimations().length, h: [...document.querySelectorAll('#ov .modal > *')].filter(c => c.getAnimations().length).length }));
+    check('v514: la ventana entra con su movimiento y su contenido en cascada', m.m >= 1 && m.h >= 3, JSON.stringify(m));
+    await p.evaluate(() => closeModal(1)); await p.waitForTimeout(60);
+    const g = await p.evaluate(() => { const x = document.querySelector('.mvg'); return x ? getComputedStyle(x).animationName : '' });
+    check('v514: al cerrar, la ventana se va hacia abajo', g === 'v514-out', g);
+    sinErrores(p, 'Botones y ventanas'); await p.cerrar();
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    await ctx.route(/gstatic\.com\/firebasejs\//, r => r.fulfill({ body: /app-compat/.test(r.request().url()) ? FB : '', contentType: 'application/javascript' }));
+    await ctx.route(/google\.com\/recaptcha|workers\.dev|googleapis|firebaseio|accounts\.google|cdnjs|ytimg|fonts\.|maps\./, r => r.fulfill({ status: 500, body: '' }));
+    await ctx.addInitScript(() => localStorage.setItem('qh_cookies', '1'));
+    const q = await ctx.newPage(); await q.goto(base + '/index.html'); await q.waitForTimeout(2500);
+    await q.evaluate(() => { view = 'serv'; render(); modal('<h2>Prueba</h2><p>Uno</p>') }); await q.waitForTimeout(40);
+    check('v514: con «reducir movimiento» no se mueve nada', await q.evaluate(() => [...document.querySelectorAll('#app .btn, #app .chip, #ov .modal, #ov .modal > *')].every(b => !b.getAnimations().some(a => a instanceof Animation && !(a instanceof CSSAnimation)))));
+    await ctx.close();
+  },
 };
 
 (async () => {

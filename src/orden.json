@@ -2195,6 +2195,24 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v514-botones-ventanas-dinamicos-css\">",
+  "f": "estilos/v514-botones-ventanas-dinamicos.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
+  "t": "js",
+  "tag": "<script id=\"v514-botones-ventanas-dinamicos\">",
+  "f": "codigo/v514-botones-ventanas-dinamicos.js"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [
