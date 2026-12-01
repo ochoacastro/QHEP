@@ -2462,6 +2462,10 @@ const PRUEBAS = {
     check('v525: el arriendo dice «Se arrienda» en el afiche y «Apartamento en arriendo» en la etiqueta', op.chip === 'Se arrienda' && op.tag === 'Apartamento en arriendo', JSON.stringify(op));
     if (process.env.FOTO_V525) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: process.env.FOTO_V525 }) }
     check('v520: el arriendo sin foto lleva el afiche con la imagen de muestra', a.af && /Apartamento/.test(a.t) && /Habitaciones/.test(a.t) && /muestra\/apartamento\.webp/.test(a.mu || ''), JSON.stringify(a).slice(0, 300));
+    await p.evaluate(() => { const a = S.ads.find(x => x.id === 'a1'); a.owner = 'Jose Luis Ortega Olave'; a.title = 'Casa de 2 habitaciones cerca al parque'; Object.assign(a.f, { ptype: 'Casa', area: 72, estrato: '3', park: '', parkT: 'Sin parqueadero', furn: 'No', pets: 'Sí' }); curAd = 'a1'; render(); scrollTo(0, 0) }); await p.waitForTimeout(600);
+    const b = await p.evaluate(() => { const f = document.querySelector('.adview .v520').getBoundingClientRect(), w = document.querySelector('.adview .v520 .v515w').getBoundingClientRect(), v = document.querySelector('.adview .v520 .v515v').getBoundingClientRect(); return { f: Math.round(f.bottom), w: Math.round(w.bottom), v: Math.round(v.bottom) } });
+    check('v526: con mucho contenido el afiche crece y no tapa el WhatsApp ni «Vigente hasta»', b.w <= b.f && b.v <= b.f, JSON.stringify(b));
+    if (process.env.FOTO_V526) { await p.screenshot({ path: process.env.FOTO_V526 }) }
     sinErrores(p, 'Afiche para todos'); await p.cerrar();
   },
   async adminCodigoPlusLargos() { // v521: el administrador edita el código plus en «Editar tienda»; nombre 80 y descripción 300 letras
