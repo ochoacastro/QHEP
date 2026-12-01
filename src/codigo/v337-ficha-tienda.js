@@ -12,6 +12,9 @@ var IC={pin:SV('<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.20
  card:SV('<rect width="20" height="14" x="2" y="5" rx="0"/><path d="M2 10h20"/>')};
 function row(ic,lb,val,extra){return '<div class="si-r"><span class="si-i">'+ic+'</span><div class="si-v"><div class="si-l">'+lb+(extra||'')+'</div>'+val+'</div></div>'}
 function txt(h){var d=document.createElement('div');d.innerHTML=h||'';return d.textContent.replace(/^[\s·•]+/,'').trim()}
+/* v522: horario ordenado (cada tramo en su renglón, sin partirse); también lo usa la caja de compra del producto (13-af.js) */
+function qhTr(h){return String(h).split(' y ').map(function(t){return '<i>'+E(t.replace(/ a (?=\d)/,' – '))+'</i>'}).join('')}
+window.qhHorasUL=function(s){var h=typeof hoursTxt==='function'?hoursTxt(s):'';return h?'<ul class="si-h">'+String(h).split(' · ').map(function(x){var k=x.indexOf(': ');return k>0?'<li><b>'+E(x.slice(0,k))+'</b><span>'+qhTr(x.slice(k+2))+'</span></li>':'<li><span>'+E(x)+'</span></li>'}).join('')+'</ul>':''};
 window.shopInfo=function(s){var o='<div class="sinfo">';
  o+='<div class="si-hd"><h3>'+E(s.name)+'</h3>'+(s.desc?'<p>'+E(s.desc)+'</p>':'')+
   ((s.tags||[]).length?'<div class="si-tags">'+s.tags.map(function(t){return '<span>#'+E(t)+'</span>'}).join('')+'</div>':'')+

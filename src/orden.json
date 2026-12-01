@@ -2339,6 +2339,15 @@
   "v": "\n"
  },
  {
+  "t": "css",
+  "tag": "<style id=\"v524-computador-css\">",
+  "f": "estilos/v524-computador.css"
+ },
+ {
+  "t": "txt",
+  "v": "\n"
+ },
+ {
   "t": "js",
   "tag": "<script>",
   "fs": [
