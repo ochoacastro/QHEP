@@ -2173,6 +2173,70 @@ const PRUEBAS = {
     check('El aviso «Para publicar necesitas una cuenta» ofrece «Te lo publicamos»', await p.evaluate(() => { const n = document.querySelector('#ov .rgpn'); return !!n && !!n.querySelector('.v503l a[href="publicar"]') }));
     sinErrores(p, 'Te lo publicamos (página)'); await p.cerrar();
   },
+  async adminArrendadoVendido() { // v506: el administrador marca un anuncio como arrendado o vendido (o lo vuelve a publicar)
+    const ts = Date.now();
+    const seed = { 'ads/a1': { id: 'a1', type: 'arr', title: 'Casa de 2 habitaciones', price: 450000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts, _o: 1, f: { ptype: 'Casa' } },
+      'ads/a2': { id: 'a2', type: 'veh', title: 'Moto Yamaha', price: 7000000, zone: 'Centro', desc: '', imgs: [], owner: 'Luis', wa: '3001234568', ownerKey: 'kC', ownerUid: 'uC', ts, _o: 2, f: { vtype: 'Moto', brand: 'Yamaha', line: 'FZ', year: 2019 } } };
+    const p = await abrir({ admin: true, seed });
+    await p.evaluate(() => { closeModal(1); at = 'ver'; view = 'admin'; render() }); await p.waitForTimeout(500);
+    const bt = id => `.ci.adm [data-act="closeAd"][data-id="${id}"]`;
+    check('Publicaciones: el arriendo tiene «Marcar como arrendado» y el vehículo «Marcar como vendido»', await p.evaluate(([a, b]) => { const x = document.querySelector(a), y = document.querySelector(b); return !!x && x.textContent === 'Marcar como arrendado' && !!y && y.textContent === 'Marcar como vendido' }, [bt('a1'), bt('a2')]));
+    await p.evaluate(s => document.querySelector(s).click(), bt('a1')); await p.waitForTimeout(800);
+    const d = await p.evaluate(async () => (await firebase.firestore().collection('ads').doc('a1').get()).data());
+    check('Lo marca como arrendado (también en la base de datos) y el anuncio sigue siendo del dueño', d.closed === true && d.ownerKey === 'kB' && d.ownerUid === 'uB' && d.owner === 'Marta', JSON.stringify({ closed: d.closed, own: d.ownerKey }));
+    check('En la lista dice «· arrendado» y el botón pasa a «Volver a publicar»', await p.evaluate(s => { const x = document.querySelector(s); return !!x && x.textContent === 'Volver a publicar' && /· arrendado/.test(x.closest('.ci').textContent) }, bt('a1')));
+    await p.evaluate(() => { closeModal(1); curAd = 'a2'; view = 'ad'; render() }); await p.waitForTimeout(500);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('.adview .adme [data-act="closeAd"]')].find(x => /vendido/.test(x.textContent)); b.click() }); await p.waitForTimeout(600);
+    check('Dentro del anuncio, «Marcar como vendido» (administrador) lo marca y queda «Vendido»', await p.evaluate(() => S.ads.find(x => x.id === 'a2').closed === true && /Vendido/.test(document.querySelector('.adview').textContent) && /Volver a publicar/.test(document.querySelector('.adview .adme').textContent)));
+    await p.evaluate(() => document.querySelector('.adview .adme [data-act="closeAd"]').click()); await p.waitForTimeout(600);
+    check('«Volver a publicar» lo deja disponible otra vez', await p.evaluate(() => S.ads.find(x => x.id === 'a2').closed === false));
+    sinErrores(p, 'Arrendado o vendido (administrador)'); await p.cerrar();
+  },
+  async inicioSinVacios() { // v507: el inicio no muestra accesos a secciones vacías; el carrusel queda con 3 tarjetas
+    const now = Date.now();
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 },
+      'ads/a1': { id: 'a1', type: 'arr', title: 'Casa', price: 450000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts: now, _o: 1, f: { ptype: 'Casa' } } };
+    let p = await abrir({ seed });
+    const v = await p.evaluate(() => [...document.querySelectorAll('.hubg .hubt')].filter(b => !b.hidden && b.offsetParent !== null).map(b => b.textContent.trim()));
+    check('v507: solo se ven los accesos con algo publicado (Tiendas, Inmuebles) y Guías', v.join('|') === 'Tiendas|Inmuebles|Guías', v.join('|'));
+    const c = await p.evaluate(() => ({ h: [...document.querySelectorAll('.bzcs > .bzc h3')].map(h => h.textContent), d: document.querySelectorAll('.bzcd [data-bzdot]').length }));
+    check('v507: el carrusel queda con Inscribe tu negocio, Te lo publicamos y Publica tu anuncio gratis (sin inmuebles ni vehículos)', c.h.length === 3 && c.h[0] === 'Inscribe tu negocio' && c.h[1] === 'Te lo publicamos' && /Publica tu anuncio gratis/.test(c.h[2]) && c.d === 3, JSON.stringify(c));
+    await p.evaluate(() => { S.ads.push({ id: 'a9', type: 'veh', title: 'Moto', price: 1, zone: 'Centro', desc: '', imgs: [], owner: 'X', wa: '3001234567', ownerKey: 'kX', ts: Date.now(), f: { vtype: 'Moto' } }); render() }); await p.waitForTimeout(400);
+    check('v507: cuando llega algo a una sección, su acceso vuelve a salir', await p.evaluate(() => { const b = [...document.querySelectorAll('.hubg .hubt')].find(x => x.textContent.trim() === 'Vehículos'); return !!b && !b.hidden }));
+    sinErrores(p, 'Inicio sin vacíos'); await p.cerrar();
+    p = await abrir({ admin: true, seed });
+    await p.evaluate(() => { closeModal(1); view = 'home'; render() }); await p.waitForTimeout(400);
+    check('v507: en el modo administrador se ven todos los accesos', await p.evaluate(() => { const l = [...document.querySelectorAll('.hubg .hubt')]; return l.length >= 10 && l.every(b => !b.hidden) }));
+    sinErrores(p, 'Inicio sin vacíos (administrador)'); await p.cerrar();
+  },
+  async estadisticas() { // v508: estadísticas para el comerciante: personas que vieron la tienda, le escribieron y la llamaron
+    const hoy = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) })();
+    const seed = { 'stores/s1': { id: 's1', name: 'Ferretería El Tornillo', cat: 'Ferreterías', wa: '3112223344', zone: 'Centro', addr: 'Calle 5', ownerKey: 'k1', ownerUid: 'u1', products: [], _o: 1 },
+      'products/s1__p1': { id: 'p1', sid: 's1', name: 'Martillo', price: 20000, imgs: [], ownerKey: 'k1', ownerUid: 'u1', _o: 1 } };
+    let p = await abrir({ seed });
+    const doc = () => p.evaluate(h => window.__fake.docs['vistas/s1_' + h], hoy);
+    await p.evaluate(() => { view = 'store'; cur = 's1'; render() }); await p.waitForTimeout(400);
+    check('v508: abrir la tienda cuenta una visita de hoy', (await doc() || {}).v != null, JSON.stringify(await doc()));
+    await p.evaluate(() => { localStorage.removeItem('x'); view = 'prod'; curP = 'p1'; render() }); await p.waitForTimeout(300);
+    const n1 = await p.evaluate(() => Object.keys(localStorage).filter(k => /^qh_st_v_s1_/.test(k)).length);
+    check('v508: ver un producto de la misma tienda el mismo día no cuenta otra persona', n1 === 1, String(n1));
+    await p.evaluate(() => { try { waOpen0('3112223344', 'Hola') } catch (e) {} }); await p.waitForTimeout(300);
+    check('v508: escribir por WhatsApp a la tienda cuenta un WhatsApp', (await doc() || {}).w != null, JSON.stringify(await doc()));
+    await p.evaluate(() => { view = 'store'; render() }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const a = document.querySelector('#app a[href^="tel:"]'); if (a) { a.addEventListener('click', e => e.preventDefault(), { once: true }); a.click() } }); await p.waitForTimeout(300);
+    check('v508: tocar el teléfono de la tienda cuenta una llamada', (await doc() || {}).l != null, JSON.stringify(await doc()));
+    check('v508: un visitante no ve la tarjeta de estadísticas', await p.evaluate(() => !document.querySelector('.v508')));
+    sinErrores(p, 'Estadísticas (visitante)'); await p.cerrar();
+    // el dueño: no se cuenta a sí mismo y ve su tarjeta
+    const seed2 = Object.assign({}, seed, { ['vistas/s1_' + hoy]: { v: 12, w: 3, l: 1 } });
+    p = await abrir({ seed: seed2 }); await conCuenta(p);
+    await p.evaluate(() => { S.mine.push('s1'); view = 'store'; cur = 's1'; render() }); await p.waitForTimeout(800);
+    const t = await p.evaluate(() => { const s = document.querySelector('.v508'); return s ? s.textContent.replace(/\s+/g, ' ') : '' });
+    check('v508: el dueño ve «Tu tienda en los últimos 7 días» con las personas que la vieron, le escribieron y la llamaron', /Tu tienda en los últimos 7 días/.test(t) && /12 ?personas vieron tu tienda/.test(t) && /3 ?te escribieron por WhatsApp/.test(t) && /1 ?te llamó/.test(t) && /Hoy: 12 visitas · 3 WhatsApp · 1 llamada/.test(t), t);
+    check('v508: la tarjeta va arriba de la ficha de la tienda', await p.evaluate(() => { const s = document.querySelector('.v508'); return !!s && s.nextElementSibling && s.nextElementSibling.classList.contains('sinfo') }));
+    check('v508: las visitas del dueño a su tienda no se cuentan', await p.evaluate(h => window.__fake.docs['vistas/s1_' + h].v === 12 && !Object.keys(localStorage).some(k => /^qh_st_v_s1_/.test(k)), hoy));
+    sinErrores(p, 'Estadísticas (dueño)'); await p.cerrar();
+  },
 };
 
 (async () => {

@@ -1,0 +1,32 @@
+import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
+import {doc,setDoc,getDoc,getDocs,deleteDoc,collection,increment} from 'firebase/firestore';import fs from 'fs';
+// v57: estadísticas para el comerciante (v508): vistas/<sid>_<AAAAMMDD> con v, w, l. Cualquier sesión suma de a 1 en una tienda
+// que exista; solo leen el dueño de la tienda y el administrador.
+const env=await initializeTestEnvironment({projectId:'demo-qhep57',firestore:{rules:fs.readFileSync(process.env.RULES,'utf8'),host:'127.0.0.1',port:8089}});
+await env.clearFirestore();
+await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'stores/s1'),{name:'Ferretería',ownerUid:'dueno'})});
+const ctx=(uid,tok)=>env.authenticatedContext(uid,tok).firestore();
+const anon={firebase:{sign_in_provider:'anonymous'}},pw=e=>({email:e,email_verified:true,firebase:{sign_in_provider:'password'}});
+const X=ctx('visitante',anon),D=ctx('dueno',pw('d@x.co')),O=ctx('otro',pw('o@x.co')),ADM=ctx('KUowZZ25CePVc9IXGmhCLVbbSIB3',pw('admin@x.co')),NADIE=env.unauthenticatedContext().firestore();
+const R='vistas/s1_20261201';
+const out=[];const t=async(n,want,fn)=>{let ok;try{await fn();ok=true}catch(e){ok=false}out.push([n,ok,want])};
+await t('Un visitante (sesión anónima) suma una visita',true,()=>setDoc(doc(X,R),{v:increment(1)},{merge:true}));
+await t('Suma otra visita (el contador pasa a 2)',true,()=>setDoc(doc(X,R),{v:increment(1)},{merge:true}));
+await t('Suma un WhatsApp',true,()=>setDoc(doc(X,R),{w:increment(1)},{merge:true}));
+await t('Suma una llamada',true,()=>setDoc(doc(X,R),{l:increment(1)},{merge:true}));
+await t('No suma de a 5',false,()=>setDoc(doc(X,R),{v:increment(5)},{merge:true}));
+await t('No resta',false,()=>setDoc(doc(X,R),{v:increment(-1)},{merge:true}));
+await t('No pone un número a mano',false,()=>setDoc(doc(X,R),{v:1000},{merge:true}));
+await t('No suma dos cosas a la vez',false,()=>setDoc(doc(X,R),{v:increment(1),w:increment(1)},{merge:true}));
+await t('No agrega otro campo',false,()=>setDoc(doc(X,R),{x:increment(1)},{merge:true}));
+await t('No cuenta en una tienda que no existe',false,()=>setDoc(doc(X,'vistas/nohay_20261201'),{v:increment(1)},{merge:true}));
+await t('No crea con un id raro',false,()=>setDoc(doc(X,'vistas/s1_ayer'),{v:increment(1)},{merge:true}));
+await t('Sin ninguna sesión no suma',false,()=>setDoc(doc(NADIE,'vistas/s1_20261202'),{v:increment(1)},{merge:true}));
+await t('El dueño lee las de su tienda',true,async()=>{const s=await getDoc(doc(D,R));if(s.data().v!==2||s.data().w!==1)throw 0});
+await t('El dueño lee un día sin datos de su tienda',true,()=>getDoc(doc(D,'vistas/s1_20261130')));
+await t('Otra cuenta no las lee',false,()=>getDoc(doc(O,R)));
+await t('Un visitante no las lee',false,()=>getDoc(doc(X,R)));
+await t('Nadie las lista (salvo el administrador)',false,()=>getDocs(collection(D,'vistas')));
+await t('El administrador las lee y las lista',true,async()=>{await getDoc(doc(ADM,R));await getDocs(collection(ADM,'vistas'))});
+await t('Un visitante no las borra',false,()=>deleteDoc(doc(X,R)));
+fs.writeFileSync(process.env.OUT,JSON.stringify(out));await env.cleanup();
