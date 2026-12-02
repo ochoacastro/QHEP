@@ -20,6 +20,43 @@
    datos muestran cajas grises (v448-esqueletos.js). Con otra dirección (una tienda, un producto, el panel) sigue la
    pantalla del logo, como antes. Para quitarlo: borrar este archivo, v448-esqueletos.js y v448-esqueletos.css de src/orden.json. */
 (function(){try{var q=new URLSearchParams(location.search),h=location.hash||'';if(q.has('admin')||q.has('panel'))return;if(h&&h!=='#'&&h!=='#/')return;document.documentElement.classList.add('qh-esq','qh-esq-wait')}catch(e){}})();
+</script><script id="v536-precarga-gif">/* v536: PRECARGA A PANTALLA COMPLETA CON LA IMAGEN DE LA PRECARGA (pedido por la dueña: «que sea una página completa y que se reproduzca
+   completo antes de pasar a la página»). Va en la cabecera (EN_CABECERA en tools/armar.mjs), para que salga antes que la página.
+   Si hay imagen de la precarga (Administrador → imagen de la precarga: S.site.splash / splashD; este teléfono la guarda en qh_splash, v203),
+   al abrir la página (menos el panel del administrador) la pantalla completa muestra esa imagen (la oscura en modo oscuro) sobre blanco
+   o casi negro. Se quita cuando pasan las dos cosas: el GIF terminó una vuelta completa (la duración se lee del propio GIF) y llegaron
+   los datos (hideSplash, splash.js). Por si los datos no llegan, se quita a los 10 s. Si la imagen no es un GIF, se quita al llegar los datos.
+   La primera visita de un teléfono no la ve (todavía no tiene la imagen guardada). Para quitarlo: borrar este archivo de src/orden.json
+   y de EN_CABECERA. */
+(function(){try{
+ var q=new URLSearchParams(location.search);if(q.has('admin')||q.has('panel'))return;
+ var c=JSON.parse(localStorage.getItem('qh_splash')||'{}')||{},t=localStorage.getItem('qh_theme'),dk=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+ var v=(dk&&c.d)?c.d:c.s;if(!v||v==='none'||!/^(data:image\/(gif|png|jpeg|webp);base64,|https:\/\/)/.test(v))return;
+ var H=document.documentElement,ov=document.createElement('div');ov.id='v536';ov.setAttribute('role','status');ov.setAttribute('aria-label','Cargando Mi Pradera');
+ ov.style.cssText='position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:'+(dk?'#0a0b0f':'#ffffff')+';transition:opacity .26s cubic-bezier(.23,1,.32,1)';
+ var im=new Image();im.alt='';im.decoding='async';im.style.cssText='width:min(340px,78vw);height:auto;display:block';ov.appendChild(im);
+ H.appendChild(ov);/* antes de que exista <body>: así no se ve la página un instante */
+ var datos=false,gif=false,fuera=false,t0=0,dur=0;
+ function salir(){if(fuera)return;fuera=true;ov.style.opacity='0';setTimeout(function(){if(ov.parentNode)ov.parentNode.removeChild(ov)},300)}
+ function probar(){if(datos&&gif)salir()}
+ /* duración de una vuelta del GIF: suma de los retardos de sus cuadros (los de 0 o 1 centésima valen 10, como en los navegadores) */
+ function durGif(b){var p=13,f=b[10],t=0;if(b[0]!==71)return 0;if(f&128)p+=3*(1<<((f&7)+1));
+  function sub(){while(p<b.length){var s=b[p++];if(!s)return;p+=s}}
+  while(p<b.length){var k=b[p];if(k===59)break;
+   if(k===33){if(b[p+1]===249){var d=b[p+4]|(b[p+5]<<8);t+=d<2?10:d}p+=2;sub()}
+   else if(k===44){var pf=b[p+9];p+=10;if(pf&128)p+=3*(1<<((pf&7)+1));p++;sub()}else break}
+  return t*10}
+ function bytes(){if(/^data:/.test(v)){var s=atob(v.split(',')[1]),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return Promise.resolve(u)}
+  return fetch(v).then(function(r){return r.arrayBuffer()}).then(function(a){return new Uint8Array(a)})}
+ im.onload=function(){t0=Date.now();bytes().then(function(u){dur=Math.min(durGif(u),9000)}).catch(function(){dur=0}).then(function(){
+  setTimeout(function(){gif=true;probar()},Math.max(0,dur-(Date.now()-t0)))})};
+ im.onerror=function(){gif=true;probar()};
+ im.src=v;
+ setTimeout(salir,10000);
+ /* el aviso de que llegaron los datos (hideSplash lo define splash.js, después de los archivos vNNN) */
+ document.addEventListener('DOMContentLoaded',function(){var h=window.hideSplash;window.hideSplash=function(){datos=true;probar();if(typeof h==='function')return h.apply(this,arguments)}});
+ window.qhPrecarga={dur:function(){return dur},fuera:function(){return fuera}}/* pruebas */;
+}catch(e){}})();
 </script>
 <script>/* v198: canonical y datos estructurados con la URL real de la pagina (sin # ni parametros) */(function(){try{var u=location.origin+location.pathname.replace(/index\.html$/,''),d=document,h=d.head,l=d.createElement('link');l.rel='canonical';l.href=u;h.appendChild(l);var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'WebSite','name':'Mi Pradera','url':u,'inLanguage':'es-CO','description':'Compra, arrienda y contrata con vecinos de Pradera. Lo nuestro, en un solo lugar.'},{'@type':'Organization','name':'Mi Pradera','url':u,'areaServed':{'@type':'City','name':'Pradera, Valle del Cauca, Colombia'}}]});h.appendChild(s)}catch(e){}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -9696,21 +9733,6 @@ var pend=0;new MutationObserver(function(){if(pend)return;pend=requestAnimationF
  if(!i||document.getElementById('v535-n'))return;i.insertAdjacentHTML('afterend','<p class="muted" id="v535-n" style="font-size:13px;margin:6px 0 0">También puedes subir un GIF animado: se guarda tal cual, sin recortar. Mejor cuadrado y de menos de 300 KB (máximo 700 KB), porque lo descarga cada visitante.</p>')})}).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
-<script id="v536-precarga-gif">/* v536: LA IMAGEN DE LA PRECARGA MIENTRAS CARGA EL INICIO (pedido por la dueña). Desde la v448 el inicio no muestra la pantalla de la
-   precarga: aparece de una vez y, donde esperan los datos, decía «Cargando…» (o cajas grises). Ahora, si hay imagen de la precarga
-   (Administrador → la imagen de la precarga: S.site.splash / splashD, que este teléfono guarda en qh_splash, v203), en ese lugar sale
-   esa imagen (por ejemplo el GIF animado del logo), la del modo oscuro si la página está en oscuro. Sin imagen, todo sigue como antes
-   («Cargando…» o las cajas grises de la v448). La usa 01-cats.js (línea 148) al poner el primer contenido de #app.
-   Además (05-mlc.js, líneas 49 y 62; 01-cats.js, línea 148): en oscuro, si no hay logo propio, el encabezado y la precarga usan
-   logo-mp-oscuro.webp y no el claro. Para quitarlo: borrar este archivo de src/orden.json (vuelve «Cargando…»). */
-(function(){
-function img(){try{var c=JSON.parse(localStorage.getItem('qh_splash'))||{},dk=document.documentElement.classList.contains('dark'),v=(dk&&c.d)?c.d:c.s;
- return v&&v!=='none'&&/^(data:image\/(gif|png|jpeg|webp);base64,|https:\/\/)/.test(v)?v:''}catch(e){return ''}}
-window.qhCargando=function(){var v=img();if(!v)return '<div class="empty">Cargando…</div>';
- return '<div class="v536" role="status" aria-label="Cargando"><img src="'+v.replace(/"/g,'&quot;')+'" alt="" decoding="async"></div>'};
-document.head.insertAdjacentHTML('beforeend','<style id="v536-css">.v536{display:grid;place-items:center;min-height:52vh;padding:24px 16px}.v536 img{width:min(260px,62vw);height:auto;display:block}</style>');
-})();
-</script>
 <script>
 const CATS=[['Farmacia','','#1E6FBF'],['Electrodomésticos','','#2B3A55'],['Restaurantes','','#B23A2E'],['Ropa','','#4A4A6A'],['Celulares','','#C0392B'],['Computación','','#1F6F8B'],['Hogar','','#2E7D5B'],['Alquiler de artículos','🎪','#0E7490'],['Ferretería','🔧','#B45309'],['Muebles y decoración','🛋️','#9A3412'],['Moda y accesorios','👗','#BE185D'],['Accesorios vehículos','🚗','#1E4FBF'],['Deporte y fitness','🏋️','#15803D'],['Tecnología','💻','#1F6F8B'],['Oficina y papelería','📎','#6D28D9'],['Videojuegos','🎮','#4338CA'],['Juegos y juguetes','🧸','#C2410C'],['Abarrotes','🛒','#2E7D5B'],['Bebés','🍼','#DB2777'],['Mascotas','🐶','#A0551A'],['Instrumentos musicales','🎸','#7C2D12'],['Joyas y relojes','💍','#A16207'],['Cacharrerías','🧰','#475569'],['Belleza y salud','💄','#BE123C'],['Licores','🍷','#8A4B1A'],['Calzado','👟','#4D7C0F'],['Libros y revistas','📚','#6D28D9'],['Floristería y regalos','💐','#BE185D'],['Panadería y pastelería','🥐','#B45309'],['Jardinería y agro','🌱','#15803D'],['Fiestas y eventos','🎉','#9F1239']];
 const OFICIOS=['Niñera','Cuidador de ancianos','Aseadora','Carpintero','Plomero o fontanero','Electricista','Pintor','Jardinero','Mecánico','Servicios especializados','Otro'];const DEFJOBS=OFICIOS.filter(o=>o!=='Otro');let newCatImg='';
@@ -9858,7 +9880,7 @@ const QH=(function(){
  async function presPoll(){if(!ready||document.hidden)return;try{await authP;const s=await db.collection('presence').where('t','>',Date.now()-330000).get(),n={};s.forEach(d=>{n[d.id]=(d.data()||{}).t||0});const a=Object.keys(PRES).filter(online).sort().join();Object.keys(PRES).forEach(x=>delete PRES[x]);Object.assign(PRES,n);if(Object.keys(n).sort().join()!==a)sched()}catch(e){}}
  function presInit(){if(presOn)return;presOn=true;presBeat();presPoll();setInterval(presBeat,120000);setInterval(presPoll,240000);document.addEventListener('visibilitychange',()=>{if(document.hidden)presBeat(0);else{presBeat();presPoll()}})}
  function start(cb){
-  document.body.classList.add('m-'+MODE);{const sl=$('#splash .spl-logo');if(sl){let c={};try{c=JSON.parse(localStorage.getItem('qh_splash'))||{}}catch(e){}const dk=document.documentElement.classList.contains('dark'),v=(dk&&c.d)?c.d:c.s;if(v!=='none')sl.innerHTML='<img src="'+esc(v||(dk?LOGO_DARK:LOGO)/* v536 */)+'" alt="Mi Pradera">'}}$('#app').innerHTML=typeof qhCargando==='function'?qhCargando()/* v536: la imagen de la precarga */:'<div class="empty">Cargando…</div>';
+  document.body.classList.add('m-'+MODE);{const sl=$('#splash .spl-logo');if(sl){let c={};try{c=JSON.parse(localStorage.getItem('qh_splash'))||{}}catch(e){}const dk=document.documentElement.classList.contains('dark'),v=(dk&&c.d)?c.d:c.s;if(v!=='none')sl.innerHTML='<img src="'+esc(v||(dk?LOGO_DARK:LOGO)/* v536 */)+'" alt="Mi Pradera">'}}$('#app').innerHTML='<div class="empty">Cargando…</div>';
   try{firebase.initializeApp(CFG);db=firebase.firestore();try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}auth=firebase.auth()}catch(e){return fail(e)}
   if(MODE==='panel'&&!S.user){const d=LEG();if(d&&d.user&&d.user.name){S.user=d.user;save()}}
   /* v143: cierre de sesion por inactividad (30 dias vendedores, 24 h administrador) */
