@@ -2378,6 +2378,33 @@ const PRUEBAS = {
     const h = fs.readFileSync(path.join(d, 'p', 's1.html'), 'utf8'); fs.rmSync(d, { recursive: true, force: true });
     check('v533: la página de la tienda para Google no lleva su teléfono ni WhatsApp', !/311 222 3344|wa\.me|telephone/.test(h));
   },
+  async gifCarrusel() { // v535: un GIF animado en el carrusel del inicio se guarda tal cual (sin recortar ni reducir)
+    const CUAD = 'R0lGODlhFAAUAIEAAABb7wAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFAAAACwAAAAAFAAUAAAIIgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatxoMSAAIfkEARQAAQAsAAAAABQAFACBAAAAAAAAAAAAAAAACCIAAQgcSLCgwYMIEypcyLChw4cQI0qcSLGixYsYM2rcaDEgADs=';
+    const RECT = 'R0lGODlhKAAUAIEAAABb7wAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFAAAACwAAAAAKAAUAAAIMAABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkxQDAgAh+QQBFAABACwAAAAAKAAUAIEAAAAAAAAAAAAAAAAIMAABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkxQDAgA7';
+    const p = await abrir({ admin: true });
+    await p.evaluate(() => { closeModal(1); view = 'admin'; at = 'pub'; render() }); await p.waitForTimeout(400);
+    check('v535: el panel dice que se puede subir un GIF animado al carrusel', await p.evaluate(() => /GIF animado/.test((document.getElementById('v535-n') || {}).textContent || '')));
+    const subir = (archivos) => p.evaluate(async (L) => { const i = document.getElementById('bn-f'), dt = new DataTransfer();
+      for (const [n, b64, extra] of L) { const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); dt.items.add(new File(extra ? [bin, new Uint8Array(extra)] : [bin], n, { type: 'image/gif' })) }
+      i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(z => setTimeout(z, 900));
+      return { n: S.banners.length, ult: (S.banners[S.banners.length - 1] || {}).img || '', txt: document.body.textContent } }, archivos);
+    const a = await subir([['logo.gif', CUAD]]);
+    check('v535: el GIF se guarda tal cual, sin recortar ni reducir (conserva su animación)', a.n === 1 && a.ult === 'data:image/gif;base64,' + CUAD, a.ult.slice(0, 60));
+    const db = await p.evaluate(() => Object.entries(window.__fake.docs).filter(([k]) => k.startsWith('banners/')).map(([, v]) => v.img.slice(0, 22)));
+    check('v535: queda guardado en la base de datos (banners)', db.includes('data:image/gif;base64,'), JSON.stringify(db));
+    const b = await subir([['ancho.gif', RECT]]);
+    check('v535: un GIF que no es cuadrado se guarda y avisa que se recorta por los lados', b.n === 2 && /no es cuadrado \(40 × 20\)/.test(b.txt));
+    const c = await subir([['pesado.gif', CUAD, 760 * 1024]]);
+    check('v535: un GIF de más de 700 KB no se guarda y dice cuánto pesa', c.n === 2 && /pesa \d+ KB: el máximo es 700 KB/.test(c.txt));
+    const png = await p.evaluate(async () => { const cv = document.createElement('canvas'); cv.width = cv.height = 40; cv.getContext('2d').fillRect(0, 0, 40, 40);
+      const bl = await new Promise(z => cv.toBlob(z, 'image/png')), i = document.getElementById('bn-f'), dt = new DataTransfer(); dt.items.add(new File([bl], 'foto.png', { type: 'image/png' }));
+      i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(z => setTimeout(z, 800)); const h = document.querySelector('#crp h2'); return h ? h.textContent : '' });
+    check('v535: una foto normal sigue el camino de siempre (se abre «Ajusta la imagen del carrusel»)', /Ajusta la imagen del carrusel/.test(png), png);
+    await p.evaluate(() => { const c = document.getElementById('crp'); if (c) c.remove() }); await p.waitForTimeout(200);
+    await p.evaluate(() => { view = 'home'; render() }); await p.waitForTimeout(500);
+    check('v535: el carrusel del inicio muestra el GIF', await p.evaluate(() => [...document.querySelectorAll('#bnt img,.bns img')].some(i => /^data:image\/gif/.test(i.getAttribute('src')))));
+    sinErrores(p, 'GIF en el carrusel'); await p.cerrar();
+  },
   async paginaAnuncio() { // v528: página de cada anuncio (tools/productos.mjs) con su foto, y el enlace que comparte la página
     const os = require('os'), { execFileSync } = require('child_process'), now = Date.now(), D = 864e5;
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v528-')); fs.mkdirSync(path.join(d, 'tools'));
