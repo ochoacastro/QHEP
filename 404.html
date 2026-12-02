@@ -9,7 +9,7 @@
 <script>/* v250: si la página de una noticia todavía no se ha creado (se crea cada hora), abre la noticia dentro de Mi Pradera */
 (function(){var m=location.pathname.match(/^\/noticias\/(?:[a-z0-9-]*-)?([A-Za-z0-9_]+)(?:\.html)?\/?$/);if(m&&m[1]!=='index')location.replace('/?noticia='+m[1])})();
 /* v528: si la página de un anuncio (p/c/<id>.html o p/a/<id>.html) todavía no se ha creado o ya venció, abre el anuncio dentro de Mi Pradera */
-(function(){var m=location.pathname.match(/^\/p\/([ac])\/([A-Za-z0-9_-]+?)(?:\.html)?\/?$/);if(m)location.replace('/#/'+m[1]+'/'+m[2])})();
+(function(){var m=location.pathname.match(/^\/p\/([ac])\/([A-Za-z0-9_-]+?)(?:\.html)?\/?$/);if(m)location.replace('/?'+(m[1]==='c'?'clasificado=':'anuncio=')+m[2])/* v530: sin «#» */})();
 /* v291: si la página de un producto todavía no se ha creado (se crea cada hora), abre el producto (y su color) dentro de Mi Pradera */
 (function(){var m=location.pathname.match(/^\/p\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_]+?)(?:-(\d{7}))?(?:\.html)?\/?$/);if(m&&!/^[ac]$/.test(m[1])/* v528: p/a/ y p/c/ son anuncios */)location.replace('/?producto='+m[1]+'/'+m[2]+(m[3]?'&v='+m[3]:''))})();
 /* v512: si la página de una tienda (p/<tienda>.html) todavía no se ha creado o se quitó, abre la tienda dentro de Mi Pradera */
