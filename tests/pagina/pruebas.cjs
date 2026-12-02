@@ -2408,24 +2408,33 @@ const PRUEBAS = {
     check('v535: el carrusel del inicio muestra el GIF', await p.evaluate(() => [...document.querySelectorAll('#bnt img,.bns img')].some(i => /^data:image\/gif/.test(i.getAttribute('src')))));
     sinErrores(p, 'GIF en el carrusel'); await p.cerrar();
   },
-  async precargaGif() { // v536: mientras carga el inicio sale la imagen de la precarga (qh_splash) en vez de «Cargando…»; en oscuro, el logo oscuro
-    const GIF = 'data:image/gif;base64,R0lGODlhFAAUAIEAAABb7wAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFAAAACwAAAAAFAAUAAAIIgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatxoMSAAIfkEARQAAQAsAAAAABQAFACBAAAAAAAAAAAAAAAACCIAAQgcSLCgwYMIEypcyLChw4cQI0qcSLGixYsYM2rcaDEgADs=';
-    const OSC = GIF.replace('AABb7w', 'AACG/Q'); // otra imagen para el modo oscuro (solo cambia el color)
+  async precargaGif() { // v536: precarga a pantalla completa con la imagen de la precarga; se quita cuando el GIF termina una vuelta y llegaron los datos
+    const GIF = 'data:image/gif;base64,R0lGODlhFAAUAIEAAABb7wAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAyAAAACwAAAAAFAAUAAAIIgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatxoMSAAIfkEAcgAAQAsAAAAABQAFACBAAAAAAAAAAAAAAAACCIAAQgcSLCgwYMIEypcyLChw4cQI0qcSLGixYsYM2rcaDEgADs='; // 2 cuadros de 2 s = 4 s
+    const OSC = GIF.replace('AABb7w', 'AACG/Q');
     const seed = { 'stores/s1': { id: 's1', name: 'Dulces de la Abuela', desc: 'Dulces', cat: 'Otros', wa: '3001234567', ownerKey: 'kO', pexp: Date.now() + 30 * 864e5, products: [], _o: 1 } };
     const p = await abrir({ seed });
-    await p.context().addInitScript(([a, b]) => { window.__fbDemora = 2500; if (!sessionStorage.getItem('sinPrecarga')) localStorage.setItem('qh_splash', JSON.stringify({ s: a, d: b })); else localStorage.removeItem('qh_splash') }, [GIF, OSC]);
-    await p.goto(base + '/index.html?r=10'); await p.waitForTimeout(200);
-    const a = await p.evaluate(() => { const i = document.querySelector('#app .v536 img'); return { src: i ? i.getAttribute('src').slice(0, 40) : '', esq: !!document.querySelector('#app .esq-ini'), txt: /Cargando…/.test(document.getElementById('app').textContent) } });
-    check('v536: mientras carga el inicio sale la imagen de la precarga, no «Cargando…» ni las cajas grises', a.src === GIF.slice(0, 40) && !a.esq && !a.txt, JSON.stringify(a));
-    await p.waitForTimeout(3000);
-    check('v536: al llegar los datos se dibuja el inicio con las tiendas', await p.evaluate(() => !document.querySelector('#app .v536') && /Dulces de la Abuela/.test(document.getElementById('app').innerText)));
-    await p.emulateMedia({ colorScheme: 'dark' }); await p.goto(base + '/index.html?r=11'); await p.waitForTimeout(200);
-    const b = await p.evaluate(() => { const i = document.querySelector('#app .v536 img'), h = document.querySelector('#home img'); return { dark: document.documentElement.classList.contains('dark'), src: i ? i.getAttribute('src') : '', logo: h ? h.getAttribute('src') : '' } });
-    check('v536: en modo oscuro sale la imagen de la precarga oscura', b.dark && b.src === OSC, JSON.stringify({ dark: b.dark, src: b.src.slice(0, 40) }));
-    check('v536: en modo oscuro, sin logo propio, el encabezado usa el logo oscuro', /logo-mp-oscuro\.webp$/.test(b.logo), b.logo);
-    await p.emulateMedia({ colorScheme: 'light' }); await p.evaluate(() => sessionStorage.setItem('sinPrecarga', '1')); await p.goto(base + '/index.html?r=12'); await p.waitForTimeout(200);
-    check('v536: sin imagen de la precarga sigue lo de siempre (cajas grises de la v448)', await p.evaluate(() => !document.querySelector('#app .v536') && !!document.querySelector('#app .esq')));
-    await p.waitForTimeout(2600); sinErrores(p, 'Imagen de la precarga'); await p.cerrar();
+    await p.context().addInitScript(([a, b]) => { window.__fbDemora = 500; if (!sessionStorage.getItem('sinPrecarga')) localStorage.setItem('qh_splash', JSON.stringify({ s: a, d: b })); else localStorage.removeItem('qh_splash') }, [GIF, OSC]);
+    const ver = () => p.evaluate(() => { const o = document.getElementById('v536'), r = o && o.getBoundingClientRect(), i = o && o.querySelector('img');
+      return { hay: !!o, tapa: !!r && r.width >= innerWidth && r.height >= innerHeight, fondo: o ? getComputedStyle(o).backgroundColor : '', src: i ? i.getAttribute('src') : '', dur: window.qhPrecarga ? qhPrecarga.dur() : -1, tiendas: /Dulces de la Abuela/.test(document.getElementById('app') ? document.getElementById('app').innerText : '') } });
+    await p.goto(base + '/index.html?r=10'); await p.waitForTimeout(150);
+    const a = await ver();
+    check('v536: al abrir la página, la precarga tapa toda la pantalla con la imagen de la precarga', a.hay && a.tapa && a.src === GIF && a.fondo === 'rgb(255, 255, 255)', JSON.stringify({ ...a, src: a.src.slice(0, 30) }));
+    await p.waitForTimeout(1800);
+    const b = await ver();
+    check('v536: aunque ya llegaron los datos, la precarga sigue hasta que el GIF termina su vuelta (4 s)', b.hay && b.tiendas && b.dur === 4000, JSON.stringify({ hay: b.hay, tiendas: b.tiendas, dur: b.dur }));
+    await p.waitForTimeout(2600);
+    const c = await ver();
+    check('v536: al terminar la vuelta del GIF la precarga se va y se ve la página', !c.hay && c.tiendas, JSON.stringify({ hay: c.hay, tiendas: c.tiendas }));
+    await p.emulateMedia({ colorScheme: 'dark' }); await p.goto(base + '/index.html?r=11'); await p.waitForTimeout(150);
+    const d = await ver();
+    check('v536: en modo oscuro, la imagen de la precarga oscura sobre fondo oscuro', d.hay && d.src === OSC && d.fondo === 'rgb(10, 11, 15)', JSON.stringify({ hay: d.hay, src: d.src.slice(0, 30), fondo: d.fondo }));
+    await p.waitForTimeout(4500);
+    check('v536: en modo oscuro, sin logo propio, el encabezado usa el logo oscuro', await p.evaluate(() => /logo-mp-oscuro\.webp$/.test((document.querySelector('#home img') || {}).getAttribute ? document.querySelector('#home img').getAttribute('src') : '')));
+    await p.emulateMedia({ colorScheme: 'light' }); await p.goto(base + '/index.html?panel&r=12'); await p.waitForTimeout(150);
+    check('v536: en el panel no sale la precarga', !(await ver()).hay);
+    await p.evaluate(() => sessionStorage.setItem('sinPrecarga', '1')); await p.goto(base + '/index.html?r=13'); await p.waitForTimeout(150);
+    check('v536: sin imagen de la precarga sigue lo de siempre (cajas grises de la v448)', await p.evaluate(() => !document.getElementById('v536') && !!document.querySelector('#app .esq')));
+    await p.waitForTimeout(800); sinErrores(p, 'Precarga a pantalla completa'); await p.cerrar();
   },
   async paginaAnuncio() { // v528: página de cada anuncio (tools/productos.mjs) con su foto, y el enlace que comparte la página
     const os = require('os'), { execFileSync } = require('child_process'), now = Date.now(), D = 864e5;

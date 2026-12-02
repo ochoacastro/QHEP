@@ -14,6 +14,11 @@
   "f": "codigo/v448-esqueletos-inicio.js"
  },
  {
+  "t": "js",
+  "tag": "<script id=\"v536-precarga-gif\">",
+  "f": "codigo/v536-precarga-gif.js"
+ },
+ {
   "t": "txt",
   "v": "\n"
  },
@@ -2387,15 +2392,6 @@
   "t": "js",
   "tag": "<script id=\"v535-gif-carrusel\">",
   "f": "codigo/v535-gif-carrusel.js"
- },
- {
-  "t": "txt",
-  "v": "\n"
- },
- {
-  "t": "js",
-  "tag": "<script id=\"v536-precarga-gif\">",
-  "f": "codigo/v536-precarga-gif.js"
  },
  {
   "t": "txt",
