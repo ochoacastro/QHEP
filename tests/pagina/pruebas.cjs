@@ -2437,6 +2437,29 @@ const PRUEBAS = {
     check('v536: sin imagen de la precarga sigue lo de siempre (cajas grises de la v448)', await p.evaluate(() => !document.getElementById('v536') && !!document.querySelector('#app .esq')));
     await p.waitForTimeout(800); sinErrores(p, 'Precarga a pantalla completa'); await p.cerrar();
   },
+  async gifBanners() { // v539: GIF en «Banner superior del inicio» (topAds) y ese bloque antes del carrusel en el panel
+    const ANCHO = 'R0lGODlhKAAUAIEAAABb7wAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFAAAACwAAAAAKAAUAAAIMAABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkxQDAgAh+QQBFAABACwAAAAAKAAUAIEAAAAAAAAAAAAAAAAIMAABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkxQDAgA7'; // 40 x 20 (2:1)
+    const CUAD = 'R0lGODlhFAAUAIEAAABb7wAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFAAAACwAAAAAFAAUAAAIIgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatxoMSAAIfkEARQAAQAsAAAAABQAFACBAAAAAAAAAAAAAAAACCIAAQgcSLCgwYMIEypcyLChw4cQI0qcSLGixYsYM2rcaDEgADs=';
+    const p = await abrir({ admin: true });
+    await p.evaluate(() => { closeModal(1); view = 'admin'; at = 'pub'; render() }); await p.waitForTimeout(400);
+    const o = await p.evaluate(() => { const h = [...document.querySelectorAll('.cg h3')].map(x => x.textContent.trim()); return { sup: h.indexOf('Banner superior del inicio'), car: h.indexOf('Publicidad del inicio (carrusel)'), nota: !!document.querySelector('#tb-f- + .v539n') } });
+    check('v539: en el panel, «Banner superior del inicio» sale antes de «Publicidad del inicio (carrusel)»', o.sup >= 0 && o.car >= 0 && o.sup < o.car, JSON.stringify(o));
+    check('v539: debajo de «Agregar banners» dice que se puede subir un GIF', o.nota);
+    const subir = (b64, n) => p.evaluate(async ([b, n]) => { const i = document.getElementById('tb-f-'), dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n, { type: 'image/gif' }));
+      i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(z => setTimeout(z, 900));
+      const l = (S.topAds || []).filter(x => (x.k || '') === ''); return { n: l.length, ult: (l[l.length - 1] || {}).img || '', txt: document.body.textContent } }, [b64, n]);
+    const a = await subir(ANCHO, 'banner.gif');
+    check('v539: un GIF en el banner superior se guarda tal cual (sin recortar ni reducir)', a.n === 1 && a.ult === 'data:image/gif;base64,' + ANCHO, a.ult.slice(0, 50));
+    const b = await subir(CUAD, 'cuadrado.gif');
+    check('v539: un GIF que no es 2:1 se guarda y avisa que se recorta', b.n === 2 && /mide 20 × 20: este espacio es/.test(b.txt));
+    const png = await p.evaluate(async () => { const cv = document.createElement('canvas'); cv.width = 80; cv.height = 40; cv.getContext('2d').fillRect(0, 0, 80, 40);
+      const bl = await new Promise(z => cv.toBlob(z, 'image/png')), i = document.getElementById('tb-f-'), dt = new DataTransfer(); dt.items.add(new File([bl], 'foto.png', { type: 'image/png' }));
+      i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(z => setTimeout(z, 800)); const h = document.querySelector('#crp h2'), t = h ? h.textContent : ''; const c = document.getElementById('crp'); if (c) c.remove(); return t });
+    check('v539: una foto normal sigue el camino de siempre (se abre «Ajusta el banner»)', /Ajusta el banner/.test(png), png);
+    await p.evaluate(() => { view = 'home'; render() }); await p.waitForTimeout(600);
+    check('v539: el inicio muestra el GIF del banner superior', await p.evaluate(() => [...document.querySelectorAll('img')].some(i => /^data:image\/gif/.test(i.getAttribute('src') || ''))));
+    sinErrores(p, 'GIF en los banners'); await p.cerrar();
+  },
   async paginaAnuncio() { // v528: página de cada anuncio (tools/productos.mjs) con su foto, y el enlace que comparte la página
     const os = require('os'), { execFileSync } = require('child_process'), now = Date.now(), D = 864e5;
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v528-')); fs.mkdirSync(path.join(d, 'tools'));
