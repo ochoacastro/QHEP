@@ -144,6 +144,8 @@ const PRUEBAS = {
     const AC = 'firebase.appCheck=function(app){return{activate:function(p,a){(window.__ac=window.__ac||[]).push((app&&app.name)+"|"+p.tipo+"|"+p.k+"|"+a)}}};firebase.appCheck.ReCaptchaEnterpriseProvider=function(k){this.k=k;this.tipo="enterprise"};firebase.appCheck.ReCaptchaV3Provider=function(k){this.k=k;this.tipo="v3"};';
     await ctx.route(/gstatic\.com\/firebasejs\//, r => { const u = r.request().url(); r.fulfill({ body: /app-compat/.test(u) ? FB : /app-check-compat/.test(u) ? AC : '', contentType: 'application/javascript' }) });
     await ctx.route(/google\.com\/recaptcha|workers\.dev|googleapis|firebaseio|accounts\.google|cdnjs|ytimg|fonts\.|maps\./, r => r.fulfill({ status: 500, body: '' }));
+    const RC = 'window.grecaptcha={enterprise:{ready:function(c){c()},execute:function(){return Promise.resolve("t")},render:function(){return 0}}};';
+    await ctx.route(/google\.com\/recaptcha\/enterprise\.js/, r => r.fulfill({ body: RC, contentType: 'application/javascript' })); // v541: reCAPTCHA carga
     await ctx.addInitScript(() => localStorage.setItem('qh_cookies', '1'));
     const p = await ctx.newPage(); p.errores = []; p.on('pageerror', e => p.errores.push(e.message));
     await p.goto(base + '/index.html?appcheck=1'); await p.waitForTimeout(2500);
@@ -154,6 +156,17 @@ const PRUEBAS = {
     await p.evaluate(() => { firebase.app = n => { if (n) throw new Error('no existe'); return { options: {} } }; return authB() }); await p.waitForTimeout(200);
     check('La conexión de inicio de sesión también queda protegida', /sms\|enterprise/.test(await p.evaluate(() => (window.__ac || []).join(' '))));
     sinErrores(p, 'App Check'); await ctx.close();
+    // v541: si reCAPTCHA no carga (bloqueador, Brave, la red), App Check no se activa y la página no se queda esperando
+    const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
+    await ctx2.route(/gstatic\.com\/firebasejs\//, r => { const u = r.request().url(); r.fulfill({ body: /app-compat/.test(u) ? FB : /app-check-compat/.test(u) ? AC : '', contentType: 'application/javascript' }) });
+    await ctx2.route(/workers\.dev|googleapis|firebaseio|accounts\.google|cdnjs|ytimg|fonts\.|maps\./, r => r.fulfill({ status: 500, body: '' }));
+    await ctx2.route(/google\.com\/recaptcha/, r => r.abort('blockedbyclient'));
+    await ctx2.addInitScript(() => localStorage.setItem('qh_cookies', '1'));
+    const q = await ctx2.newPage(); q.errores = []; q.on('pageerror', e => q.errores.push(e.message));
+    await q.goto(base + '/index.html?appcheck=1'); await q.waitForTimeout(2500);
+    const r2 = await q.evaluate(() => ({ ac: (window.__ac || []).join(' '), estado: window.qhRecaptchaEstado ? qhRecaptchaEstado() : '', flag: window.__APPCHECK }));
+    check('v541: con reCAPTCHA bloqueado, App Check no se activa y la página no se queda esperando', r2.ac === '' && r2.estado === 'error' && r2.flag === 0, JSON.stringify(r2));
+    sinErrores(q, 'App Check sin reCAPTCHA'); await ctx2.close();
   },
   async guias() { // v366/v387 las guías abren «Hazlo conmigo» (sin visor de fotos)
     const p = await abrir(); await conCuenta(p);
