@@ -2428,6 +2428,7 @@ const PRUEBAS = {
     await p.emulateMedia({ colorScheme: 'dark' }); await p.goto(base + '/index.html?r=11'); await p.waitForTimeout(150);
     const d = await ver();
     check('v536: en modo oscuro, la imagen de la precarga oscura sobre fondo oscuro', d.hay && d.src === OSC && d.fondo === 'rgb(10, 11, 15)', JSON.stringify({ hay: d.hay, src: d.src.slice(0, 30), fondo: d.fondo }));
+    check('v538: la imagen de la precarga no lleva el fondo con brillo de las imágenes que cargan (no se ve un cuadro detrás del GIF)', await p.evaluate(() => { const i = document.querySelector('#v536 img'), c = i && getComputedStyle(i); return !!c && c.backgroundImage === 'none' && c.animationName === 'none' }));
     await p.waitForTimeout(4500);
     check('v536: en modo oscuro, sin logo propio, el encabezado usa el logo oscuro', await p.evaluate(() => /logo-mp-oscuro\.webp$/.test((document.querySelector('#home img') || {}).getAttribute ? document.querySelector('#home img').getAttribute('src') : '')));
     await p.emulateMedia({ colorScheme: 'light' }); await p.goto(base + '/index.html?panel&r=12'); await p.waitForTimeout(150);

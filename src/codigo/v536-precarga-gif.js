@@ -12,7 +12,8 @@
  var v=(dk&&c.d)?c.d:c.s;if(!v||v==='none'||!/^(data:image\/(gif|png|jpeg|webp);base64,|https:\/\/)/.test(v))return;
  var H=document.documentElement,ov=document.createElement('div');ov.id='v536';ov.setAttribute('role','status');ov.setAttribute('aria-label','Cargando Mi Pradera');
  ov.style.cssText='position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:'+(dk?'#0a0b0f':'#ffffff')+';transition:opacity .26s cubic-bezier(.23,1,.32,1)';
- var im=new Image();im.alt='';im.decoding='async';im.style.cssText='width:min(340px,78vw);height:auto;display:block';ov.appendChild(im);
+ var im=new Image();im.alt='';im.decoding='async';im.className='ld'/* v538: sin el fondo con brillo de las imágenes que cargan (img:not(.ld)), que se veía como un cuadro detrás del GIF transparente */;
+ im.style.cssText='width:min(340px,78vw);height:auto;display:block;background:none!important;animation:none!important';ov.appendChild(im);
  H.appendChild(ov);/* antes de que exista <body>: así no se ve la página un instante */
  var datos=false,gif=false,fuera=false,t0=0,dur=0;
  function salir(){if(fuera)return;fuera=true;ov.style.opacity='0';setTimeout(function(){if(ov.parentNode)ov.parentNode.removeChild(ov)},300)}
