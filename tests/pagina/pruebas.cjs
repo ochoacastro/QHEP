@@ -2343,6 +2343,41 @@ const PRUEBAS = {
       sinErrores(p, 'Enlace ' + ruta); await p.cerrar();
     }
   },
+  async ocultarNumero() { // v533: «No mostrar mi número» en la tienda: sin número, sin llamar, sin WhatsApp y sin carrito
+    const seed = { 'stores/s1': { id: 's1', name: 'Vitrina Sola', cat: 'Otros', wa: '3112223344', wa2: '3209998877', zone: 'Centro', addr: 'Calle 5 # 8-20', ownerKey: 'kA', ownerUid: 'uA', notel: true, sedes: [{ n: 'Sede Norte', addr: 'Carrera 10', tel: '3157654321' }], _o: 1 },
+      'stores/s2': { id: 's2', name: 'Panadería Abierta', cat: 'Otros', wa: '3112225566', zone: 'Centro', addr: 'Calle 6 # 1-2', ownerKey: 'kB', ownerUid: 'uB', _o: 2 },
+      'products/s1__p1': { id: 'p1', sid: 's1', name: 'Silla', price: 90000, imgs: [], ownerKey: 'kA', _o: 1 }, 'products/s2__p2': { id: 'p2', sid: 's2', name: 'Pan', price: 2000, imgs: [], ownerKey: 'kB', _o: 2 } };
+    let p = await abrir({ seed });
+    const ver = () => p.evaluate(() => { const v = e => e.offsetParent !== null; return { tel: [...document.querySelectorAll('a[href^="tel:"],a[href*="wa.me"]')].filter(v).map(a => a.getAttribute('href')), fila: [...document.querySelectorAll('.si-r')].filter(v).map(r => r.textContent.trim().slice(0, 14)), add: [...document.querySelectorAll('[data-act="add"],[data-act="ask"]')].filter(v).length } });
+    await p.evaluate(() => { cur = 's1'; view = 'store'; render() }); await p.waitForTimeout(500);
+    const a = await ver();
+    check('v533: la tienda con «No mostrar mi número» no muestra su número, el otro teléfono ni el de su sede', !a.tel.some(h => /3112223344|3209998877|3157654321/.test(h)) && !a.fila.some(t => /^(Teléfono|Otro teléfono)/.test(t)), JSON.stringify(a));
+    check('v533: sin WhatsApp no salen «Agregar al carrito» ni «Preguntar» en esa tienda', a.add === 0, JSON.stringify(a));
+    const w = await p.evaluate(async () => { const r = window.open('https://wa.me/573112223344?text=Hola'); const b = document.createElement('button'); b.setAttribute('data-act', 'hubWa'); b.setAttribute('data-id', 's1'); document.body.appendChild(b); b.click(); b.remove(); await new Promise(z => setTimeout(z, 150)); return { r, aviso: /no recibe mensajes ni pedidos por WhatsApp/.test(document.body.textContent) } });
+    check('v533: si un botón se escapa, no abre WhatsApp con ese número y avisa', w.r === null && w.aviso, JSON.stringify(w));
+    await p.evaluate(() => { cur = 's2'; render() }); await p.waitForTimeout(500);
+    const b = await ver();
+    check('v533: una tienda sin la casilla sigue con su teléfono y «Agregar al carrito»', b.fila.some(t => /^Teléfono/.test(t)) && b.add > 0, JSON.stringify(b));
+    sinErrores(p, 'No mostrar mi número (visitante)'); await p.cerrar();
+    p = await abrir({ admin: true, seed });
+    await p.evaluate(() => { closeModal(1); cur = 's1'; view = 'store'; render() }); await p.waitForTimeout(400);
+    check('v533: el administrador sí ve el número de la tienda', (await ver()).tel.some(h => /3112223344/.test(h)));
+    await p.evaluate(() => { editShop() }); await p.waitForTimeout(500);
+    const f = await p.evaluate(() => { const c = document.getElementById('x-notel'); if (!c) return null; if (window.qhPasos) qhPasos.ver('#x-notel'); const tab = document.querySelector('.wztab [aria-selected="true"]'); return { marcada: c.checked, tab: tab ? tab.textContent.trim() : '', ve: c.offsetParent !== null } });
+    check('v533: «Editar tienda» tiene la casilla en Contacto, marcada si la tienda ya oculta su número', !!f && f.marcada && f.ve && (!f.tab || /Contacto/.test(f.tab)), JSON.stringify(f));
+    await p.evaluate(() => { document.getElementById('x-notel').checked = false; document.querySelector('[data-act="saveEditShop"]').click() }); await p.waitForTimeout(900);
+    const g = await p.evaluate(async () => ({ m: S.stores.find(x => x.id === 's1').notel, d: (await firebase.firestore().collection('stores').doc('s1').get()).data().notel }));
+    check('v533: al desmarcarla y guardar, la tienda vuelve a mostrar su número (también en la base de datos)', g.m === false && g.d === false, JSON.stringify(g));
+    sinErrores(p, 'No mostrar mi número (administrador)'); await p.cerrar();
+    const os = require('os'), { execFileSync } = require('child_process');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v533-')); fs.mkdirSync(path.join(d, 'tools'));
+    for (const x of ['productos.mjs', 'fs-auth.mjs']) fs.copyFileSync(path.join(__dirname, '../../tools', x), path.join(d, 'tools', x));
+    fs.writeFileSync(path.join(d, 'st.json'), JSON.stringify([{ id: 's1', name: 'Vitrina Sola', cat: 'Otros', wa: '3112223344', notel: true }]));
+    fs.writeFileSync(path.join(d, 'vacio.json'), '[]');
+    execFileSync(process.execPath, [path.join(d, 'tools', 'productos.mjs')], { cwd: d, env: { ...process.env, STORES_JSON: path.join(d, 'st.json'), PRODUCTS_JSON: path.join(d, 'vacio.json'), COMMUNITY_JSON: path.join(d, 'vacio.json'), ADS_JSON: path.join(d, 'vacio.json') }, stdio: 'ignore' });
+    const h = fs.readFileSync(path.join(d, 'p', 's1.html'), 'utf8'); fs.rmSync(d, { recursive: true, force: true });
+    check('v533: la página de la tienda para Google no lleva su teléfono ni WhatsApp', !/311 222 3344|wa\.me|telephone/.test(h));
+  },
   async paginaAnuncio() { // v528: página de cada anuncio (tools/productos.mjs) con su foto, y el enlace que comparte la página
     const os = require('os'), { execFileSync } = require('child_process'), now = Date.now(), D = 864e5;
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v528-')); fs.mkdirSync(path.join(d, 'tools'));

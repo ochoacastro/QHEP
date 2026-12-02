@@ -99,7 +99,7 @@ function tiendaPage(s, sid, ps) {
   const img = logo || foto/* v532: al compartir la tienda sale su logo (si no tiene, la foto del lugar o de un producto) */;
   const title = s.name + ' – ' + cat + ' en ' + zona + 'Pradera';
   const desc = (s.desc ? String(s.desc).trim().replace(/\.?$/, '. ') : '') + cat + ' en ' + zona + 'Pradera (Valle del Cauca). Mira sus productos y escríbele por WhatsApp en Mi Pradera.';
-  const H = horas(s), tel = telTxt(s.wa), dir = [s.addr, s.zone].filter(Boolean).join(', ');
+  const H = horas(s), tel = s.notel === true ? ''/* v533: la tienda no muestra su número */ : telTxt(s.wa), dir = [s.addr, s.zone].filter(Boolean).join(', ');
   const ld = { '@context': 'https://schema.org', '@type': 'Store', name: s.name, url, description: desc, image: img || undefined, telephone: tel ? '+57 ' + tel : undefined,
     address: { '@type': 'PostalAddress', streetAddress: s.addr || undefined, addressLocality: 'Pradera', addressRegion: 'Valle del Cauca', addressCountry: 'CO' },
     geo: isFinite(s.lat) && isFinite(s.lng) && s.lat != null && s.lng != null ? { '@type': 'GeoCoordinates', latitude: +s.lat, longitude: +s.lng } : undefined,
