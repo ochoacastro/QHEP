@@ -12,10 +12,10 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://mipradera.com.co/og-image.png"><meta name="twitter:title" content="Mi Pradera – Lo nuestro, en un solo lugar"><meta name="twitter:description" content="Compra, arrienda y contrata con vecinos de Pradera.">
 <script>/* v300: enlaces sin «#» (?producto=, ?tienda=, ?noticia=): algunas apps y la app instalada pierden lo que va después de «#»
    o no recargan la página. Aquí se pasan al formato interno (#/p/…, #/t/…, #/nw/…) antes de que arranque la página. */
-(function(){try{var q=new URLSearchParams(location.search),h='',pr=q.get('producto'),ti=q.get('tienda'),no=q.get('noticia');
+(function(){try{var q=new URLSearchParams(location.search),h='',pr=q.get('producto'),ti=q.get('tienda'),no=q.get('noticia'),cl=q.get('clasificado'),an=q.get('anuncio')/* v530 */;
  if(pr){var v=q.get('v'),t=q.get('talla');h='#/p/'+pr+(v||t?'?'+[v?'v='+v:'',t?'t='+encodeURIComponent(t):''].filter(Boolean).join('&'):'')}
- else if(ti)h='#/t/'+ti;else if(no)h='#/nw/'+no;
- if(h){['producto','tienda','noticia','v','talla'].forEach(function(k){q.delete(k)});var r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+h)}}catch(e){}window.QH_H00=location.hash;/* v303: dirección original, antes de que nada la cambie */})();</script><script id="v448-esqueletos-inicio">/* v448: ESQUELETOS DE CARGA (parte 1, en el <head>). Si la página se abre en el inicio (sin #/… y sin ?panel ni ?admin),
+ else if(ti)h='#/t/'+ti;else if(no)h='#/nw/'+no;else if(cl)h='#/c/'+encodeURIComponent(cl);else if(an)h='#/a/'+encodeURIComponent(an);/* v530: clasificados y anuncios sin «#» */
+ if(h){['producto','tienda','noticia','v','talla','clasificado','anuncio'].forEach(function(k){q.delete(k)});var r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+h)}}catch(e){}window.QH_H00=location.hash;/* v303: dirección original, antes de que nada la cambie */})();</script><script id="v448-esqueletos-inicio">/* v448: ESQUELETOS DE CARGA (parte 1, en el <head>). Si la página se abre en el inicio (sin #/… y sin ?panel ni ?admin),
    marca <html> con «qh-esq» para que no salga la pantalla del logo: se ve la página enseguida y las partes que esperan
    datos muestran cajas grises (v448-esqueletos.js). Con otra dirección (una tienda, un producto, el panel) sigue la
    pantalla del logo, como antes. Para quitarlo: borrar este archivo, v448-esqueletos.js y v448-esqueletos.css de src/orden.json. */
@@ -2694,7 +2694,7 @@ document.addEventListener('load',function(e){var t=e.target;if(t&&t.tagName==='I
 var want=null;
 function take(){var m=(location.hash||'').match(/^#\/c\/(.+)$/);if(!m)return false;
  try{want=decodeURIComponent(m[1])}catch(e){want=m[1]}
- history.replaceState(history.state,'',location.pathname+location.search+'#/comunidad');return true}
+ history.replaceState(history.state,'',location.pathname+location.search+'#/comunidad');if(window.QH_H00&&/^#\/c\//.test(window.QH_H00))window.QH_H00='#/comunidad'/* v530: route() (v303) volvía a poner #/c/… y abría el inicio */;return true}
 function find(n){if(!want)return;var id=want,el;try{el=document.querySelector('[data-cid="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]')}catch(e){el=null}
  if(el){want=null;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('cmhl');setTimeout(function(){el.classList.remove('cmhl')},2500);return}
  if(n<40)setTimeout(function(){find(n+1)},250);else want=null}

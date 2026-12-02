@@ -141,7 +141,7 @@ try {
   };
   const corto = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 160 ? t.slice(0, 157).replace(/\s\S*$/, '') + '…' : t };
   const anuncio = ({ k, id, title, label, price, zone, text, img }) => {
-    const url = SITE + 'p/' + k + '/' + id + '.html', go = SITE + '#/' + k + '/' + encodeURIComponent(id), pr = Number(price) > 0 ? money(price) + (label.mes ? ' al mes' : '') : '';
+    const url = SITE + 'p/' + k + '/' + id + '.html', go = SITE + (k === 'c' ? '?clasificado=' : '?anuncio=') + encodeURIComponent(id)/* v530: sin «#» (WhatsApp y la app instalada lo pierden) */, pr = Number(price) > 0 ? money(price) + (label.mes ? ' al mes' : '') : '';
     const sub = [label.t, pr, (zone ? zone + ', ' : '') + 'Pradera'].filter(Boolean).join(' · '), desc = corto(text) || sub + '. Míralo en Mi Pradera.';
     return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

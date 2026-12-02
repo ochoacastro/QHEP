@@ -2328,6 +2328,19 @@ const PRUEBAS = {
     check('v512: una tienda sin página conserva el enlace de siempre', /\?tienda=/.test(u[1]) && !/\/p\//.test(u[1]), u[1]);
     sinErrores(p, 'Página de tienda'); await p.cerrar();
   },
+  async enlaceClasificado() { // v530: el enlace de un clasificado (#/c/… o ?clasificado=) y de un anuncio (?anuncio=) abre el anuncio
+    const now = Date.now(), D = 864e5, seed = {};
+    for (let i = 0; i < 25; i++) seed['community/x' + i] = { id: 'x' + i, ownerKey: 'k' + i, owner: 'P', pl: 'free', op: 'vendo', cat: 'hog', title: 'Otro ' + i, text: 't', price: 1000, zone: 'Centro', wa: '3001234567', img: '', ts: now - i * 1000, exp: now + 7 * D };
+    seed['community/cmx586ht6rcuw'] = { id: 'cmx586ht6rcuw', ownerKey: 'kz', owner: 'Ana', pl: 'free', op: 'vendo', cat: 'tec', title: 'Plan Movil Pospago', text: 'Planes', price: 0, zone: 'Centro', wa: '3001234567', img: '', ts: now - 5 * D, exp: now + 2 * D };
+    seed['ads/a1'] = { id: 'a1', type: 'arr', title: 'Casa de 2 habitaciones', price: 450000, zone: 'Centro', wa: '3117045451', imgs: [], f: { ptype: 'Casa', beds: 2 }, ts: now, ownerKey: 'kq' };
+    for (const ruta of ['#/c/cmx586ht6rcuw', '?clasificado=cmx586ht6rcuw', '?anuncio=a1', '#/a/a1']) {
+      const p = await abrir({ seed, ruta }); await p.waitForFunction(() => view === 'ad' || (() => { const el = document.querySelector('[data-cid="cmx586ht6rcuw"]'), b = el && el.getBoundingClientRect(); return !!b && b.top < innerHeight && b.bottom > 0 })(), null, { timeout: 8000 }).catch(() => {});
+      const r = await p.evaluate(() => { const el = document.querySelector('[data-cid="cmx586ht6rcuw"]'), b = el && el.getBoundingClientRect(); return { view, ad: typeof curAd !== 'undefined' ? curAd : '', url: location.search + location.hash, ve: !!b && b.top < innerHeight && b.bottom > 0 } });
+      if (/c/.test(ruta.slice(0, 3)) || ruta.startsWith('?clas')) check('v530: ' + ruta + ' abre Clasificados con ese anuncio a la vista (antes abría el inicio)', r.view === 'com' && r.ve && r.url === '#/comunidad', JSON.stringify(r));
+      else check('v530: ' + ruta + ' abre el anuncio', r.view === 'ad' && r.ad === 'a1' && r.url === '#/a/a1', JSON.stringify(r));
+      sinErrores(p, 'Enlace ' + ruta); await p.cerrar();
+    }
+  },
   async paginaAnuncio() { // v528: página de cada anuncio (tools/productos.mjs) con su foto, y el enlace que comparte la página
     const os = require('os'), { execFileSync } = require('child_process'), now = Date.now(), D = 864e5;
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v528-')); fs.mkdirSync(path.join(d, 'tools'));
@@ -2340,7 +2353,7 @@ const PRUEBAS = {
     const c = fs.readFileSync(path.join(d, 'p', 'c', 'c1.html'), 'utf8'), a = fs.readFileSync(path.join(d, 'p', 'a', 'a1.html'), 'utf8');
     check('v528: el clasificado tiene su página con su foto, título y precio para WhatsApp', /og:image" content="https:\/\/mipradera\.com\.co\/p\/img\/c-c1\.jpg"/.test(c) && /og:title" content="Plan Movil Pospago – \$\s45\.000"/.test(c) && fs.existsSync(path.join(d, 'p', 'img', 'c-c1.jpg')), c.slice(0, 400));
     check('v528: el arriendo tiene su página con su foto, «Casa en arriendo» y el canon al mes', /og:image" content="https:\/\/r2\.example\/u\/1\.webp"/.test(a) && /Casa en arriendo · \$\s900\.000 al mes · Centro, Pradera/.test(a));
-    check('v528: al abrir la página pasa sola al anuncio', /location\.replace\("https:\/\/mipradera\.com\.co\/#\/c\/c1"\)/.test(c) && /location\.replace\("https:\/\/mipradera\.com\.co\/#\/a\/a1"\)/.test(a));
+    check('v528: al abrir la página pasa sola al anuncio', /location\.replace\("https:\/\/mipradera\.com\.co\/\?clasificado=c1"\)/.test(c) && /location\.replace\("https:\/\/mipradera\.com\.co\/\?anuncio=a1"\)/.test(a));
     check('v528: los vencidos, dados de baja y arrendados o vendidos no tienen página; anuncios.json lista los que sí', fs.readFileSync(path.join(d, 'p', 'anuncios.json'), 'utf8') === '["a/a1","a/a4","a/a5","c/c1"]' && !fs.existsSync(path.join(d, 'p', 'c', 'c2.html')) && !fs.existsSync(path.join(d, 'p', 'c', 'c3.html')) && !fs.existsSync(path.join(d, 'p', 'a', 'a2.html')) && !fs.existsSync(path.join(d, 'p', 'a', 'a3.html')));
     const a4 = fs.readFileSync(path.join(d, 'p', 'a', 'a4.html'), 'utf8'), a5 = fs.readFileSync(path.join(d, 'p', 'a', 'a5.html'), 'utf8');
     check('v529: un inmueble sin fotos muestra al compartir la imagen de muestra de su tipo (JPG); el local, la de Mi Pradera', /og:image" content="https:\/\/mipradera\.com\.co\/img\/muestra\/og\/apartamento\.jpg"/.test(a4) && /og:image" content="https:\/\/mipradera\.com\.co\/og-image\.png"/.test(a5) && fs.existsSync(path.join(__dirname, '../../img/muestra/og/apartamento.jpg')));
