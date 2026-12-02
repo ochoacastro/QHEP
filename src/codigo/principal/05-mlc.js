@@ -46,7 +46,7 @@ let tt;function toast(m){const H=window.toastHooks||[];for(let i=H.length-1;i>=0
 function askC(msg,okTx){return new Promise(res=>{const prev=document.activeElement,o=document.createElement('div');o.className='overlay';o.style.zIndex=100001;o.innerHTML='<div class="modal" role="alertdialog" aria-modal="true" aria-label="Confirmar" style="max-width:380px"><p id="cfm-t" style="margin:0 0 18px;font-size:16px;line-height:1.45;white-space:pre-line"></p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn ghost" id="cfm-no">Cancelar</button><button type="button" class="btn pink" id="cfm-ok"></button></div></div>';o.querySelector('#cfm-t').textContent=String(msg);o.querySelector('#cfm-ok').textContent=okTx||'Aceptar';const kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(false)}},done=v=>{document.removeEventListener('keydown',kd,true);o.remove();try{prev&&prev.focus&&prev.focus()}catch(_){}res(v)};document.addEventListener('keydown',kd,true);o.addEventListener('click',e=>{if(e.target===o)done(false)});o.querySelector('#cfm-no').onclick=()=>done(false);o.querySelector('#cfm-ok').onclick=()=>done(true);document.body.appendChild(o);o.querySelector('#cfm-ok').focus()})}
 const LOGO=new URL('logo-mp.webp',document.baseURI).href;/* v378: antes la imagen iba incrustada aquí (38 KB); ahora es un archivo que el celular guarda */
 const LOGO_DARK=new URL('logo-mp-oscuro.webp',document.baseURI).href;/* v378: antes la imagen iba incrustada aquí (38 KB); ahora es un archivo que el celular guarda */
-$('#home').innerHTML=`<img src="${LOGO}" alt="Mi Pradera">`;
+$('#home').innerHTML=`<img src="${document.documentElement.classList.contains('dark')?LOGO_DARK:LOGO/* v536: en oscuro, el logo oscuro */}" alt="Mi Pradera">`;
 document.head.insertAdjacentHTML('beforeend',`<link rel="icon" href="icon-192.png">`);
 /* v203: imagen de la precarga (S.site.splash / splashD = imagen o 'none'). Se guarda en este dispositivo (qh_splash) porque la precarga se pinta antes de que llegue la base de datos */
 function splCache(){try{const c=site();localStorage.setItem('qh_splash',JSON.stringify({s:c.splash||'',d:c.splashD||''}))}catch(e){}}
@@ -59,7 +59,7 @@ h.classList.toggle('dark',d);
 const fv=c.fav,lg=(d&&c.logoD)?c.logoD:c.logo;
 document.querySelectorAll('link[rel="icon"]').forEach(l=>l.remove());
 if(fv!=='none')document.head.insertAdjacentHTML('beforeend',`<link rel="icon" href="${esc(fv||'icon-192.png')}">`);
-const hm=$('#home'),lk=String(lg||'')+(d?'|d':'');if(hm&&hm.dataset.lk!==lk){hm.dataset.lk=lk;hm.innerHTML=lg==='none'?'<b style="font-size:18px">Mi Pradera</b>':`<img src="${esc(lg||LOGO)}" alt="Mi Pradera">`}
+const hm=$('#home'),lk=String(lg||'')+(d?'|d':'');if(hm&&hm.dataset.lk!==lk){hm.dataset.lk=lk;hm.innerHTML=lg==='none'?'<b style="font-size:18px">Mi Pradera</b>':`<img src="${esc(lg||(d?LOGO_DARK:LOGO)/* v536: en oscuro, el logo oscuro */)}" alt="Mi Pradera">`}
 const b=$('#themeBtn');if(b){b.style.display=btn?'':'none';b.textContent=d?'☀️':'🌙';b.title=d?'Modo claro':'Modo oscuro';b.setAttribute('aria-label',d?'Cambiar a modo claro':'Cambiar a modo oscuro')}
 }catch(e){}}
 applyLook();

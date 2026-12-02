@@ -9654,7 +9654,7 @@ var open0=window.open;window.open=function(u){try{if(!adm()&&typeof u==='string'
 /* la casilla en el formulario de la tienda (paso Contacto, debajo de los teléfonos) */
 function poner(){var m=document.querySelector('#ov > .modal');if(!m||m.querySelector('#x-notel'))return;
  var ed=m.querySelector('[data-act="saveEditShop"]');if(!ed&&!m.querySelector('[data-act="saveShop"]'))return;
- var w2=m.querySelector('#f-w2w')||m.querySelector('#e-wa2')||m.querySelector('#f-wa')||m.querySelector('#e-wa');if(!w2)return;
+ var w2=m.querySelector('[data-w2]')/* después de «+ Agregar otro teléfono», nunca dentro del bloque escondido del otro teléfono */||m.querySelector('#f-w2w')||m.querySelector('#e-w2w')||m.querySelector('#f-wa')||m.querySelector('#e-wa');if(!w2)return;
  var s=null;if(ed)try{s=S.stores.find(function(x){return x.id===cur})||null}catch(e){}
  w2.insertAdjacentHTML('afterend','<label class="chk v533" for="x-notel"><input type="checkbox" id="x-notel"'+(qhNoTel(s)?' checked':'')+'> <span><b>No mostrar mi número en Mi Pradera</b>'+
   '<small class="muted">Los clientes no verán tu teléfono ni los botones de llamar o WhatsApp. Tu tienda queda como vitrina: se ven tus productos, pero no se pueden pedir desde Mi Pradera.</small></span></label>')}
@@ -9694,6 +9694,21 @@ document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='bn-
 /* en el panel, debajo de «Agregar imágenes», cómo subir un GIF */
 var pend=0;new MutationObserver(function(){if(pend)return;pend=requestAnimationFrame(function(){pend=0;var i=document.getElementById('bn-f');
  if(!i||document.getElementById('v535-n'))return;i.insertAdjacentHTML('afterend','<p class="muted" id="v535-n" style="font-size:13px;margin:6px 0 0">También puedes subir un GIF animado: se guarda tal cual, sin recortar. Mejor cuadrado y de menos de 300 KB (máximo 700 KB), porque lo descarga cada visitante.</p>')})}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+<script id="v536-precarga-gif">/* v536: LA IMAGEN DE LA PRECARGA MIENTRAS CARGA EL INICIO (pedido por la dueña). Desde la v448 el inicio no muestra la pantalla de la
+   precarga: aparece de una vez y, donde esperan los datos, decía «Cargando…» (o cajas grises). Ahora, si hay imagen de la precarga
+   (Administrador → la imagen de la precarga: S.site.splash / splashD, que este teléfono guarda en qh_splash, v203), en ese lugar sale
+   esa imagen (por ejemplo el GIF animado del logo), la del modo oscuro si la página está en oscuro. Sin imagen, todo sigue como antes
+   («Cargando…» o las cajas grises de la v448). La usa 01-cats.js (línea 148) al poner el primer contenido de #app.
+   Además (05-mlc.js, líneas 49 y 62; 01-cats.js, línea 148): en oscuro, si no hay logo propio, el encabezado y la precarga usan
+   logo-mp-oscuro.webp y no el claro. Para quitarlo: borrar este archivo de src/orden.json (vuelve «Cargando…»). */
+(function(){
+function img(){try{var c=JSON.parse(localStorage.getItem('qh_splash'))||{},dk=document.documentElement.classList.contains('dark'),v=(dk&&c.d)?c.d:c.s;
+ return v&&v!=='none'&&/^(data:image\/(gif|png|jpeg|webp);base64,|https:\/\/)/.test(v)?v:''}catch(e){return ''}}
+window.qhCargando=function(){var v=img();if(!v)return '<div class="empty">Cargando…</div>';
+ return '<div class="v536" role="status" aria-label="Cargando"><img src="'+v.replace(/"/g,'&quot;')+'" alt="" decoding="async"></div>'};
+document.head.insertAdjacentHTML('beforeend','<style id="v536-css">.v536{display:grid;place-items:center;min-height:52vh;padding:24px 16px}.v536 img{width:min(260px,62vw);height:auto;display:block}</style>');
 })();
 </script>
 <script>
@@ -9843,7 +9858,7 @@ const QH=(function(){
  async function presPoll(){if(!ready||document.hidden)return;try{await authP;const s=await db.collection('presence').where('t','>',Date.now()-330000).get(),n={};s.forEach(d=>{n[d.id]=(d.data()||{}).t||0});const a=Object.keys(PRES).filter(online).sort().join();Object.keys(PRES).forEach(x=>delete PRES[x]);Object.assign(PRES,n);if(Object.keys(n).sort().join()!==a)sched()}catch(e){}}
  function presInit(){if(presOn)return;presOn=true;presBeat();presPoll();setInterval(presBeat,120000);setInterval(presPoll,240000);document.addEventListener('visibilitychange',()=>{if(document.hidden)presBeat(0);else{presBeat();presPoll()}})}
  function start(cb){
-  document.body.classList.add('m-'+MODE);{const sl=$('#splash .spl-logo');if(sl){let c={};try{c=JSON.parse(localStorage.getItem('qh_splash'))||{}}catch(e){}const dk=document.documentElement.classList.contains('dark'),v=(dk&&c.d)?c.d:c.s;if(v!=='none')sl.innerHTML='<img src="'+esc(v||LOGO)+'" alt="Mi Pradera">'}}$('#app').innerHTML='<div class="empty">Cargando…</div>';
+  document.body.classList.add('m-'+MODE);{const sl=$('#splash .spl-logo');if(sl){let c={};try{c=JSON.parse(localStorage.getItem('qh_splash'))||{}}catch(e){}const dk=document.documentElement.classList.contains('dark'),v=(dk&&c.d)?c.d:c.s;if(v!=='none')sl.innerHTML='<img src="'+esc(v||(dk?LOGO_DARK:LOGO)/* v536 */)+'" alt="Mi Pradera">'}}$('#app').innerHTML=typeof qhCargando==='function'?qhCargando()/* v536: la imagen de la precarga */:'<div class="empty">Cargando…</div>';
   try{firebase.initializeApp(CFG);db=firebase.firestore();try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}auth=firebase.auth()}catch(e){return fail(e)}
   if(MODE==='panel'&&!S.user){const d=LEG();if(d&&d.user&&d.user.name){S.user=d.user;save()}}
   /* v143: cierre de sesion por inactividad (30 dias vendedores, 24 h administrador) */
@@ -10227,7 +10242,7 @@ let tt;function toast(m){const H=window.toastHooks||[];for(let i=H.length-1;i>=0
 function askC(msg,okTx){return new Promise(res=>{const prev=document.activeElement,o=document.createElement('div');o.className='overlay';o.style.zIndex=100001;o.innerHTML='<div class="modal" role="alertdialog" aria-modal="true" aria-label="Confirmar" style="max-width:380px"><p id="cfm-t" style="margin:0 0 18px;font-size:16px;line-height:1.45;white-space:pre-line"></p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn ghost" id="cfm-no">Cancelar</button><button type="button" class="btn pink" id="cfm-ok"></button></div></div>';o.querySelector('#cfm-t').textContent=String(msg);o.querySelector('#cfm-ok').textContent=okTx||'Aceptar';const kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(false)}},done=v=>{document.removeEventListener('keydown',kd,true);o.remove();try{prev&&prev.focus&&prev.focus()}catch(_){}res(v)};document.addEventListener('keydown',kd,true);o.addEventListener('click',e=>{if(e.target===o)done(false)});o.querySelector('#cfm-no').onclick=()=>done(false);o.querySelector('#cfm-ok').onclick=()=>done(true);document.body.appendChild(o);o.querySelector('#cfm-ok').focus()})}
 const LOGO=new URL('logo-mp.webp',document.baseURI).href;/* v378: antes la imagen iba incrustada aquí (38 KB); ahora es un archivo que el celular guarda */
 const LOGO_DARK=new URL('logo-mp-oscuro.webp',document.baseURI).href;/* v378: antes la imagen iba incrustada aquí (38 KB); ahora es un archivo que el celular guarda */
-$('#home').innerHTML=`<img src="${LOGO}" alt="Mi Pradera">`;
+$('#home').innerHTML=`<img src="${document.documentElement.classList.contains('dark')?LOGO_DARK:LOGO/* v536: en oscuro, el logo oscuro */}" alt="Mi Pradera">`;
 document.head.insertAdjacentHTML('beforeend',`<link rel="icon" href="icon-192.png">`);
 /* v203: imagen de la precarga (S.site.splash / splashD = imagen o 'none'). Se guarda en este dispositivo (qh_splash) porque la precarga se pinta antes de que llegue la base de datos */
 function splCache(){try{const c=site();localStorage.setItem('qh_splash',JSON.stringify({s:c.splash||'',d:c.splashD||''}))}catch(e){}}
@@ -10240,7 +10255,7 @@ h.classList.toggle('dark',d);
 const fv=c.fav,lg=(d&&c.logoD)?c.logoD:c.logo;
 document.querySelectorAll('link[rel="icon"]').forEach(l=>l.remove());
 if(fv!=='none')document.head.insertAdjacentHTML('beforeend',`<link rel="icon" href="${esc(fv||'icon-192.png')}">`);
-const hm=$('#home'),lk=String(lg||'')+(d?'|d':'');if(hm&&hm.dataset.lk!==lk){hm.dataset.lk=lk;hm.innerHTML=lg==='none'?'<b style="font-size:18px">Mi Pradera</b>':`<img src="${esc(lg||LOGO)}" alt="Mi Pradera">`}
+const hm=$('#home'),lk=String(lg||'')+(d?'|d':'');if(hm&&hm.dataset.lk!==lk){hm.dataset.lk=lk;hm.innerHTML=lg==='none'?'<b style="font-size:18px">Mi Pradera</b>':`<img src="${esc(lg||(d?LOGO_DARK:LOGO)/* v536: en oscuro, el logo oscuro */)}" alt="Mi Pradera">`}
 const b=$('#themeBtn');if(b){b.style.display=btn?'':'none';b.textContent=d?'☀️':'🌙';b.title=d?'Modo claro':'Modo oscuro';b.setAttribute('aria-label',d?'Cambiar a modo claro':'Cambiar a modo oscuro')}
 }catch(e){}}
 applyLook();

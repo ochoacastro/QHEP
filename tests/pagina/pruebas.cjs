@@ -2368,6 +2368,9 @@ const PRUEBAS = {
     await p.evaluate(() => { document.getElementById('x-notel').checked = false; document.querySelector('[data-act="saveEditShop"]').click() }); await p.waitForTimeout(900);
     const g = await p.evaluate(async () => ({ m: S.stores.find(x => x.id === 's1').notel, d: (await firebase.firestore().collection('stores').doc('s1').get()).data().notel }));
     check('v533: al desmarcarla y guardar, la tienda vuelve a mostrar su número (también en la base de datos)', g.m === false && g.d === false, JSON.stringify(g));
+    await p.evaluate(() => { closeModal(1); cur = 's2'; view = 'store'; render(); editShop() }); await p.waitForTimeout(500);
+    const f2 = await p.evaluate(() => { const c = document.getElementById('x-notel'); if (!c) return null; if (window.qhPasos) qhPasos.ver('#x-notel'); return { ve: c.offsetParent !== null, dentroOculto: !!c.closest('[hidden]'), marcada: c.checked } });
+    check('v533: en una tienda sin otro teléfono la casilla también se ve (no queda dentro del bloque escondido)', !!f2 && f2.ve && !f2.dentroOculto && !f2.marcada, JSON.stringify(f2));
     sinErrores(p, 'No mostrar mi número (administrador)'); await p.cerrar();
     const os = require('os'), { execFileSync } = require('child_process');
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v533-')); fs.mkdirSync(path.join(d, 'tools'));
@@ -2404,6 +2407,25 @@ const PRUEBAS = {
     await p.evaluate(() => { view = 'home'; render() }); await p.waitForTimeout(500);
     check('v535: el carrusel del inicio muestra el GIF', await p.evaluate(() => [...document.querySelectorAll('#bnt img,.bns img')].some(i => /^data:image\/gif/.test(i.getAttribute('src')))));
     sinErrores(p, 'GIF en el carrusel'); await p.cerrar();
+  },
+  async precargaGif() { // v536: mientras carga el inicio sale la imagen de la precarga (qh_splash) en vez de «Cargando…»; en oscuro, el logo oscuro
+    const GIF = 'data:image/gif;base64,R0lGODlhFAAUAIEAAABb7wAAAAAAAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFAAAACwAAAAAFAAUAAAIIgABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatxoMSAAIfkEARQAAQAsAAAAABQAFACBAAAAAAAAAAAAAAAACCIAAQgcSLCgwYMIEypcyLChw4cQI0qcSLGixYsYM2rcaDEgADs=';
+    const OSC = GIF.replace('AABb7w', 'AACG/Q'); // otra imagen para el modo oscuro (solo cambia el color)
+    const seed = { 'stores/s1': { id: 's1', name: 'Dulces de la Abuela', desc: 'Dulces', cat: 'Otros', wa: '3001234567', ownerKey: 'kO', pexp: Date.now() + 30 * 864e5, products: [], _o: 1 } };
+    const p = await abrir({ seed });
+    await p.context().addInitScript(([a, b]) => { window.__fbDemora = 2500; if (!sessionStorage.getItem('sinPrecarga')) localStorage.setItem('qh_splash', JSON.stringify({ s: a, d: b })); else localStorage.removeItem('qh_splash') }, [GIF, OSC]);
+    await p.goto(base + '/index.html?r=10'); await p.waitForTimeout(200);
+    const a = await p.evaluate(() => { const i = document.querySelector('#app .v536 img'); return { src: i ? i.getAttribute('src').slice(0, 40) : '', esq: !!document.querySelector('#app .esq-ini'), txt: /Cargando…/.test(document.getElementById('app').textContent) } });
+    check('v536: mientras carga el inicio sale la imagen de la precarga, no «Cargando…» ni las cajas grises', a.src === GIF.slice(0, 40) && !a.esq && !a.txt, JSON.stringify(a));
+    await p.waitForTimeout(3000);
+    check('v536: al llegar los datos se dibuja el inicio con las tiendas', await p.evaluate(() => !document.querySelector('#app .v536') && /Dulces de la Abuela/.test(document.getElementById('app').innerText)));
+    await p.emulateMedia({ colorScheme: 'dark' }); await p.goto(base + '/index.html?r=11'); await p.waitForTimeout(200);
+    const b = await p.evaluate(() => { const i = document.querySelector('#app .v536 img'), h = document.querySelector('#home img'); return { dark: document.documentElement.classList.contains('dark'), src: i ? i.getAttribute('src') : '', logo: h ? h.getAttribute('src') : '' } });
+    check('v536: en modo oscuro sale la imagen de la precarga oscura', b.dark && b.src === OSC, JSON.stringify({ dark: b.dark, src: b.src.slice(0, 40) }));
+    check('v536: en modo oscuro, sin logo propio, el encabezado usa el logo oscuro', /logo-mp-oscuro\.webp$/.test(b.logo), b.logo);
+    await p.emulateMedia({ colorScheme: 'light' }); await p.evaluate(() => sessionStorage.setItem('sinPrecarga', '1')); await p.goto(base + '/index.html?r=12'); await p.waitForTimeout(200);
+    check('v536: sin imagen de la precarga sigue lo de siempre (cajas grises de la v448)', await p.evaluate(() => !document.querySelector('#app .v536') && !!document.querySelector('#app .esq')));
+    await p.waitForTimeout(2600); sinErrores(p, 'Imagen de la precarga'); await p.cerrar();
   },
   async paginaAnuncio() { // v528: página de cada anuncio (tools/productos.mjs) con su foto, y el enlace que comparte la página
     const os = require('os'), { execFileSync } = require('child_process'), now = Date.now(), D = 864e5;
