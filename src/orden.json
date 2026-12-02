@@ -24,7 +24,7 @@
  },
  {
   "t": "txt",
-  "v": "\n<link rel=\"manifest\" href=\"manifest.webmanifest\">\n<link rel=\"apple-touch-icon\" href=\"apple-touch-icon.png\">\n"
+  "v": "\n<link rel=\"manifest\" href=\"manifest.webmanifest\">\n<link rel=\"apple-touch-icon\" href=\"apple-touch-icon.png?v=2\">\n"
  },
  {
   "t": "txt",
