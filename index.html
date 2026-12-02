@@ -58,6 +58,26 @@
  document.addEventListener('DOMContentLoaded',function(){var h=window.hideSplash;window.hideSplash=function(){datos=true;probar();if(typeof h==='function')return h.apply(this,arguments)}});
  window.qhPrecarga={dur:function(){return dur},fuera:function(){return fuera}}/* pruebas */;
 }catch(e){}})();
+</script><script id="v541-recaptcha-seguro">/* v541: LA PÁGINA FUNCIONA AUNQUE reCAPTCHA NO CARGUE (reportado por la dueña: en el computador no salían publicaciones, tiendas ni
+   banners). App Check (v379) carga reCAPTCHA de Google; si un bloqueador de anuncios, Brave, una extensión o la red lo bloquean, Firebase
+   se queda esperando la prueba de App Check y nunca pide los datos: la página queda vacía. Aquí (en la cabecera, para empezar cuanto antes)
+   se carga reCAPTCHA y se anota si cargó o falló. v379 llama qhRecaptcha(activar): si ya cargó, activa App Check enseguida (como antes);
+   si está cargando, cuando cargue (hasta 4 s); si falló o tardó más, no lo activa y Firebase trabaja sin App Check (hoy no es obligatorio;
+   si algún día se activa «Aplicar» en la consola, esas personas no podrán entrar, que es lo que se busca). Solo en mipradera.com.co
+   (o con ?appcheck=1), como v379. Para quitarlo: borrar este archivo de src/orden.json y de EN_CABECERA (v379 vuelve a activar siempre). */
+(function(){try{
+ if(!/(^|\.)mipradera\.com\.co$/.test(location.hostname)&&!/[?&]appcheck=1/.test(location.search))return;
+ var estado='cargando',esperan=[];
+ function fin(ok){if(estado!=='cargando')return;estado=ok?'ok':'error';if(!ok){window.__APPCHECK=0;try{console.warn('App Check: reCAPTCHA no cargó; la página sigue sin App Check')}catch(e){}}
+  var l=esperan;esperan=[];l.forEach(function(f){try{f(ok)}catch(e){}})}
+ var s=document.createElement('script');s.async=true;s.src='https://www.google.com/recaptcha/enterprise.js?render=explicit'/* como lo carga Firebase App Check: sin segunda insignia */;
+ s.onload=function(){fin(!!(window.grecaptcha&&window.grecaptcha.enterprise))};s.onerror=function(){fin(false)};
+ (document.head||document.documentElement).appendChild(s);
+ setTimeout(function(){fin(false)},4000);
+ /* activar(): lo que v379 hacía de una vez; solo corre si reCAPTCHA cargó */
+ window.qhRecaptcha=function(activar){if(estado==='ok')return activar();if(estado==='error')return;esperan.push(function(ok){if(ok)activar()})};
+ window.qhRecaptchaEstado=function(){return estado}/* pruebas */;
+}catch(e){}})();
 </script>
 <script>/* v198: canonical y datos estructurados con la URL real de la pagina (sin # ni parametros) */(function(){try{var u=location.origin+location.pathname.replace(/index\.html$/,''),d=document,h=d.head,l=d.createElement('link');l.rel='canonical';l.href=u;h.appendChild(l);var s=d.createElement('script');s.type='application/ld+json';s.text=JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'WebSite','name':'Mi Pradera','url':u,'inLanguage':'es-CO','description':'Compra, arrienda y contrata con vecinos de Pradera. Lo nuestro, en un solo lugar.'},{'@type':'Organization','name':'Mi Pradera','url':u,'areaServed':{'@type':'City','name':'Pradera, Valle del Cauca, Colombia'}}]});h.appendChild(s)}catch(e){}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -2607,10 +2627,11 @@ html.dark .jobpv{background:#1c1c1e!important;border-color:#3a3a3c!important}htm
    cuando en la consola se active «Aplicar» (Enforce), rechaza lo que no traiga esa prueba. Solo se activa en mipradera.com.co
    (en pruebas locales no). Si algo falla, borra este bloque y la línea de firebase-app-check-compat.js. */
 (function(){try{if(!window.firebase||!firebase.appCheck||!firebase.initializeApp)return;
- if(!/(^|\.)mipradera\.com\.co$/.test(location.hostname)&&!/[?&]appcheck=1/.test(location.search))return;window.__APPCHECK=1;
+ if(!/(^|\.)mipradera\.com\.co$/.test(location.hostname)&&!/[?&]appcheck=1/.test(location.search))return;window.__APPCHECK=(window.qhRecaptchaEstado&&qhRecaptchaEstado()==='error')?0:1/* v541: 0 si reCAPTCHA ya falló */;
  window.RC_ENT='6LcaDhguAAAAAEuRH9ah74jx2wRLAY4UY6xvUf18'/* v385: clave de Fraud Defense (antes reCAPTCHA Enterprise) del proyecto qhep-b812f; es pública */;
  var init=firebase.initializeApp;firebase.initializeApp=function(){var app=init.apply(this,arguments);
-  try{(app.appCheck?app.appCheck():firebase.appCheck(app)).activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(window.RC_ENT),true)/* v385: Fraud Defense */}catch(e){try{console.warn("App Check:",e&&e.message)}catch(x){}}return app}}catch(e){}})();</script>
+  var activar=function(){try{(app.appCheck?app.appCheck():firebase.appCheck(app)).activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(window.RC_ENT),true)/* v385: Fraud Defense */}catch(e){try{console.warn("App Check:",e&&e.message)}catch(x){}}};
+  if(window.qhRecaptcha)qhRecaptcha(activar);else activar()/* v541: solo si reCAPTCHA cargó; si no, la página sigue sin App Check */;return app}}catch(e){}})();</script>
 <script>/* reCAPTCHA v3 invisible (clave de sitio; la clave secreta NO va aquí, solo en el servidor) */
 window.RC_SITE='6Lc1AgwuAAAAABmZ9ILQTpOfRlPn1okxfg639Pfj';
 window.rcLoad=function(){if(window.grecaptcha||window.__rcL||window.__APPCHECK)return;/* v379: con App Check, Firebase ya carga reCAPTCHA */window.__rcL=1;var s=document.createElement('script');s.src='https://www.google.com/recaptcha/api.js?render='+window.RC_SITE;s.async=true;s.onerror=function(){window.__rcL=0};document.head.appendChild(s)};/* v378: se descarga solo cuando hace falta */

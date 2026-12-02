@@ -19,6 +19,11 @@
   "f": "codigo/v536-precarga-gif.js"
  },
  {
+  "t": "js",
+  "tag": "<script id=\"v541-recaptcha-seguro\">",
+  "f": "codigo/v541-recaptcha-seguro.js"
+ },
+ {
   "t": "txt",
   "v": "\n"
  },

@@ -15,7 +15,8 @@ const pieza = e => e.t === 'txt' ? e.v : e.t === 'html' ? rd(e.f) : e.tag + (e.f
    Las piezas de src/ no cambian; solo el orden en que se juntan. */
 const EN_CABECERA = new Set(['codigo/enlaces-sin-numeral.js', 'codigo/canonical.js', 'codigo/tema-inicial.js', 'codigo/tema-inicial-2.js',
   'codigo/v448-esqueletos-inicio.js' /* v449: decide antes del primer dibujo si se ve la pantalla del logo */,
-  'codigo/v536-precarga-gif.js' /* v536: la precarga a pantalla completa sale antes que la página */]);
+  'codigo/v536-precarga-gif.js' /* v536: la precarga a pantalla completa sale antes que la página */,
+  'codigo/v541-recaptcha-seguro.js' /* v541: empieza a cargar reCAPTCHA cuanto antes y anota si cargó */]);
 const iCuerpo = orden.findIndex(e => e.t === 'html' && /<body[\s>]/.test(rd(e.f)));
 let out = '', luego = '';
 orden.forEach((e, i) => {
