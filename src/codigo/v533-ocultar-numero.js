@@ -39,7 +39,7 @@ var open0=window.open;window.open=function(u){try{if(!adm()&&typeof u==='string'
 /* la casilla en el formulario de la tienda (paso Contacto, debajo de los teléfonos) */
 function poner(){var m=document.querySelector('#ov > .modal');if(!m||m.querySelector('#x-notel'))return;
  var ed=m.querySelector('[data-act="saveEditShop"]');if(!ed&&!m.querySelector('[data-act="saveShop"]'))return;
- var w2=m.querySelector('#f-w2w')||m.querySelector('#e-wa2')||m.querySelector('#f-wa')||m.querySelector('#e-wa');if(!w2)return;
+ var w2=m.querySelector('[data-w2]')/* después de «+ Agregar otro teléfono», nunca dentro del bloque escondido del otro teléfono */||m.querySelector('#f-w2w')||m.querySelector('#e-w2w')||m.querySelector('#f-wa')||m.querySelector('#e-wa');if(!w2)return;
  var s=null;if(ed)try{s=S.stores.find(function(x){return x.id===cur})||null}catch(e){}
  w2.insertAdjacentHTML('afterend','<label class="chk v533" for="x-notel"><input type="checkbox" id="x-notel"'+(qhNoTel(s)?' checked':'')+'> <span><b>No mostrar mi número en Mi Pradera</b>'+
   '<small class="muted">Los clientes no verán tu teléfono ni los botones de llamar o WhatsApp. Tu tienda queda como vitrina: se ven tus productos, pero no se pueden pedir desde Mi Pradera.</small></span></label>')}
