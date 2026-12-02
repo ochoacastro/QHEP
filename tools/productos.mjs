@@ -51,7 +51,7 @@ function page({ title, desc, url, img, go, name, price, store, color }) {
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}"><link rel="icon" href="/icon-192.png">
-<meta property="og:type" content="product"><meta property="og:site_name" content="Mi Pradera"><meta property="og:locale" content="es_CO"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img || SITE + 'og-image.png')}"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="product"><meta property="og:site_name" content="Mi Pradera"><meta property="og:locale" content="es_CO"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img || SITE + 'og-image.png?v=2')}"><meta name="twitter:card" content="summary_large_image">
 <style>${CSS}</style>
 <script>(function(){var q=location.search.slice(1);location.replace(${JSON.stringify(go)}+(q?(${JSON.stringify(go)}.indexOf('?')<0?'?':'&')+q:''))})()</script>
 </head><body><main><div class="card">${img ? `<img src="${esc(img)}" alt="${esc(name)}">` : ''}<div class="in"><h1>${esc(name)}${color ? ' · ' + esc(color) : ''}</h1><p class="pr">${esc(money(price))}</p><p class="by">Vendido por ${esc(store)} en Mi Pradera</p><a class="btn" href="${esc(go)}">Ver el producto</a></div></div></main></body></html>
@@ -95,7 +95,8 @@ const CSS_T = `.lg{width:96px;height:96px;object-fit:contain;background:#fff;bor
 function tiendaPage(s, sid, ps) {
   const url = SITE + 'p/' + sid + '.html', go = SITE + '?tienda=' + encodeURIComponent(sid), cat = s.cat || 'Tienda', zona = s.zone ? s.zone + ', ' : '';
   const gal = (Array.isArray(s.gal) ? s.gal : []).map(x => typeof x === 'string' ? x : x && (x.u || x.i)).filter(Boolean);
-  const img = imgUrl(gal[0] || s.cover || s.logo || (ps.map(p => pimgs(p)[0]).find(Boolean)) || '', 't-' + sid), logo = s.logo ? imgUrl(s.logo, 't-' + sid + '-logo') : '';
+  const logo = s.logo ? imgUrl(s.logo, 't-' + sid + '-logo') : '', foto = imgUrl(gal[0] || s.cover || (ps.map(p => pimgs(p)[0]).find(Boolean)) || '', 't-' + sid);
+  const img = logo || foto/* v532: al compartir la tienda sale su logo (si no tiene, la foto del lugar o de un producto) */;
   const title = s.name + ' – ' + cat + ' en ' + zona + 'Pradera';
   const desc = (s.desc ? String(s.desc).trim().replace(/\.?$/, '. ') : '') + cat + ' en ' + zona + 'Pradera (Valle del Cauca). Mira sus productos y escríbele por WhatsApp en Mi Pradera.';
   const H = horas(s), tel = telTxt(s.wa), dir = [s.addr, s.zone].filter(Boolean).join(', ');
@@ -107,11 +108,11 @@ function tiendaPage(s, sid, ps) {
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}"><link rel="icon" href="/icon-192.png">
-<meta property="og:type" content="business.business"><meta property="og:site_name" content="Mi Pradera"><meta property="og:locale" content="es_CO"><meta property="og:title" content="${esc(s.name + ' en Mi Pradera')}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img || SITE + 'og-image.png')}"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="business.business"><meta property="og:site_name" content="Mi Pradera"><meta property="og:locale" content="es_CO"><meta property="og:title" content="${esc(s.name + ' en Mi Pradera')}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img || SITE + 'og-image.png?v=2')}"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <style>${CSS}${CSS_T}</style>
 <script>(function(){if(/[?&]a=1(&|$)/.test(location.search))location.replace(${JSON.stringify(go)})})()</script>
-</head><body><main><div class="card">${img && img !== logo ? `<img src="${esc(img)}" alt="${esc(s.name)}">` : ''}<div class="in">${logo ? `<img class="lg" src="${esc(logo)}" alt="Logo de ${esc(s.name)}">` : ''}<h1>${esc(s.name)}</h1><p class="cat">${esc(cat)}${s.zone ? ' · ' + esc(s.zone) : ''} · Pradera, Valle del Cauca</p>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}
+</head><body><main><div class="card">${foto ? `<img src="${esc(foto)}" alt="${esc(s.name)}">` : ''}<div class="in">${logo ? `<img class="lg" src="${esc(logo)}" alt="Logo de ${esc(s.name)}">` : ''}<h1>${esc(s.name)}</h1><p class="cat">${esc(cat)}${s.zone ? ' · ' + esc(s.zone) : ''} · Pradera, Valle del Cauca</p>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}
 <div class="dl">${dir ? `<div><b>Dirección</b>${esc(dir)}${s.ref ? ' (' + esc(s.ref) + ')' : ''}</div>` : ''}${tel ? `<div><b>Teléfono y WhatsApp</b><a href="tel:+57${tel.replace(/ /g, '')}">${esc(tel)}</a></div>` : ''}${H.length ? `<div><b>Horario</b>${H.map(([d, v]) => esc(DIAS[d] + ': ' + v.map(([a, b]) => h12(a) + ' a ' + h12(b)).join(' y '))).join('<br>')}</div>` : ''}${s.delivery ? `<div><b>Domicilios</b>${esc(s.delivery)}</div>` : ''}</div>
 <div class="row"><a class="btn" href="${esc(go)}">Ver la tienda en Mi Pradera</a>${tel ? `<a class="btn g" href="https://wa.me/57${tel.replace(/ /g, '')}">WhatsApp</a>` : ''}</div>
 ${prods ? `<h2>Productos</h2><ul class="ps">${prods}</ul>` : ''}</div></div><p class="by" style="text-align:center;margin-top:18px"><a href="${SITE}">Mi Pradera</a>: tiendas, servicios, arriendos y clasificados de Pradera.</p></main></body></html>
@@ -146,7 +147,7 @@ try {
     return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title + (pr ? ' – ' + pr : ''))}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(url)}"><link rel="icon" href="/icon-192.png">
-<meta property="og:type" content="article"><meta property="og:site_name" content="Mi Pradera"><meta property="og:locale" content="es_CO"><meta property="og:title" content="${esc(title + (pr ? ' – ' + pr : ''))}"><meta property="og:description" content="${esc(sub + (corto(text) ? '. ' + corto(text) : ''))}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img || SITE + 'og-image.png')}"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Mi Pradera"><meta property="og:locale" content="es_CO"><meta property="og:title" content="${esc(title + (pr ? ' – ' + pr : ''))}"><meta property="og:description" content="${esc(sub + (corto(text) ? '. ' + corto(text) : ''))}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(img || SITE + 'og-image.png?v=2')}"><meta name="twitter:card" content="summary_large_image">
 <style>${CSS}</style>
 <script>location.replace(${JSON.stringify(go)})</script>
 </head><body><main><div class="card">${img ? `<img src="${esc(img)}" alt="${esc(title)}">` : ''}<div class="in"><h1>${esc(title)}</h1>${pr ? `<p class="pr">${esc(pr)}</p>` : ''}<p class="by">${esc(sub)}</p>${text ? `<p>${esc(corto(text))}</p>` : ''}<a class="btn" href="${esc(go)}">Ver el anuncio</a></div></div></main></body></html>
