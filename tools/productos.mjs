@@ -131,6 +131,14 @@ const AL = [];
 try {
   const [com, ads] = await Promise.all([load('community', 'COMMUNITY_JSON'), load('ads', 'ADS_JSON')]);
   const TIPO = { arr: ' en arriendo', casa: ' en venta', veh: ' en venta' }, UNO = { arr: 'Arriendo', casa: 'Venta de inmueble', veh: 'Venta de vehículo' };
+  // v529: inmueble o vehículo sin fotos → la imagen de muestra de su tipo en JPG (img/muestra/og/, 1200 x 630), con la misma regla
+  // de la página (clave() en src/codigo/v485-anuncio-sin-foto.js). El local no tiene imagen todavía: sale la de Mi Pradera.
+  const muestra = a => {
+    const t = String((a.f && (a.f.ptype || a.f.vtype)) || ''); let k;
+    if (a.type === 'veh') k = /moto/i.test(t) ? 'moto' : /bici/i.test(t) ? 'bicicleta' : /camioneta|campero/i.test(t) ? 'camioneta' : 'carro';
+    else k = /apartaestudio/i.test(t) ? 'apartaestudio' : /oficina/i.test(t) ? 'oficina' : /apart/i.test(t) ? 'apartamento' : /habitaci/i.test(t) ? 'habitacion' : /local/i.test(t) ? '' : /bodega/i.test(t) ? 'bodega' : /finca/i.test(t) ? 'finca' : /lote/i.test(t) ? 'lote' : 'casa';
+    return k ? SITE + 'img/muestra/og/' + k + '.jpg' : ''
+  };
   const corto = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 160 ? t.slice(0, 157).replace(/\s\S*$/, '') + '…' : t };
   const anuncio = ({ k, id, title, label, price, zone, text, img }) => {
     const url = SITE + 'p/' + k + '/' + id + '.html', go = SITE + '#/' + k + '/' + encodeURIComponent(id), pr = Number(price) > 0 ? money(price) + (label.mes ? ' al mes' : '') : '';
@@ -153,7 +161,7 @@ try {
   for (const a of ads) {
     const id = a.id || a._doc, f = a.f && typeof a.f === 'object' ? a.f : {};
     if (!okId(id) || !a.title || !UNO[a.type] || a.hidden || a.closed || !((Number(a.renewed || a.ts) || 0) + 60 * 864e5 > now)) continue;
-    const t = f.ptype || f.vtype, img = imgUrl(pimgs(a)[0] || '', 'a-' + id);
+    const t = f.ptype || f.vtype, img = imgUrl(pimgs(a)[0] || '', 'a-' + id) || muestra(a)/* v529: sin fotos, la imagen de muestra de su tipo */;
     put(path.join(OUT, 'a', id + '.html'), anuncio({ k: 'a', id, title: a.title, label: { t: t ? t + TIPO[a.type] : UNO[a.type], mes: a.type === 'arr' }, price: a.price, zone: a.zone, text: a.desc, img }));
     AL.push('a/' + id); SM.push(SITE + 'p/a/' + id + '.html');
   }
