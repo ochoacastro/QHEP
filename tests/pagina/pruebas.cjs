@@ -2460,6 +2460,32 @@ const PRUEBAS = {
     check('v539: el inicio muestra el GIF del banner superior', await p.evaluate(() => [...document.querySelectorAll('img')].some(i => /^data:image\/gif/.test(i.getAttribute('src') || ''))));
     sinErrores(p, 'GIF en los banners'); await p.cerrar();
   },
+  async filasEnMovimiento() { // v540: «Avisos destacados» pasa solo cada 4,5 s; «Tiendas verificadas» se desliza sin parar
+    const now = Date.now(), D = 864e5;
+    const ad = (id, type, ts, f) => ({ id, type, title: 'Anuncio ' + id, price: 1000, zone: 'Centro', desc: '', imgs: [], owner: 'Marta', wa: '3001234567', ownerKey: 'kB', ownerUid: 'uB', ts, _o: 1, f });
+    const seed = { 'ads/a1': ad('a1', 'arr', now - 10 * D, { ptype: 'Apartamento' }), 'ads/a2': ad('a2', 'veh', now - D, { vtype: 'Moto' }), 'ads/a3': ad('a3', 'casa', now - 2 * D, { ptype: 'Casa' }),
+      'community/c1': { id: 'c1', ownerKey: 'kC', owner: 'Luis', pl: 'c7', op: 'vendo', cat: 'hog', title: 'Vendo nevera', text: '', price: 1, zone: 'San José', wa: '3001234567', img: '', ts: now - 20 * D, exp: now + 7 * D } };
+    for (let i = 1; i <= 10; i++) seed['stores/v' + i] = { id: 'v' + i, name: 'Tienda verificada ' + i, cat: 'Otros', wa: '30012345' + String(i).padStart(2, '0'), verified: true, ownerKey: 'k' + i, _o: i };
+    const p = await abrir({ seed });
+    await p.evaluate(() => { try { QH.comListen() } catch (e) {} }); await p.waitForTimeout(1200);
+    await p.evaluate(() => { view = 'home'; render(); const s = document.querySelector('.v518s'); if (s) s.scrollIntoView({ block: 'center' }) }); await p.waitForTimeout(300);
+    const a0 = await p.evaluate(() => document.querySelector('.v518s').scrollLeft);
+    await p.waitForTimeout(5200);
+    const a1 = await p.evaluate(() => document.querySelector('.v518s').scrollLeft);
+    check('v540: «Avisos destacados» pasa sola a la siguiente tarjeta', Math.abs(a1 - a0) > 50, a0 + ' → ' + a1);
+    await p.evaluate(() => { const s = document.querySelector('.v518s'); s.scrollTo({ left: 0 }); s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })) }); await p.waitForTimeout(5000);
+    check('v540: si alguien toca la fila de avisos, se queda quieta un rato', await p.evaluate(() => document.querySelector('.v518s').scrollLeft) < 5);
+    await p.evaluate(() => { const s = document.querySelector('.v502s'); s.scrollIntoView({ block: 'center' }) }); await p.waitForTimeout(400);
+    const t0 = await p.evaluate(() => document.querySelector('.v502s').scrollLeft); await p.waitForTimeout(1500);
+    const t = await p.evaluate(() => { const s = document.querySelector('.v502s'), k = s.querySelectorAll('[data-v540c]'); return { x: s.scrollLeft, copias: k.length, ocultas: [...k].every(c => c.getAttribute('aria-hidden') === 'true' && c.tabIndex === -1) } });
+    check('v540: «Tiendas verificadas» se desliza continuamente (unos 35 px por segundo)', t.x - t0 > 25, t0 + ' → ' + t.x);
+    check('v540: la cinta lleva una copia de las tiendas, oculta para lectores de pantalla y sin foco', t.copias === 10 && t.ocultas, JSON.stringify(t));
+    await p.evaluate(() => document.querySelector('.v502s').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); const u0 = await p.evaluate(() => document.querySelector('.v502s').scrollLeft); await p.waitForTimeout(1000);
+    check('v540: al tocar la cinta de tiendas se detiene', Math.abs(await p.evaluate(() => document.querySelector('.v502s').scrollLeft) - u0) < 2);
+    await p.evaluate(() => document.querySelector('.v502s [data-v540c]').click()); await p.waitForTimeout(400);
+    check('v540: tocar una tienda de la copia abre esa tienda', await p.evaluate(() => view === 'store' && /^v\d+$/.test(cur)));
+    sinErrores(p, 'Filas en movimiento'); await p.cerrar();
+  },
   async paginaAnuncio() { // v528: página de cada anuncio (tools/productos.mjs) con su foto, y el enlace que comparte la página
     const os = require('os'), { execFileSync } = require('child_process'), now = Date.now(), D = 864e5;
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'v528-')); fs.mkdirSync(path.join(d, 'tools'));
