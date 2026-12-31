@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Práctica de Señales</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--fondo:#0c0d12;--panel:#15171f;--linea:#262a36;--texto:#f4f5f8;--suave:#8d93a6;--acento:#ffb547;--sube:#2fd39a;--baja:#ff5d73}
+body{margin:0 auto;max-width:520px;background:radial-gradient(120% 45% at 50% 0,#211b2e 0,var(--fondo) 70%) fixed;color:var(--texto);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding:0 16px 110px;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px}
+h1{font-size:22px;margin:0;letter-spacing:-.5px}
+.aviso{font-size:12px;color:var(--suave)}
+.chip{font-size:12px;font-weight:600;color:var(--acento);border:1px solid #ffb54755;background:#ffb54714;border-radius:99px;padding:5px 12px}
+.card{background:var(--panel);border:1px solid var(--linea);border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:0 10px 30px #0005}
+select,button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer}
+select{background:#20232e;border-radius:12px;padding:9px 12px;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+.cabeza{display:flex;justify-content:space-between;align-items:center}
+#precio{display:block;font-size:26px;letter-spacing:-.5px;text-align:right}
+.fila{display:flex;gap:4px;background:#0e1016;border-radius:14px;padding:4px}
+.fila button{flex:1;border-radius:11px;padding:10px 4px;font-size:14px;font-weight:600;color:var(--suave)}
+.fila button.on{background:#2b2f3d;color:var(--texto)}
+.rotulo{font-size:13px;color:var(--suave);margin:16px 2px 8px}
+#quedan{font-size:13px;color:var(--suave);text-align:center;margin:14px 0 8px}
+#iniciar{width:100%;border-radius:16px;padding:16px;font-size:17px;font-weight:700;color:#1b1203;background:linear-gradient(135deg,#ffd27a,#ff9f43);box-shadow:0 8px 24px #ff9f4340}
+#iniciar:active{transform:scale(.98)}
+canvas{width:100%;height:200px;display:block;margin-top:12px}
+nav{position:fixed;left:12px;right:12px;bottom:12px;max-width:496px;margin:auto;display:flex;padding:6px;background:#1a1d27ee;border:1px solid var(--linea);border-radius:22px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;border-radius:16px;font-size:12px;color:var(--suave)}
+nav button.on{color:var(--acento);background:#ffb54718}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--linea)}
+.item:last-child{border:0}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:#8d93a622;color:var(--suave)}
+.sube{color:var(--sube)}.bajada{color:var(--baja)}
+.pill.sube{background:#2fd39a1f}.pill.bajada{background:#ff5d731f}
+.ok{color:var(--sube)}.no{color:var(--baja)}.gris{color:var(--suave);font-size:13px}
+.grande{font-size:36px;font-weight:800;letter-spacing:-1px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:center}
+.stats div{background:#0e1016;border-radius:14px;padding:12px 4px}
+.stats b{display:block;font-size:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Práctica de Señales</h1><div class="aviso">Precios reales · práctica · no es asesoría</div></div>
+  <span class="chip">Estándar</span>
+</header>
+
+<section id="analisis">
+  <div class="card">
+    <div class="cabeza">
+      <select id="activo"><optgroup label="Criptomonedas"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>ADAUSDT</option><option>DOGEUSDT</option><option>AVAXUSDT</option><option>LINKUSDT</option><option>DOTUSDT</option><option>LTCUSDT</option><option>TRXUSDT</option><option>BCHUSDT</option></optgroup><optgroup label="Divisa y oro (vía Binance)"><option>EURUSDT</option><option>PAXGUSDT</option></optgroup></select>
+      <div><b id="precio">…</b><div class="gris" style="text-align:right">Binance</div></div>
+    </div>
+    <div id="tv" style="margin-top:12px;min-height:300px"></div>
+  </div>
+  <div class="card">
+    <div class="fila" id="tipos">
+      <button data-t="Exprés" class="on">Exprés</button>
+      <button data-t="Tendencia">Tendencia</button>
+      <button disabled>🔒 Premium</button>
+    </div>
+    <p class="rotulo">Vencimiento</p>
+    <div class="fila" id="tiempos">
+      <button data-s="15">15 s</button><button data-s="30">30 s</button>
+      <button data-s="60" class="on">1 min</button><button data-s="180">3 min</button>
+      <button data-s="300">5 min</button><button data-s="900">15 min</button>
+    </div>
+    <p id="quedan"></p>
+    <button id="iniciar">Iniciar análisis</button>
+  </div>
+  <div class="card" id="resultado" hidden></div>
+  <div class="card"><p class="rotulo" style="margin-top:0">Resumen de TradingView</p><div id="tvsenal" style="min-height:380px"></div></div>
+</section>
+
+<section id="historial" hidden><div class="card" id="lista"></div></section>
+<section id="perfil" hidden><div class="card" id="datos"></div></section>
+
+<nav>
+  <button data-v="analisis" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>Análisis</button>
+  <button data-v="historial"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historial</button>
+  <button data-v="perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Perfil</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const LIMITE = Infinity;
+const usuario = window.Telegram?.WebApp?.initDataUnsafe?.user;
+const clave = 'practica_real_' + (usuario?.id ?? 'local');
+let historial = [], uso = {dia:'', n:0};
+try {
+  const g = JSON.parse(localStorage.getItem(clave));
+  if (g) { historial = g.historial; uso = g.uso; }
+  // Señales guardadas con la versión anterior
+  historial.forEach(h => { h.inicio ??= h.vence - h.seg * 1000; });
+} catch (e) {}
+
+function guardar(){
+  try { localStorage.setItem(clave, JSON.stringify({historial, uso})); } catch (e) {}
+}
+function usadas(){
+  const hoy = new Date().toDateString();
+  if (uso.dia !== hoy) uso = {dia:hoy, n:0};
+  return uso.n;
+}
+
+// ---------- Mercado real (Binance) y gráficos (TradingView) ----------
+// velas: para nuestros indicadores · tv: gráfico · resumen: panel de TradingView
+const TEMPORALIDAD = {
+  15:  {velas:'1m',  tv:'1',  resumen:'1m'},
+  30:  {velas:'1m',  tv:'1',  resumen:'1m'},
+  60:  {velas:'1m',  tv:'1',  resumen:'1m'},
+  180: {velas:'3m',  tv:'3',  resumen:'5m'},
+  300: {velas:'5m',  tv:'5',  resumen:'5m'},
+  900: {velas:'15m', tv:'15', resumen:'15m'}
+};
+let ocupado = false;
+const segundos = () => +$('tiempos').querySelector('.on').dataset.s;
+
+async function api(ruta){
+  const r = await fetch('https://data-api.binance.vision/api/v3/' + ruta);
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+async function leerMercado(simbolo, intervalo){
+  const [velas, ops] = await Promise.all([
+    api('klines?symbol=' + simbolo + '&interval=' + intervalo + '&limit=100'),
+    api('trades?symbol=' + simbolo + '&limit=200')
+  ]);
+  const ticks = ops.map(o => +o.price);
+  return {velas: velas.map(v => ({c:+v[4]})), ticks, precio: ticks[ticks.length-1]};
+}
+async function actualizarPrecio(){
+  const simbolo = $('activo').value;
+  try {
+    const d = await api('ticker/price?symbol=' + simbolo);
+    if (simbolo === $('activo').value) $('precio').textContent = String(+d.price);
+  } catch (e) { $('precio').textContent = 'sin conexión'; }
+}
+
+function widget(id, nombre, config){
+  const s = document.createElement('script');
+  s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-' + nombre + '.js';
+  s.async = true;
+  s.textContent = JSON.stringify(config);
+  const caja = document.createElement('div');
+  caja.className = 'tradingview-widget-container';
+  const interior = document.createElement('div');
+  interior.className = 'tradingview-widget-container__widget';
+  caja.append(interior, s);
+  $(id).replaceChildren(caja);
+}
+function graficos(){
+  const symbol = 'BINANCE:' + $('activo').value, t = TEMPORALIDAD[segundos()];
+  widget('tv', 'advanced-chart', {symbol, interval:t.tv, theme:'dark', style:'1', locale:'es',
+    width:'100%', height:300, timezone:'America/Bogota', hide_side_toolbar:true, allow_symbol_change:false});
+  widget('tvsenal', 'technical-analysis', {symbol, interval:t.resumen, colorTheme:'dark', locale:'es',
+    width:'100%', height:380, isTransparent:true, showIntervalTabs:false});
+}
+
+// ---------- Indicadores ----------
+function ema(d, n){
+  const k = 2 / (n + 1);
+  return d.reduce((e, p) => p * k + e * (1 - k), d[0]);
+}
+function rsi(d, n){
+  let g = 0, p = 0;
+  for (let i = d.length - n; i < d.length; i++) {
+    const dif = d[i] - d[i-1];
+    if (dif > 0) g += dif; else p -= dif;
+  }
+  return g + p === 0 ? 50 : 100 * g / (g + p);
+}
+function wma(d, n){
+  const t = d.slice(-n);
+  return t.reduce((s, p, i) => s + p * (i + 1), 0) / (n * (n + 1) / 2);
+}
+function analizar(m, tipo){
+  const c = m.velas.map(v => v.c);
+  let votos;
+  if (tipo === 'Exprés') {
+    const r = rsi(c, 7);
+    votos = [
+      ['EMA 5/13', Math.sign(ema(c,5) - ema(c,13))],
+      ['RSI 7 (' + r.toFixed(1) + ')', r > 55 ? 1 : r < 45 ? -1 : 0],
+      ['Pendiente WMA 9', Math.sign(wma(c,9) - wma(c.slice(0,-1),9))],
+      ['Deriva de ticks', Math.sign(m.ticks[m.ticks.length-1] - m.ticks[0])]
+    ];
+  } else {
+    votos = [
+      ['EMA 9/21', Math.sign(ema(c,9) - ema(c,21))],
+      ['EMA 21/50', Math.sign(ema(c,21) - ema(c,50))],
+      ['Precio vs EMA 50', Math.sign(c[c.length-1] - ema(c,50))]
+    ];
+  }
+  const alza = votos.filter(v => v[1] > 0).length;
+  const baja = votos.filter(v => v[1] < 0).length;
+  const dir = alza > baja ? 1 : baja > alza ? -1 : 0;
+  const fuerte = Math.max(alza, baja) >= 3;
+  return {votos, dir, fuerte};
+}
+
+// ---------- Fuerza de la señal ----------
+// Indicadores a favor de la dirección sobre el total. No es la probabilidad de acertar.
+function porcentaje(h){
+  if (h.dir === 0) return '<p class="no"><b>Sin dirección: espera otra señal</b></p>';
+  const favor = h.votos.filter(v => v[1] === h.dir).length;
+  const p = Math.round(100 * favor / h.votos.length);
+  const [clase, texto] = p === 100 ? ['ok', 'Señal fuerte'] : p >= 75 ? ['ok', 'Señal normal'] : ['no', 'Señal débil: mejor espera otra'];
+  return '<div class="stats" style="grid-template-columns:1fr"><div class="' + clase + '"><b>' + p + ' %</b>Fuerza de la señal</div></div>' +
+    '<p class="' + clase + '"><b>' + texto + '</b></p>' +
+    '<p class="gris">' + favor + ' de ' + h.votos.length + ' indicadores coinciden. No es la probabilidad de ganar.</p>';
+}
+
+// ---------- Pantallas ----------
+const nombreDir = d => d > 0 ? '↑ ALZA' : d < 0 ? '↓ BAJA' : '↔ NEUTRAL';
+const tono = d => d > 0 ? 'sube' : d < 0 ? 'bajada' : '';
+const color = e =>e === 'acierto' ? 'ok' : e === 'fallo' ? 'no' : 'gris';
+let ultimaVista = null;
+const reloj = ms => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+};
+const INTENTOS = 3;
+const enIntento = h => h.intento > 1 ? ' (intento ' + h.intento + ')' : '';
+function conteo(h){
+  const ahora = Date.now();
+  const n = h.intento > 1 ? 'Intento ' + h.intento + '/' + INTENTOS + ' · ' : '';
+  if (ahora < h.inicio) return n + 'Entrada en ' + reloj(h.inicio - ahora);
+  if (ahora < h.vence) return n + 'Vela cierra en ' + reloj(h.vence - ahora);
+  return n + 'Verificando…';
+}
+
+function pintar(){
+  $('quedan').textContent = 'Análisis ilimitados';
+  $('iniciar').disabled = ocupado || usadas() >= LIMITE;
+
+  if (ultimaVista) {
+    const h = ultimaVista;
+    $('resultado').hidden = false;
+    $('resultado').innerHTML =
+      '<div class="grande ' + tono(h.dir) + '">' + nombreDir(h.dir) + '</div>' +
+      '<div class="gris">' + h.activo + ' · ' + h.tipo + '</div>' +
+      porcentaje(h) +
+      h.votos.map(v => '<div class="item"><span>' + v[0] + '</span><span class="pill ' + tono(v[1]) + '">' + nombreDir(v[1]) + '</span></div>').join('') +
+      '<p class="'+ color(h.estado) + '">' + (h.estado === 'pendiente' ? conteo(h) : 'Resultado: ' + h.estado + enIntento(h)) + '</p>';
+  }
+
+  $('lista').innerHTML = historial.length ? historial.map(h =>
+    '<div class="item"><span>' + h.hora + ' · ' + h.activo + '<br><span class="gris">' + h.tipo + ' · ' + h.seg + ' s' +
+    // La hora de entrada es la de la primera vela, aunque luego haya reintentos
+    (h.dir === 0 ? '<br>Sin entrada' : '<br>Entrada: ' + new Date(h.inicio - ((h.intento || 1) - 1) * h.seg * 1000).toLocaleTimeString('es-CO') +
+    '<br>Intentos: ' + (h.intento || 1) + ' de ' + INTENTOS) + '</span></span>' +
+    '<span style="text-align:right"><span class="pill ' + tono(h.dir) + '">' + nombreDir(h.dir) + '</span><br><span class="' + color(h.estado) + '">' + (h.estado === 'pendiente' ? conteo(h) : h.estado + enIntento(h)) + '</span></span></div>'
+  ).join('') : '<span class="gris">Aún no hay señales.</span>';
+
+  const a = historial.filter(h => h.estado === 'acierto').length;
+  const f = historial.filter(h => h.estado === 'fallo').length;
+  const directos = historial.filter(h => h.estado === 'acierto' && (h.intento || 1) === 1).length;
+  $('datos').innerHTML =
+    '<div>ID: ' + (usuario?.id ?? 'sin Telegram (modo local)') + '</div><div>Plan: Estándar</div>' +
+    '<p class="rotulo">Tasa de acierto</p><div class="grande">' + (a + f ? Math.round(100 * a / (a + f)) + ' %' : '—') + '</div>' +
+    '<div class="stats"><div><b>' + historial.length + '</b>Total</div><div class="ok"><b>' + a + '</b>Aciertos</div><div class="no"><b>' + f + '</b>Fallos</div></div>' +
+    '<p class="gris">Acierto al primer intento: ' + (a + f ? Math.round(100 * directos / (a + f)) + ' %' : '—') + '</p>';
+}
+
+function elegir(contenedor, boton){
+  contenedor.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === boton));
+}
+['tipos','tiempos'].forEach(id => $(id).onclick = e => {
+  const b = e.target.closest('button');
+  if (b && !b.disabled) { elegir($(id), b); if (id === 'tiempos') graficos(); }
+});
+document.querySelector('nav').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  elegir(document.querySelector('nav'), b);
+  ['analisis','historial','perfil'].forEach(v => $(v).hidden = v !== b.dataset.v);
+};
+$('activo').onchange = () => { $('precio').textContent = '…'; graficos(); actualizarPrecio(); };
+
+$('iniciar').onclick = async () => {
+  if (ocupado || usadas() >= LIMITE) return;
+  const activo = $('activo').value;
+  const tipo = $('tipos').querySelector('.on').dataset.t;
+  const seg = segundos();
+  let m;
+  ocupado = true; pintar();
+  try { m = await leerMercado(activo, TEMPORALIDAD[seg].velas); }
+  catch (e) { alert('No se pudieron leer los precios. No se descontó el análisis.'); return; }
+  finally { ocupado = false; pintar(); }
+  const r = analizar(m, tipo);
+  // La señal es para la próxima vela: empieza en su primer segundo y termina al cerrar
+  const inicio = Math.ceil((Date.now() + 1) / (seg * 1000)) * seg * 1000;
+  ultimaVista = {
+    activo, tipo, seg, ...r,
+    hora: new Date().toLocaleTimeString('es-CO', {hour:'2-digit', minute:'2-digit'}),
+    inicio, vence: inicio + seg * 1000,
+    estado: r.dir === 0 ? 'sin señal' : 'pendiente'
+  };
+  historial.unshift(ultimaVista);
+  historial = historial.slice(0, 100);
+  uso.n++;
+  guardar(); pintar();
+  $('resultado').scrollIntoView({behavior:'smooth', block:'start'});
+};
+
+const revisando = new Set();
+async function cerrar(h){
+  if (revisando.has(h)) return;
+  revisando.add(h);
+  try {
+    // Apertura y cierre reales de la vela analizada
+    const segundo = t => api('klines?symbol=' + h.activo + '&interval=1s&limit=1&startTime=' + t);
+    const [[primero], [ultimo]] = await Promise.all([segundo(h.inicio), segundo(h.vence - 1000)]);
+    const dif = +ultimo[4] - +primero[1];
+    const resultado = dif === 0 ? 'empate' : Math.sign(dif) === h.dir ? 'acierto' : 'fallo';
+    if (resultado === 'fallo' && (h.intento || 1) < INTENTOS) {
+      // Reintento en la vela siguiente, con la misma dirección (no descuenta análisis)
+      h.intento = (h.intento || 1) + 1;
+      h.inicio = h.vence;
+      h.vence += h.seg * 1000;
+    } else {
+      h.estado = resultado;
+    }
+    guardar(); pintar();
+  } catch (e) {}
+  revisando.delete(h);
+}
+
+setInterval(() => {
+  historial.forEach(h => {
+    if (h.estado === 'pendiente' && Date.now() >= h.vence + 2000) cerrar(h);
+  });
+  pintar();
+}, 1000);
+setInterval(actualizarPrecio, 2000);
+
+window.Telegram?.WebApp?.ready();
+graficos(); actualizarPrecio(); pintar();
+</script>
+</body>
+</html>
