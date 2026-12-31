@@ -207,7 +207,7 @@ function analizar(m, tipo){
 // ---------- Fuerza de la señal ----------
 // Indicadores a favor de la dirección sobre el total. No es la probabilidad de acertar.
 function porcentaje(h){
-  if (h.dir === 0) return '<p class="no"><b>Sin dirección: espera otra señal</b></p>';
+  if (h.dir === 0) return '<p class="no"><b>Sin señal: puedes analizar de nuevo</b></p>';
   const favor = h.votos.filter(v => v[1] === h.dir).length;
   const p = Math.round(100 * favor / h.votos.length);
   const [clase, texto] = p === 100 ? ['ok', 'Señal fuerte'] : p >= 75 ? ['ok', 'Señal normal'] : ['no', 'Señal débil: mejor espera otra'];
@@ -225,9 +225,9 @@ const reloj = ms => {
   return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 };
 const INTENTOS = 3;
-// Pausa entre análisis: se cuenta desde el último, aunque se cierre la app
+// Pausa por activo, desde su última señal con dirección (las neutrales no cuentan)
 const PAUSA = 5 * 60 * 1000;
-const espera = () => Math.max(0, (historial[0]?.creado ?? 0) + PAUSA - Date.now());
+const espera = () => Math.max(0, (historial.find(h => h.activo === $('activo').value && h.dir !== 0)?.creado ?? 0) + PAUSA - Date.now());
 const enIntento = h => h.intento > 1 ? ' (intento ' + h.intento + ')' : '';
 function conteo(h){
   const ahora = Date.now();
@@ -283,7 +283,7 @@ document.querySelector('nav').onclick = e => {
   elegir(document.querySelector('nav'), b);
   ['analisis','historial','perfil'].forEach(v => $(v).hidden = v !== b.dataset.v);
 };
-$('activo').onchange = () => { $('precio').textContent = '…'; graficos(); actualizarPrecio(); };
+$('activo').onchange = () => { $('precio').textContent = '…'; graficos(); actualizarPrecio(); pintar(); };
 
 $('iniciar').onclick = async () => {
   if (ocupado || espera() > 0 || usadas() >= LIMITE) return;
