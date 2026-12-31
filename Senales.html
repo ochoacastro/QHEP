@@ -51,6 +51,11 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 </header>
 
 <section id="analisis">
+  <div class="card" id="oro" hidden>
+    <div id="letrero"></div>
+    <p class="rotulo">Calendario económico en vivo (EE. UU.)</p>
+    <div id="calendario"></div>
+  </div>
   <div class="card">
     <div class="cabeza">
       <select id="activo"><optgroup label="Criptomonedas"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>ADAUSDT</option><option>DOGEUSDT</option><option>AVAXUSDT</option><option>LINKUSDT</option><option>DOTUSDT</option><option>LTCUSDT</option><option>TRXUSDT</option><option>BCHUSDT</option></optgroup><optgroup label="Divisa y oro (vía Binance)"><option>EURUSDT</option><option>PAXGUSDT</option></optgroup></select>
@@ -237,7 +242,29 @@ function conteo(h){
   return n + 'Verificando…';
 }
 
+// ---------- Letrero del oro ----------
+// Revisado a mano el 31/12/2026: NO se actualiza solo. Cada tramo vale hasta su fecha (hora de Colombia).
+const AGENDA_ORO = [
+  {hasta:'2026-12-31T08:00', clase:'no', titulo:'⚠️ Precaución', texto:'Fin de año: poca liquidez y diferenciales más amplios.'},
+  {hasta:'2026-12-31T09:00', clase:'no', titulo:'⛔ Mal momento', texto:'Solicitudes de desempleo de EE. UU. a las 8:30. Espera hasta las 9:00.'},
+  {hasta:'2026-12-31T17:00', clase:'no', titulo:'⚠️ Precaución', texto:'Fin de año: poca liquidez y diferenciales más amplios.'},
+  {hasta:'2027-01-03T18:00', clase:'no', titulo:'⛔ Mal momento', texto:'Feriado de Año Nuevo y fin de semana. Espera a que vuelva el mercado.'}
+];
+function letrero(){
+  const esOro = $('activo').value === 'PAXGUSDT';
+  $('oro').hidden = !esOro;
+  if (!esOro) return;
+  const t = AGENDA_ORO.find(a => Date.now() < Date.parse(a.hasta + ':00-05:00')) ??
+    {clase:'gris', titulo:'❔ Sin revisar', texto:'La agenda venció. Mira el calendario antes de operar.'};
+  const html = '<div class="grande ' + t.clase + '" style="font-size:26px">' + t.titulo + '</div><p>' + t.texto + '</p>';
+  if ($('letrero').innerHTML !== html) $('letrero').innerHTML = html;
+  // El calendario de TradingView se carga una sola vez
+  if (!$('calendario').hasChildNodes()) widget('calendario', 'events', {colorTheme:'dark', locale:'es',
+    countryFilter:'us', importanceFilter:'0,1', width:'100%', height:320, isTransparent:true});
+}
+
 function pintar(){
+  letrero();
   const falta = espera();
   $('quedan').textContent = falta > 0 ? 'Próximo análisis en ' + reloj(falta) : 'Ya puedes analizar';
   $('iniciar').disabled = ocupado || falta > 0 || usadas() >= LIMITE;
