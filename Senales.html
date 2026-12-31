@@ -211,9 +211,8 @@ function porcentaje(h){
   const favor = h.votos.filter(v => v[1] === h.dir).length;
   const p = Math.round(100 * favor / h.votos.length);
   const [clase, texto] = p === 100 ? ['ok', 'Señal fuerte'] : p >= 75 ? ['ok', 'Señal normal'] : ['no', 'Señal débil: mejor espera otra'];
-  return '<div class="stats" style="grid-template-columns:1fr"><div class="' + clase + '"><b>' + p + ' %</b>Fuerza de la señal</div></div>' +
-    '<p class="' + clase + '"><b>' + texto + '</b></p>' +
-    '<p class="gris">' + favor + ' de ' + h.votos.length + ' indicadores coinciden. No es la probabilidad de ganar.</p>';
+  return '<p class="' + clase + '"><b>' + texto + '</b></p>' +
+    '<p class="gris">' + favor + ' de ' + h.votos.length + ' indicadores coinciden.</p>';
 }
 
 // ---------- Pantallas ----------
@@ -226,6 +225,9 @@ const reloj = ms => {
   return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 };
 const INTENTOS = 3;
+// Pausa entre análisis: se cuenta desde el último, aunque se cierre la app
+const PAUSA = 5 * 60 * 1000;
+const espera = () => Math.max(0, (historial[0]?.creado ?? 0) + PAUSA - Date.now());
 const enIntento = h => h.intento > 1 ? ' (intento ' + h.intento + ')' : '';
 function conteo(h){
   const ahora = Date.now();
@@ -236,8 +238,9 @@ function conteo(h){
 }
 
 function pintar(){
-  $('quedan').textContent = 'Análisis ilimitados';
-  $('iniciar').disabled = ocupado || usadas() >= LIMITE;
+  const falta = espera();
+  $('quedan').textContent = falta > 0 ? 'Próximo análisis en ' + reloj(falta) : 'Ya puedes analizar';
+  $('iniciar').disabled = ocupado || falta > 0 || usadas() >= LIMITE;
 
   if (ultimaVista) {
     const h = ultimaVista;
@@ -283,7 +286,7 @@ document.querySelector('nav').onclick = e => {
 $('activo').onchange = () => { $('precio').textContent = '…'; graficos(); actualizarPrecio(); };
 
 $('iniciar').onclick = async () => {
-  if (ocupado || usadas() >= LIMITE) return;
+  if (ocupado || espera() > 0 || usadas() >= LIMITE) return;
   const activo = $('activo').value;
   const tipo = $('tipos').querySelector('.on').dataset.t;
   const seg = segundos();
@@ -298,7 +301,7 @@ $('iniciar').onclick = async () => {
   ultimaVista = {
     activo, tipo, seg, ...r,
     hora: new Date().toLocaleTimeString('es-CO', {hour:'2-digit', minute:'2-digit'}),
-    inicio, vence: inicio + seg * 1000,
+    inicio, vence: inicio + seg * 1000, creado: Date.now(),
     estado: r.dir === 0 ? 'sin señal' : 'pendiente'
   };
   historial.unshift(ultimaVista);
