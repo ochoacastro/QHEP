@@ -70,6 +70,20 @@ nav button.on{flex:2;font-size:14px;font-weight:700;color:#151c00;background:var
 #lista .item>span:first-child{flex:1}
 .dia{font-size:14px;margin:18px 0 0;color:var(--acento)}
 .dia::first-letter{text-transform:uppercase}
+#bolsas{display:grid;gap:8px}
+.bolsa{background:#0d0f0b;border-radius:20px;padding:10px;text-align:center;color:#5d6354}
+.bolsa svg{width:100%;height:130px;fill:currentColor}
+.bolsa b,.bolsa span,.bolsa small{display:block}
+.bolsa b{color:var(--texto)}
+.bolsa span{font-weight:700;font-size:13px}
+.bolsa small{font-size:12px;color:var(--suave)}
+.bolsa.abierta{color:var(--acento);animation:pulso 2s infinite}
+@keyframes pulso{50%{box-shadow:0 0 0 2px #c8f53c66}}
+.llama{fill:#ffb547;opacity:.35;transform-origin:66px 12px}
+.abierta .llama{opacity:1;animation:llama .6s infinite alternate}
+@keyframes llama{to{transform:scale(1.3,.8)}}
+.abierta .ola{animation:ola 2s infinite alternate}
+@keyframes ola{to{transform:translateX(6px)}}
 .icono{display:inline-flex;flex:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-style:normal;font-weight:800;font-size:18px;background:#949b8926;color:var(--suave)}
 .icono.acierto{background:#3ddc8426;color:var(--sube)}
 .icono.fallo{background:#ff4d7e26;color:var(--baja)}
@@ -90,15 +104,13 @@ nav button.on{flex:2;font-size:14px;font-weight:700;color:#151c00;background:var
 <body>
 <header>
   <div><h1>MipradeIA</h1><div class="aviso">Precios reales · práctica · no es asesoría</div></div>
-  <span class="chip">Estándar</span>
 </header>
 
 <section id="analisis">
-  <div class="card" id="oro" hidden>
+  <div class="card" id="oro">
     <div id="letrero"></div>
-    <p class="rotulo">Calendario económico en vivo (EE. UU.)</p>
-    <div id="calendario"></div>
   </div>
+  <div class="card"><p class="rotulo">Bolsa del momento</p><div id="bolsas"></div></div>
   <div class="card">
     <div class="cabeza">
       <select id="activo"><optgroup label="Criptomonedas"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>ADAUSDT</option><option>DOGEUSDT</option><option>AVAXUSDT</option><option>LINKUSDT</option><option>DOTUSDT</option><option>LTCUSDT</option><option>TRXUSDT</option><option>BCHUSDT</option></optgroup><optgroup label="Divisa y oro (vía Binance)"><option>EURUSDT</option><option>PAXGUSDT</option></optgroup></select>
@@ -126,7 +138,7 @@ nav button.on{flex:2;font-size:14px;font-weight:700;color:#151c00;background:var
 </section>
 
 <section id="historial" hidden><div class="card" id="lista"></div></section>
-<section id="perfil" hidden><div class="card" id="datos"></div></section>
+<section id="perfil" hidden><div class="card"><p class="rotulo">Zona horaria</p><button id="elegirZona" type="button" style="background:#262b21;border-radius:99px;padding:11px 16px;font-weight:800"></button></div><div class="card" id="datos"></div></section>
 
 <nav>
   <button data-v="analisis" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>Análisis</button>
@@ -139,6 +151,12 @@ const $ = id => document.getElementById(id);
 const LIMITE = Infinity;
 const usuario = window.Telegram?.WebApp?.initDataUnsafe?.user;
 const clave = 'practica_real_' + (usuario?.id ?? 'local');
+const ZONAS = {'America/Bogota':'Colombia / Perú', 'America/Mexico_City':'México', 'America/Caracas':'Venezuela',
+  'America/Santiago':'Chile', 'America/Argentina/Buenos_Aires':'Argentina', 'America/New_York':'Nueva York',
+  'America/Los_Angeles':'Los Ángeles', 'Europe/Madrid':'España', 'Europe/London':'Londres', 'Etc/UTC':'UTC'};
+let zona = 'America/Bogota';
+try { const z = localStorage.getItem(clave + '_zona'); if (ZONAS[z]) zona = z; } catch (e) {}
+const horaZona = (t, formato) => new Date(t).toLocaleTimeString('es-CO', {...formato, timeZone: zona});
 let historial = [], uso = {dia:'', n:0};
 try {
   const g = JSON.parse(localStorage.getItem(clave));
@@ -205,7 +223,7 @@ function widget(id, nombre, config){
 function graficos(){
   const symbol = 'BINANCE:' + $('activo').value, t = TEMPORALIDAD[segundos()];
   widget('tv', 'advanced-chart', {symbol, interval:t.tv, theme:'dark', style:'1', locale:'es',
-    width:'100%', height:300, timezone:'America/Bogota', hide_side_toolbar:true, allow_symbol_change:false});
+    width:'100%', height:300, timezone:zona, hide_side_toolbar:true, allow_symbol_change:false});
   widget('tvsenal', 'technical-analysis', {symbol, interval:t.resumen, colorTheme:'dark', locale:'es',
     width:'100%', height:380, isTransparent:true, showIntervalTabs:false});
 }
@@ -271,7 +289,7 @@ let ultimaVista = null;
 let listaPintada = '';
 const SIMBOLO = {acierto:'✓', fallo:'✕', empate:'=', 'sin señal':'–', pendiente:'…'};
 const icono = e => '<i class="icono ' + e + '" role="img" aria-label="' + e + '" title="' + e + '">' + SIMBOLO[e] + '</i>';
-const fecha = h => new Date(h.creado ?? h.inicio).toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const fecha = h => new Date(h.creado ?? h.inicio).toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone: zona});
 $('lista').onclick = e => {
   if (!e.target.closest('[data-borrar]')) return;
   if (!confirm('¿Borrar todo el historial? No se puede deshacer.')) return;
@@ -296,29 +314,74 @@ function conteo(h){
   return n + 'Verificando…';
 }
 
-// ---------- Letrero del oro ----------
-// Revisado a mano el 31/12/2026: NO se actualiza solo. Cada tramo vale hasta su fecha (hora de Colombia).
-const AGENDA_ORO = [
-  {hasta:'2026-12-31T08:00', clase:'no', titulo:'⚠️ Precaución', texto:'Fin de año: poca liquidez y diferenciales más amplios.'},
-  {hasta:'2026-12-31T09:00', clase:'no', titulo:'⛔ Mal momento', texto:'Solicitudes de desempleo de EE. UU. a las 8:30. Espera hasta las 9:00.'},
-  {hasta:'2026-12-31T17:00', clase:'no', titulo:'⚠️ Precaución', texto:'Fin de año: poca liquidez y diferenciales más amplios.'},
-  {hasta:'2027-01-03T18:00', clase:'no', titulo:'⛔ Mal momento', texto:'Feriado de Año Nuevo y fin de semana. Espera a que vuelva el mercado.'}
+// ---------- Bolsas del mundo ----------
+// Horarios en minutos desde la medianoche local de cada bolsa. Solo conoce fines de semana, 1 de enero y 25 de diciembre.
+const BOLSAS = [
+  ['Nueva York', 'America/New_York', [[570, 960]], () =>
+    '<path d="M32 80h36v-7h-6v-7H38v7h-6zM41 66l5-34h8l6 34z"/><circle cx="50" cy="27" r="5"/>' +
+    '<path d="M45 23l-5-5M48 21l-2-7M52 21l2-7M55 23l5-5M54 37l11-19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M61 18h10l-3-4h-4z"/><ellipse class="llama" cx="66" cy="8" rx="4" ry="6"/>'],
+  ['Londres', 'Europe/London', [[480, 990]], t =>
+    '<path d="M36 22L50 2l14 20zM38 22h24v58H38z"/><circle cx="50" cy="35" r="10" fill="#f6f8f1"/>' +
+    [[(t.getHours() % 12) * 30 + t.getMinutes() / 2, 5], [t.getMinutes() * 6, 8]].map(([giro, largo]) =>
+      '<path d="M50 35v-' + largo + '" stroke="#111" stroke-width="2" transform="rotate(' + giro + ' 50 35)"/>').join('') +
+    '<path d="M44 50v24M50 50v24M56 50v24" stroke="#0d0f0b" stroke-width="2"/>'],
+  ['Tokio', 'Asia/Tokyo', [[540, 690], [750, 930]], () =>
+    '<path d="M26 80C42 58 46 38 49 4h2c3 34 7 54 23 76h-9c-5-12-9-16-15-16s-10 4-15 16zM40 44h20v5H40zM44 27h12v4H44z"/>'],
+  ['Sídney', 'Australia/Sydney', [[600, 960]], () =>
+    '<path d="M12 66Q20 36 44 26Q38 48 46 66zM38 66Q46 30 70 20Q62 46 70 66zM62 66Q70 46 90 40Q82 54 86 66zM8 66h84v5H8z"/>' +
+    '<path class="ola" d="M6 77q7-5 14 0t14 0t14 0t14 0t14 0t14 0" fill="none" stroke="#34d5f0" stroke-width="2"/>']
 ];
+function bolsas(){
+  const ahora = new Date();
+  const lista = BOLSAS.map(([nombre, tz, tramos, dibujo]) => {
+    const t = new Date(ahora.toLocaleString('en-US', {timeZone: tz}));
+    const min = t.getHours() * 60 + t.getMinutes();
+    const habil = d => { const f = new Date(t.getFullYear(), t.getMonth(), t.getDate() + d);
+      return f.getDay() % 6 !== 0 && !(f.getMonth() === 0 && f.getDate() === 1) && !(f.getMonth() === 11 && f.getDate() === 25); };
+    let abierta = false, falta = null, desde = 0;
+    if (habil(0)) for (const [a, b] of tramos) {
+      if (min >= a && min < b) { abierta = true; falta = b - min; desde = min - a; break; }
+      if (min < a) { falta = a - min; break; }
+    }
+    for (let d = 1; falta === null && d < 10; d++) if (habil(d)) falta = d * 1440 + tramos[0][0] - min;
+    const resto = falta >= 1440 ? Math.floor(falta / 1440) + ' d ' + Math.floor(falta % 1440 / 60) + ' h' : Math.floor(falta / 60) + ' h ' + falta % 60 + ' min';
+    const astro = t.getHours() >= 6 && t.getHours() < 18 ? '<circle cx="14" cy="14" r="7" fill="#ffc24d"/>'
+      : '<path d="M17 6a9 9 0 1 0 6 13a8 8 0 0 1-6-13z" fill="#9fb4ff"/>';
+    return {nombre, abierta, desde, falta, html: '<div class="bolsa' + (abierta ? ' abierta' : '') + '"><svg viewBox="0 0 100 80">' + astro + dibujo(t) + '</svg><b>' + nombre + '</b>' +
+      '<span>' + (abierta ? '● Abierta' : 'Cerrada') + '</span><small>' + (abierta ? 'Cierra en ' : 'Abre en ') + resto + '</small>' +
+      '<small>Allá: ' + t.toLocaleTimeString('es-CO', {hour:'numeric', minute:'2-digit'}) + '</small></div>'};
+  });
+  // La abierta que abrió más recientemente; si no hay ninguna, la próxima en abrir
+  const abiertas = lista.filter(b => b.abierta).sort((x, y) => x.desde - y.desde);
+  const actual = abiertas[0] ?? [...lista].sort((x, y) => x.falta - y.falta)[0];
+  const html = actual.html + (abiertas.length > 1 ? '<p class="gris">También abierta: ' + abiertas.slice(1).map(b => b.nombre).join(', ') + '</p>' : '');
+  // Solo se redibuja al cambiar, para no reiniciar las animaciones
+  if (html !== bolsasPintadas) $('bolsas').innerHTML = bolsasPintadas = html;
+}
+let bolsasPintadas = '';
+
+// ---------- Aviso de horario (todos los pares) ----------
+// Se guía solo por el día y la hora de Nueva York. No conoce noticias.
 function letrero(){
-  const esOro = $('activo').value === 'PAXGUSDT';
-  $('oro').hidden = !esOro;
-  if (!esOro) return;
-  const t = AGENDA_ORO.find(a => Date.now() < Date.parse(a.hasta + ':00-05:00')) ??
-    {clase:'gris', titulo:'❔ Sin revisar', texto:'La agenda venció. Mira el calendario antes de operar.'};
-  const html = '<div class="grande ' + t.clase + '" style="font-size:26px">' + t.titulo + '</div><p>' + t.texto + '</p>';
+  const ahora = new Date();
+  const ny = new Date(ahora.toLocaleString('en-US', {timeZone:'America/New_York'}));
+  const dia = ny.getDay(), hora = ny.getHours();
+  const tradicional = ['EURUSDT','PAXGUSDT'].includes($('activo').value);
+  const feriado = (ny.getMonth() === 0 && ny.getDate() === 1) || (ny.getMonth() === 11 && ny.getDate() === 25);
+  const finde = dia === 0 || dia === 6;
+  const motivo = feriado ? 'Es feriado: suele haber muy poco volumen.'
+    : finde ? (tradicional ? 'Fin de semana: el mercado tradicional del euro y el oro está cerrado.' : 'Fin de semana: suele haber menos volumen.')
+    : hora < 8 || hora >= 12 ? 'Hora de poco volumen.' : '';
+  const html = '<div class="grande ' + (motivo ? 'no' : 'ok') + '" style="font-size:26px">' + (motivo ? '⛔ Mal momento' : '✅ Buen momento') + '</div>' +
+    '<p>' + (motivo || 'Hora de alto volumen.') + '</p>' +
+    '<p class="gris">' + $('activo').value + ' · Mejor horario: lunes a viernes de ' + [8, 12].map(n => horaZona(ahora.getTime() + (n - hora) * 3600000 - ny.getMinutes() * 60000, {hour:'numeric', minute:'2-digit'})).join(' a ') + ' (' + ZONAS[zona] + ').</p>';
   if ($('letrero').innerHTML !== html) $('letrero').innerHTML = html;
-  // El calendario de TradingView se carga una sola vez
-  if (!$('calendario').hasChildNodes()) widget('calendario', 'events', {colorTheme:'dark', locale:'es',
-    countryFilter:'us', importanceFilter:'0,1', width:'100%', height:320, isTransparent:true});
 }
 
 function pintar(){
   letrero();
+  bolsas();
   const falta = espera();
   $('quedan').textContent = falta > 0 ? 'Próximo análisis en ' + reloj(falta) : 'Ya puedes analizar';
   $('iniciar').disabled = ocupado || falta > 0 || usadas() >= LIMITE;
@@ -336,9 +399,9 @@ function pintar(){
 
   const lista = historial.length ? '<button data-borrar="todo">Borrar todo</button>' + historial.map((h, i) =>
     (i === 0 || fecha(h) !== fecha(historial[i - 1]) ? '<h3 class="dia">' + fecha(h) + '</h3>' : '') +
-    '<div class="item"><span>' + h.hora + ' · ' + h.activo + '<br><span class="gris">' + h.tipo + ' · ' + h.seg + ' s' +
+    '<div class="item"><span>' + horaZona(h.creado ?? h.inicio, {hour:'2-digit', minute:'2-digit'}) + ' · ' + h.activo + '<br><span class="gris">' + h.tipo + ' · ' + h.seg + ' s' +
     // La hora de entrada es la de la primera vela, aunque luego haya reintentos
-    (h.dir === 0 ? '<br>Sin entrada' : '<br>Entrada: ' + new Date(h.inicio - ((h.intento || 1) - 1) * h.seg * 1000).toLocaleTimeString('es-CO') +
+    (h.dir === 0 ? '<br>Sin entrada' : '<br>Entrada: ' + new Date(h.inicio - ((h.intento || 1) - 1) * h.seg * 1000).toLocaleTimeString('es-CO', {timeZone: zona}) +
     '<br>Intentos: ' + (h.intento || 1) + ' de ' + INTENTOS) + '</span></span>' +
     '<span style="text-align:right"><span class="pill ' + tono(h.dir) + '">' + nombreDir(h.dir) + '</span><br><span class="' + color(h.estado) + '">' + (h.estado === 'pendiente' ? conteo(h) : h.estado + enIntento(h)) + '</span></span>' + icono(h.estado) + '</div>'
   ).join('') : '<span class="gris">Aún no hay señales.</span>';
@@ -349,7 +412,7 @@ function pintar(){
   const f = historial.filter(h => h.estado === 'fallo').length;
   const ganados = n => historial.filter(h => h.estado === 'acierto' && (h.intento || 1) === n).length;
   $('datos').innerHTML =
-    '<div>ID: ' + (usuario?.id ?? 'sin Telegram (modo local)') + '</div><div>Plan: Estándar</div>' +
+    '<div>ID: ' + (usuario?.id ?? 'sin Telegram (modo local)') + '</div>' +
     '<p class="rotulo">Tasa de acierto</p><div class="grande">' + (a + f ? Math.round(100 * a / (a + f)) + ' %' : '—') + '</div>' +
     '<div class="anillos"><svg viewBox="0 0 120 120">' + [['acento',52],['cian',38],['rosa',24]].map(([c, r], i) => {
       const p = a + f ? 100 * ganados(i + 1) / (a + f) : 0;
@@ -388,11 +451,23 @@ $('elegirPar').onclick = () => {
     [...g.children].map(o => '<button data-p="' + o.value + '"' + (o.value === $('activo').value ? ' class="on"' : '') + '>' + o.value + '</button>').join('')).join('') + '</div>';
   $('hoja').showModal();
 };
+const pintarZona = () => { $('elegirZona').textContent = '🌎 ' + ZONAS[zona] + ' ▾'; };
+$('elegirZona').onclick = () => {
+  $('hoja').innerHTML = '<div>' + Object.entries(ZONAS).map(([z, nombre]) =>
+    '<button data-z="' + z + '"' + (z === zona ? ' class="on"' : '') + '>' + nombre + '</button>').join('') + '</div>';
+  $('hoja').showModal();
+};
 $('hoja').onclick = e => {
-  const b = e.target.closest('[data-p]');
-  if (b) { $('activo').value = b.dataset.p; $('activo').onchange(); }
+  const b = e.target.closest('[data-p],[data-z]');
+  if (b?.dataset.p) { $('activo').value = b.dataset.p; $('activo').onchange(); }
+  if (b?.dataset.z) {
+    zona = b.dataset.z;
+    try { localStorage.setItem(clave + '_zona', zona); } catch (e) {}
+    pintarZona(); graficos(); pintar();
+  }
   if (b || e.target === $('hoja')) $('hoja').close();
 };
+pintarZona();
 
 $('iniciar').onclick = async () => {
   if (ocupado || espera() > 0 || usadas() >= LIMITE) return;
