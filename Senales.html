@@ -38,7 +38,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .pill.sube{background:#2fd39a1f}.pill.bajada{background:#ff5d731f}
 .ok{color:var(--sube)}.no{color:var(--baja)}.gris{color:var(--suave);font-size:13px}
 .grande{font-size:36px;font-weight:800;letter-spacing:-1px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:center}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;text-align:center}
 .stats div{background:#0e1016;border-radius:14px;padding:12px 4px}
 .stats b{display:block;font-size:22px}
 [hidden]{display:none!important}
@@ -359,12 +359,12 @@ function pintar(){
     }).join('') + '</svg><div>' + [['1.er','acento'],['2.º','cian'],['3.er','rosa']].map(([n, c], i) =>
       '<span style="color:var(--' + c + ')">' + n + ' intento</span><b>' + (a + f ? Math.round(100 * ganados(i + 1) / (a + f)) + ' % (' + ganados(i + 1) + ')' : '—') + '</b>').join('') + '</div></div>' +
     '<div class="stats"><div><b>' + historial.length + '</b>Total</div>' +
-    [['acierto','Aciertos'],['fallo','Fallos'],['empate','Empates'],['sin señal','Sin señal'],['pendiente','Pendientes']].map(([e, nombre]) =>
+    [['acierto','Aciertos'],['fallo','Fallos'],['sin señal','Sin señal']].map(([e, nombre]) =>
       '<div>' + icono(e) + '<b>' + historial.filter(h => h.estado === e).length + '</b>' + nombre + '</div>').join('') + '</div>' +
     '<p class="rotulo">Últimas señales (más alta = más intentos)</p><div class="barras">' +
     historial.filter(h => ['acierto','fallo','empate'].includes(h.estado)).slice(0, 12).reverse()
       .map(h => '<i class="' + color(h.estado) + '" style="height:' + (h.intento || 1) * 33 + '%" title="' + h.estado + '"></i>').join('') + '</div>' +
-    '<p class="gris">Verde: acierto · Rojo: fallo · Gris: empate</p>';
+    '<p class="gris">Verde: acierto · Rojo: fallo</p>';
 }
 
 function elegir(contenedor, boton){
