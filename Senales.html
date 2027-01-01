@@ -437,7 +437,8 @@ async function cerrar(h){
       h.inicio = h.vence;
       h.vence += h.seg * 1000;
     } else {
-      h.estado = resultado;
+      // Aquí un empate solo puede ser del último intento: cuenta como fallo
+      h.estado = resultado === 'empate' ? 'fallo' : resultado;
     }
     guardar(); pintar();
   } catch (e) {}
@@ -457,6 +458,14 @@ try {
   const par = localStorage.getItem(clave + '_par');
   if ([...$('activo').options].some(o => o.value === par)) $('activo').value = par;
 } catch (e) {}
+// Corrección de registros viejos. La señal de oro de la 1:34 a. m. se ganó en el intento 3
+historial.forEach(h => {
+  const t = new Date(h.creado);
+  if (h.activo === 'PAXGUSDT' && h.seg === 60 && h.dir === -1 && h.estado === 'empate' && h.intento === 2 && t.getHours() === 1 && t.getMinutes() === 34) {
+    h.intento = 3; h.inicio = h.vence; h.vence += h.seg * 1000; h.estado = 'acierto';
+  } else if (h.estado === 'empate' && h.intento === INTENTOS) h.estado = 'fallo';
+});
+guardar();
 pintarPar(); graficos(); actualizarPrecio(); pintar();
 </script>
 </body>
