@@ -6,7 +6,7 @@
 <title>MipradeIA</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :root{--fondo:#090a09;--panel:#171a15;--linea:#2a2f25;--texto:#f6f8f1;--suave:#949b89;--acento:#c8f53c;--sube:#3ddc84;--baja:#ff4d7e;--cian:#34d5f0;--rosa:#ff4d7e}
 body{margin:0 auto;max-width:520px;background:var(--fondo);color:var(--texto);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding:0 16px 110px;font-variant-numeric:tabular-nums}
 header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px}
@@ -294,7 +294,7 @@ function porcentaje(h){
   const p = Math.round(100 * favor / h.votos.length);
   const [clase, texto] = p === 100 ? ['ok', 'Señal fuerte'] : p >= 75 ? ['ok', 'Señal normal'] : ['no', 'Señal débil: mejor espera otra'];
   return '<p class="' + clase + '"><b>' + texto + '</b></p>' +
-    '<p class="gris">' + favor + ' de ' + h.votos.length + ' indicadores coinciden.</p>';
+    '<p class="gris">' + favor + ' de ' + h.votos.length + ' señales coinciden.</p>';
 }
 
 // ---------- Pantallas ----------
@@ -437,7 +437,7 @@ function pintar(){
     const h = ultimaVista;
     $('resultado').hidden = false;
     $('resultado').innerHTML = cuadro(h) +
-      (h.votos || []).map(v => '<div class="item"><span>' + v[0] + '</span><span class="pill ' + tono(v[1]) + '">' + nombreDir(v[1]) + '</span></div>').join('');
+      (h.votos || []).map((v, i) => '<div class="item"><span>Señal ' + (i + 1) + '</span><span class="pill ' + tono(v[1]) + '">' + nombreDir(v[1]) + '</span></div>').join('');
   }
 
   const lista = historial.length ? '<button data-borrar="todo">Borrar todo</button>' + historial.map((h, i) =>
@@ -580,6 +580,8 @@ setInterval(() => {
 }, 1000);
 setInterval(actualizarPrecio, 2000);
 
+// Evita el menú de copiar al mantener presionado
+document.oncontextmenu = e => e.preventDefault();
 window.Telegram?.WebApp?.ready();
 try {
   const par = localStorage.getItem(clave + '_par');
