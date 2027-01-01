@@ -108,18 +108,23 @@ nav button.on{flex:2;font-size:14px;font-weight:700;color:#151c00;background:var
 .senal .tiempo b{font-size:32px}
 .senal .barra{height:7px;background:#0d0f0b26;margin:8px 0}
 .senal .barra i{display:block;height:100%;background:#0d0f0b}
+summary.rotulo{display:flex;justify-content:space-between;list-style:none;cursor:pointer;margin:0 2px;padding:6px 0}
+summary.rotulo::-webkit-details-marker{display:none}
+summary.rotulo::after{content:"▸ Maximizar";color:var(--acento);font-weight:700}
+details[open]>summary.rotulo::after{content:"▾ Minimizar"}
+details[open]>#bolsas{margin-top:8px}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>MipradeIA</h1><div class="aviso">Precios reales · práctica · no es asesoría</div></div>
+  <div><h1>MipradeIA</h1><div class="aviso">Precios reales · práctica · no es asesoría</div><div id="ahora" style="font-weight:700;margin-top:6px"></div></div>
 </header>
 
 <section id="analisis">
   <div class="card" id="oro">
     <div id="letrero"></div>
   </div>
-  <div class="card"><p class="rotulo">Bolsas del mundo ahora</p><div id="bolsas"></div></div>
+  <details class="card" open><summary class="rotulo">Bolsas del mundo ahora</summary><div id="bolsas"></div></details>
   <div class="card">
     <div class="cabeza">
       <select id="activo"><optgroup label="Criptomonedas"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>ADAUSDT</option><option>DOGEUSDT</option><option>AVAXUSDT</option><option>LINKUSDT</option><option>DOTUSDT</option><option>LTCUSDT</option><option>TRXUSDT</option><option>BCHUSDT</option></optgroup><optgroup label="Divisa y oro (vía Binance)"><option>EURUSDT</option><option>PAXGUSDT</option></optgroup></select>
@@ -313,9 +318,13 @@ const reloj = ms => {
   return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 };
 const INTENTOS = 3;
-// Pausa por activo, desde su última señal con dirección (las neutrales no cuentan)
+// Pausa por activo: empieza cuando termina su última operación, con todos sus intentos (las neutrales no cuentan)
 const PAUSA = 3 * 60 * 1000;
-const espera = () => Math.max(0, (historial.find(h => h.activo === $('activo').value && h.dir !== 0)?.creado ?? 0) + PAUSA - Date.now());
+const espera = () => {
+  const h = historial.find(h => h.activo === $('activo').value && h.dir !== 0);
+  if (!h) return 0;
+  return h.estado === 'pendiente' ? Infinity : Math.max(0, h.vence + PAUSA - Date.now());
+};
 const enIntento = h => h.intento > 1 ? ' (intento ' + h.intento + ')' : '';
 function conteo(h){
   const ahora = Date.now();
@@ -369,7 +378,20 @@ function bolsas(){
 let bolsasPintadas = '';
 
 // ---------- Aviso de horario (todos los pares) ----------
-// Se guía solo por el día y la hora de Nueva York. No conoce noticias.
+// Se guía por las noticias de alto impacto y por el día y la hora de Nueva York.
+// Pega aquí la dirección de tu Worker, por ejemplo 'https://noticias.tu-usuario.workers.dev'
+const URL_NOTICIAS = 'https://noticias.ronaldochoacastro.workers.dev/';
+const MARGEN = 30 * 60 * 1000;
+let noticias = [], noticiasLeidas = 0;
+async function leerNoticias(){
+  if (!URL_NOTICIAS) return;
+  try {
+    const r = await fetch(URL_NOTICIAS);
+    if (!r.ok) throw new Error(r.status);
+    noticias = (await r.json()).filter(n => n.impact === 'High');
+    noticiasLeidas = Date.now();
+  } catch (e) {}
+}
 function letrero(){
   const ahora = new Date();
   const ny = new Date(ahora.toLocaleString('en-US', {timeZone:'America/New_York'}));
@@ -377,11 +399,21 @@ function letrero(){
   const tradicional = ['EURUSDT','PAXGUSDT'].includes($('activo').value);
   const feriado = (ny.getMonth() === 0 && ny.getDate() === 1) || (ny.getMonth() === 11 && ny.getDate() === 25);
   const finde = dia === 0 || dia === 6;
-  const motivo = feriado ? 'Es feriado: suele haber muy poco volumen.'
+  // EURUSDT mira euro y dólar; el oro y las criptomonedas, el dólar
+  const monedas = $('activo').value === 'EURUSDT' ? ['EUR','USD'] : ['USD'];
+  const hayNoticias = Date.now() - noticiasLeidas < 6 * 3600000;
+  const noticia = hayNoticias && noticias.find(n => monedas.includes(n.country) && Math.abs(Date.parse(n.date) - ahora) <= MARGEN);
+  let aviso = '';
+  if (noticia) {
+    const min = Math.round((Date.parse(noticia.date) - ahora) / 60000);
+    aviso = 'Noticia de alto impacto del ' + (noticia.country === 'EUR' ? 'euro' : 'dólar') + (min > 0 ? ' en ' + min + ' min.' : min < 0 ? ' hace ' + -min + ' min.' : ' ahora.');
+  }
+  const motivo = aviso ? aviso : feriado ?'Es feriado: suele haber muy poco volumen.'
     : finde ? (tradicional ? 'Fin de semana: el mercado tradicional del euro y el oro está cerrado.' : 'Fin de semana: suele haber menos volumen.')
     : hora < 8 || hora >= 12 ? 'Hora de poco volumen.' : '';
   const html = '<div class="grande ' + (motivo ? 'no' : 'ok') + '" style="font-size:26px">' + (motivo ? '⛔ Mal momento' : '✅ Buen momento') + '</div>' +
     '<p>' + (motivo || 'Hora de alto volumen.') + '</p>' +
+    (hayNoticias ? '' : '<p class="gris">⚠️ Sin datos de noticias: el aviso solo mira el horario.</p>') +
     '<p class="gris">' + $('activo').value + ' · Mejor horario: lunes a viernes de ' + [8, 12].map(n => horaZona(ahora.getTime() + (n - hora) * 3600000 - ny.getMinutes() * 60000, {hour:'numeric', minute:'2-digit'})).join(' a ') + ' (' + ZONAS[zona] + ').</p>';
   if ($('letrero').innerHTML !== html) $('letrero').innerHTML = html;
 }
@@ -420,10 +452,11 @@ function cuadro(h){
 }
 
 function pintar(){
+  $('ahora').textContent = new Date().toLocaleString('es-CO', {weekday:'short', day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit', second:'2-digit', timeZone: zona});
   letrero();
   bolsas();
   const falta = espera();
-  $('quedan').textContent = falta > 0 ? 'Próximo análisis en ' + reloj(falta) : 'Ya puedes analizar';
+  $('quedan').textContent = falta === Infinity ? 'Esperando que termine la operación…' : falta > 0 ? 'Próximo análisis en ' + reloj(falta) : 'Ya puedes analizar';
   $('iniciar').disabled = ocupado || falta > 0 || usadas() >= LIMITE;
 
   if (ultimaVista) {
@@ -572,6 +605,8 @@ setInterval(() => {
   pintar();
 }, 1000);
 setInterval(actualizarPrecio, 2000);
+leerNoticias();
+setInterval(leerNoticias, 30 * 60 * 1000);
 
 window.Telegram?.WebApp?.ready();
 try {
