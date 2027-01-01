@@ -70,11 +70,9 @@ nav button.on{flex:2;font-size:14px;font-weight:700;color:#151c00;background:var
 #lista .item>span:first-child{flex:1}
 .dia{font-size:14px;margin:18px 0 0;color:var(--acento)}
 .dia::first-letter{text-transform:uppercase}
-#reloj{flex:none;margin-left:8px;text-align:right;font-size:12px;color:var(--suave)}
-#reloj b{display:block;font-size:17px;color:var(--acento);font-variant-numeric:tabular-nums}
-#bolsas{display:grid;gap:8px}
+#bolsas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bolsa{background:#0d0f0b;border-radius:20px;padding:10px;text-align:center;color:#5d6354}
-.bolsa svg{width:100%;height:130px;fill:currentColor}
+.bolsa svg{width:100%;height:80px;fill:currentColor}
 .bolsa b,.bolsa span,.bolsa small{display:block}
 .bolsa b{color:var(--texto)}
 .bolsa span{font-weight:700;font-size:13px}
@@ -106,18 +104,17 @@ nav button.on{flex:2;font-size:14px;font-weight:700;color:#151c00;background:var
 <body>
 <header>
   <div><h1>MipradeIA</h1><div class="aviso">Precios reales · práctica · no es asesoría</div></div>
-  <div id="reloj"></div>
 </header>
 
 <section id="analisis">
   <div class="card" id="oro">
     <div id="letrero"></div>
   </div>
-  <div class="card"><p class="rotulo">Bolsa del momento</p><div id="bolsas"></div></div>
+  <div class="card"><p class="rotulo">Bolsas del mundo ahora</p><div id="bolsas"></div></div>
   <div class="card">
     <div class="cabeza">
       <select id="activo"><optgroup label="Criptomonedas"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>XRPUSDT</option><option>ADAUSDT</option><option>DOGEUSDT</option><option>AVAXUSDT</option><option>LINKUSDT</option><option>DOTUSDT</option><option>LTCUSDT</option><option>TRXUSDT</option><option>BCHUSDT</option></optgroup><optgroup label="Divisa y oro (vía Binance)"><option>EURUSDT</option><option>PAXGUSDT</option></optgroup></select>
-      <button id="elegirPar" type="button"></button>
+      <button id="elegirPar" type="button"></button><dialog id="hoja"></dialog>
       <div><b id="precio">…</b><div class="gris" style="text-align:right">Binance</div></div>
     </div>
     <div id="tv" style="margin-top:12px;min-height:300px"></div>
@@ -143,7 +140,6 @@ nav button.on{flex:2;font-size:14px;font-weight:700;color:#151c00;background:var
 <section id="historial" hidden><div class="card" id="lista"></div></section>
 <section id="perfil" hidden><div class="card"><p class="rotulo">Zona horaria</p><button id="elegirZona" type="button" style="background:#262b21;border-radius:99px;padding:11px 16px;font-weight:800"></button></div><div class="card" id="datos"></div></section>
 
-<dialog id="hoja"></dialog>
 <nav>
   <button data-v="analisis" class="on"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>Análisis</button>
   <button data-v="historial"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historial</button>
@@ -338,28 +334,24 @@ const BOLSAS = [
 ];
 function bolsas(){
   const ahora = new Date();
-  const lista = BOLSAS.map(([nombre, tz, tramos, dibujo]) => {
+  const html = BOLSAS.map(([nombre, tz, tramos, dibujo]) => {
     const t = new Date(ahora.toLocaleString('en-US', {timeZone: tz}));
     const min = t.getHours() * 60 + t.getMinutes();
     const habil = d => { const f = new Date(t.getFullYear(), t.getMonth(), t.getDate() + d);
       return f.getDay() % 6 !== 0 && !(f.getMonth() === 0 && f.getDate() === 1) && !(f.getMonth() === 11 && f.getDate() === 25); };
-    let abierta = false, falta = null, desde = 0;
+    let abierta = false, falta = null;
     if (habil(0)) for (const [a, b] of tramos) {
-      if (min >= a && min < b) { abierta = true; falta = b - min; desde = min - a; break; }
+      if (min >= a && min < b) { abierta = true; falta = b - min; break; }
       if (min < a) { falta = a - min; break; }
     }
     for (let d = 1; falta === null && d < 10; d++) if (habil(d)) falta = d * 1440 + tramos[0][0] - min;
     const resto = falta >= 1440 ? Math.floor(falta / 1440) + ' d ' + Math.floor(falta % 1440 / 60) + ' h' : Math.floor(falta / 60) + ' h ' + falta % 60 + ' min';
     const astro = t.getHours() >= 6 && t.getHours() < 18 ? '<circle cx="14" cy="14" r="7" fill="#ffc24d"/>'
       : '<path d="M17 6a9 9 0 1 0 6 13a8 8 0 0 1-6-13z" fill="#9fb4ff"/>';
-    return {nombre, abierta, desde, falta, html: '<div class="bolsa' + (abierta ? ' abierta' : '') + '"><svg viewBox="0 0 100 80">' + astro + dibujo(t) + '</svg><b>' + nombre + '</b>' +
+    return '<div class="bolsa' + (abierta ? ' abierta' : '') + '"><svg viewBox="0 0 100 80">' + astro + dibujo(t) + '</svg><b>' + nombre + '</b>' +
       '<span>' + (abierta ? '● Abierta' : 'Cerrada') + '</span><small>' + (abierta ? 'Cierra en ' : 'Abre en ') + resto + '</small>' +
-      '<small>Allá: ' + t.toLocaleTimeString('es-CO', {hour:'numeric', minute:'2-digit'}) + '</small></div>'};
-  });
-  // La abierta que abrió más recientemente; si no hay ninguna, la próxima en abrir
-  const abiertas = lista.filter(b => b.abierta).sort((x, y) => x.desde - y.desde);
-  const actual = abiertas[0] ?? [...lista].sort((x, y) => x.falta - y.falta)[0];
-  const html = actual.html + (abiertas.length > 1 ? '<p class="gris">También abierta: ' + abiertas.slice(1).map(b => b.nombre).join(', ') + '</p>' : '');
+      '<small>Allá: ' + t.toLocaleTimeString('es-CO', {hour:'numeric', minute:'2-digit'}) + '</small></div>';
+  }).join('');
   // Solo se redibuja al cambiar, para no reiniciar las animaciones
   if (html !== bolsasPintadas) $('bolsas').innerHTML = bolsasPintadas = html;
 }
@@ -386,9 +378,6 @@ function letrero(){
 function pintar(){
   letrero();
   bolsas();
-  const hoy = new Date();
-  $('reloj').innerHTML = '<b>' + horaZona(hoy, {hour:'numeric', minute:'2-digit', second:'2-digit'}) + '</b>' +
-    hoy.toLocaleDateString('es-CO', {weekday:'short', day:'numeric', month:'short', year:'numeric', timeZone: zona});
   const falta = espera();
   $('quedan').textContent = falta > 0 ? 'Próximo análisis en ' + reloj(falta) : 'Ya puedes analizar';
   $('iniciar').disabled = ocupado || falta > 0 || usadas() >= LIMITE;
