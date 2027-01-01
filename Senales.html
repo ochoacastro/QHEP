@@ -70,6 +70,11 @@ nav button.on{flex:2;font-size:14px;font-weight:700;color:#151c00;background:var
 #lista .item>span:first-child{flex:1}
 .dia{font-size:14px;margin:18px 0 0;color:var(--acento)}
 .dia::first-letter{text-transform:uppercase}
+.icono{display:inline-flex;flex:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-style:normal;font-weight:800;font-size:18px;background:#949b8926;color:var(--suave)}
+.icono.acierto{background:#3ddc8426;color:var(--sube)}
+.icono.fallo{background:#ff4d7e26;color:var(--baja)}
+.icono.empate{background:#ffc24d26;color:#ffc24d}
+.icono.pendiente{background:#34d5f026;color:var(--cian)}
 #activo{display:none}
 #elegirPar{background:#262b21;border-radius:99px;padding:11px 16px;font-weight:800}
 #elegirPar::after{content:" ▾";color:var(--acento)}
@@ -265,15 +270,14 @@ const tono = d => d > 0 ? 'sube' : d < 0 ? 'bajada' : '';
 const color = e =>e === 'acierto' ? 'ok' : e === 'fallo' ? 'no' : 'gris';
 let ultimaVista = null;
 let listaPintada = '';
-const llave = h => String(h.creado ?? h.inicio);
+const SIMBOLO = {acierto:'✓', fallo:'✕', empate:'=', 'sin señal':'–', pendiente:'…'};
+const icono = e => '<i class="icono ' + e + '" role="img" aria-label="' + e + '" title="' + e + '">' + SIMBOLO[e] + '</i>';
 const fecha = h => new Date(h.creado ?? h.inicio).toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
 $('lista').onclick = e => {
-  const b = e.target.closest('[data-borrar]'); if (!b) return;
-  const id = b.dataset.borrar;
-  if (!confirm(id === 'todo' ? '¿Borrar todo el historial? No se puede deshacer.' : '¿Borrar esta señal?')) return;
-  const quitar = h => id === 'todo' || llave(h) === id;
-  if (ultimaVista && quitar(ultimaVista)) { ultimaVista = null; $('resultado').hidden = true; }
-  historial = historial.filter(h => !quitar(h));
+  if (!e.target.closest('[data-borrar]')) return;
+  if (!confirm('¿Borrar todo el historial? No se puede deshacer.')) return;
+  ultimaVista = null; $('resultado').hidden = true;
+  historial = [];
   guardar(); pintar();
 };
 const reloj = ms => {
@@ -337,7 +341,7 @@ function pintar(){
     // La hora de entrada es la de la primera vela, aunque luego haya reintentos
     (h.dir === 0 ? '<br>Sin entrada' : '<br>Entrada: ' + new Date(h.inicio - ((h.intento || 1) - 1) * h.seg * 1000).toLocaleTimeString('es-CO') +
     '<br>Intentos: ' + (h.intento || 1) + ' de ' + INTENTOS) + '</span></span>' +
-    '<span style="text-align:right"><span class="pill ' + tono(h.dir) + '">' + nombreDir(h.dir) + '</span><br><span class="' + color(h.estado) + '">' + (h.estado === 'pendiente' ? conteo(h) : h.estado + enIntento(h)) + '</span></span><button data-borrar="' + llave(h) + '" aria-label="Borrar señal">✕</button></div>'
+    '<span style="text-align:right"><span class="pill ' + tono(h.dir) + '">' + nombreDir(h.dir) + '</span><br><span class="' + color(h.estado) + '">' + (h.estado === 'pendiente' ? conteo(h) : h.estado + enIntento(h)) + '</span></span>' + icono(h.estado) + '</div>'
   ).join('') : '<span class="gris">Aún no hay señales.</span>';
   // Solo se redibuja si cambió, para no perder toques en los botones
   if (lista !== listaPintada) $('lista').innerHTML = listaPintada = lista;
@@ -354,7 +358,9 @@ function pintar(){
       return aro + ' opacity=".18"/>' + (p ? aro + ' stroke-dasharray="' + p + ' 100" transform="rotate(-90 60 60)"/>' : '');
     }).join('') + '</svg><div>' + [['1.er','acento'],['2.º','cian'],['3.er','rosa']].map(([n, c], i) =>
       '<span style="color:var(--' + c + ')">' + n + ' intento</span><b>' + (a + f ? Math.round(100 * ganados(i + 1) / (a + f)) + ' % (' + ganados(i + 1) + ')' : '—') + '</b>').join('') + '</div></div>' +
-    '<div class="stats"><div><b>' + historial.length + '</b>Total</div><div class="ok"><b>' + a + '</b>Aciertos</div><div class="no"><b>' + f + '</b>Fallos</div></div>' +
+    '<div class="stats"><div><b>' + historial.length + '</b>Total</div>' +
+    [['acierto','Aciertos'],['fallo','Fallos'],['empate','Empates'],['sin señal','Sin señal'],['pendiente','Pendientes']].map(([e, nombre]) =>
+      '<div>' + icono(e) + '<b>' + historial.filter(h => h.estado === e).length + '</b>' + nombre + '</div>').join('') + '</div>' +
     '<p class="rotulo">Últimas señales (más alta = más intentos)</p><div class="barras">' +
     historial.filter(h => ['acierto','fallo','empate'].includes(h.estado)).slice(0, 12).reverse()
       .map(h => '<i class="' + color(h.estado) + '" style="height:' + (h.intento || 1) * 33 + '%" title="' + h.estado + '"></i>').join('') + '</div>' +
