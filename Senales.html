@@ -290,12 +290,12 @@ function pintar(){
 
   const a = historial.filter(h => h.estado === 'acierto').length;
   const f = historial.filter(h => h.estado === 'fallo').length;
-  const directos = historial.filter(h => h.estado === 'acierto' && (h.intento || 1) === 1).length;
+  const ganados = n => historial.filter(h => h.estado === 'acierto' && (h.intento || 1) === n).length;
   $('datos').innerHTML =
     '<div>ID: ' + (usuario?.id ?? 'sin Telegram (modo local)') + '</div><div>Plan: Estándar</div>' +
     '<p class="rotulo">Tasa de acierto</p><div class="grande">' + (a + f ? Math.round(100 * a / (a + f)) + ' %' : '—') + '</div>' +
     '<div class="stats"><div><b>' + historial.length + '</b>Total</div><div class="ok"><b>' + a + '</b>Aciertos</div><div class="no"><b>' + f + '</b>Fallos</div></div>' +
-    '<p class="gris">Acierto al primer intento: ' + (a + f ? Math.round(100 * directos / (a + f)) + ' %' : '—') + '</p>';
+    '<p class="gris">' + ['primer', 'segundo', 'tercer'].map((nom, i) => 'Acierto al ' + nom + ' intento: ' + (a + f ? Math.round(100 * ganados(i + 1) / (a + f)) + ' % (' + ganados(i + 1) + ')' : '—')).join('<br>') + '</p>';
 }
 
 function elegir(contenedor, boton){
@@ -348,7 +348,7 @@ async function cerrar(h){
     const [[primero], [ultimo]] = await Promise.all([segundo(h.inicio), segundo(h.vence - 1000)]);
     const dif = +ultimo[4] - +primero[1];
     const resultado = dif === 0 ? 'empate' : Math.sign(dif) === h.dir ? 'acierto' : 'fallo';
-    if (resultado === 'fallo' && (h.intento || 1) < INTENTOS) {
+    if (resultado !== 'acierto' && (h.intento || 1) < INTENTOS) {
       // Reintento en la vela siguiente, con la misma dirección (no descuenta análisis)
       h.intento = (h.intento || 1) + 1;
       h.inicio = h.vence;
