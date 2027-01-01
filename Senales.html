@@ -113,6 +113,7 @@ summary.rotulo::-webkit-details-marker{display:none}
 summary.rotulo::after{content:"▸ Maximizar";color:var(--acento);font-weight:700}
 details[open]>summary.rotulo::after{content:"▾ Minimizar"}
 details[open]>#bolsas{margin-top:8px}
+#tv iframe,#tvsenal iframe{pointer-events:none}
 </style>
 </head>
 <body>
@@ -582,6 +583,7 @@ setInterval(actualizarPrecio, 2000);
 
 // Evita el menú de copiar al mantener presionado
 document.oncontextmenu = e => e.preventDefault();
+['copy','cut','selectstart','dragstart'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
 window.Telegram?.WebApp?.ready();
 try {
   const par = localStorage.getItem(clave + '_par');
