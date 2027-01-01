@@ -7,8 +7,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--fondo:#0c0d12;--panel:#15171f;--linea:#262a36;--texto:#f4f5f8;--suave:#8d93a6;--acento:#ffb547;--sube:#2fd39a;--baja:#ff5d73}
-body{margin:0 auto;max-width:520px;background:radial-gradient(120% 45% at 50% 0,#211b2e 0,var(--fondo) 70%) fixed;color:var(--texto);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding:0 16px 110px;font-variant-numeric:tabular-nums}
+:root{--fondo:#090a09;--panel:#171a15;--linea:#2a2f25;--texto:#f6f8f1;--suave:#949b89;--acento:#c8f53c;--sube:#3ddc84;--baja:#ff4d7e;--cian:#34d5f0;--rosa:#ff4d7e}
+body{margin:0 auto;max-width:520px;background:var(--fondo);color:var(--texto);font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;padding:0 16px 110px;font-variant-numeric:tabular-nums}
 header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px}
 h1{font-size:22px;margin:0;letter-spacing:-.5px}
 .aviso{font-size:12px;color:var(--suave)}
@@ -42,6 +42,35 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .stats div{background:#0e1016;border-radius:14px;padding:12px 4px}
 .stats b{display:block;font-size:22px}
 [hidden]{display:none!important}
+/* ---------- Estilo v15 ---------- */
+h1{font-size:28px;font-weight:800;letter-spacing:-1px}
+.chip{color:var(--acento);border:0;background:#c8f53c1c;padding:8px 14px}
+.card{border:0;border-radius:24px;box-shadow:none}
+select{background:#262b21}
+.fila,.stats div{background:#0d0f0b}
+.fila button.on{background:#2f3627;color:var(--acento)}
+.plan{background:var(--acento);color:#151c00;position:relative;overflow:hidden}
+.plan::after{content:"";position:absolute;width:110px;height:110px;right:-48px;bottom:-48px;border-radius:50%;border:16px double #0000001f;pointer-events:none}
+.plan .fila{background:#00000017}
+.plan .fila button{color:#2c3900}
+.plan .fila button.on{background:#0d0f0b;color:var(--acento)}
+.plan .rotulo,.plan #quedan{color:#2c3900;font-weight:600}
+#iniciar{position:relative;z-index:1;border-radius:99px;color:#fff;background:#0d0f0b;box-shadow:none}
+#iniciar::before{content:"▶  ";color:var(--acento);font-size:13px}
+#iniciar:disabled{opacity:.65}
+nav{background:#1b1f17f2;border:0;border-radius:99px}
+nav button{flex:1;flex-direction:row;justify-content:center;gap:8px;border-radius:99px;padding:12px;font-size:0}
+nav button.on{flex:2;font-size:14px;font-weight:700;color:#151c00;background:var(--acento)}
+.anillos{display:flex;align-items:center;gap:16px;margin-top:8px}
+.anillos svg{width:150px;flex:none;fill:none;stroke-width:11;stroke-linecap:round}
+.anillos span{display:block;font-size:13px;font-weight:700}
+.anillos b{display:block;font-size:22px;color:var(--texto);margin-bottom:6px}
+.barras{display:flex;align-items:flex-end;gap:6px;height:90px}
+.barras i{flex:1;max-width:28px;border-radius:99px;background:currentColor}
+#lista .item>span:first-child{flex:1}
+.dia{font-size:14px;margin:18px 0 0;color:var(--acento)}
+.dia::first-letter{text-transform:uppercase}
+[data-borrar]{padding:8px 10px;border-radius:99px;background:#ff4d7e1f;color:var(--baja);font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -63,7 +92,7 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
     </div>
     <div id="tv" style="margin-top:12px;min-height:300px"></div>
   </div>
-  <div class="card">
+  <div class="card plan">
     <div class="fila" id="tipos">
       <button data-t="Exprés" class="on">Exprés</button>
       <button data-t="Tendencia">Tendencia</button>
@@ -225,6 +254,18 @@ const nombreDir = d => d > 0 ? '↑ ALZA' : d < 0 ? '↓ BAJA' : '↔ NEUTRAL';
 const tono = d => d > 0 ? 'sube' : d < 0 ? 'bajada' : '';
 const color = e =>e === 'acierto' ? 'ok' : e === 'fallo' ? 'no' : 'gris';
 let ultimaVista = null;
+let listaPintada = '';
+const llave = h => String(h.creado ?? h.inicio);
+const fecha = h => new Date(h.creado ?? h.inicio).toLocaleDateString('es-CO', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+$('lista').onclick = e => {
+  const b = e.target.closest('[data-borrar]'); if (!b) return;
+  const id = b.dataset.borrar;
+  if (!confirm(id === 'todo' ? '¿Borrar todo el historial? No se puede deshacer.' : '¿Borrar esta señal?')) return;
+  const quitar = h => id === 'todo' || llave(h) === id;
+  if (ultimaVista && quitar(ultimaVista)) { ultimaVista = null; $('resultado').hidden = true; }
+  historial = historial.filter(h => !quitar(h));
+  guardar(); pintar();
+};
 const reloj = ms => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -280,13 +321,16 @@ function pintar(){
       '<p class="'+ color(h.estado) + '">' + (h.estado === 'pendiente' ? conteo(h) : 'Resultado: ' + h.estado + enIntento(h)) + '</p>';
   }
 
-  $('lista').innerHTML = historial.length ? historial.map(h =>
+  const lista = historial.length ? '<button data-borrar="todo">Borrar todo</button>' + historial.map((h, i) =>
+    (i === 0 || fecha(h) !== fecha(historial[i - 1]) ? '<h3 class="dia">' + fecha(h) + '</h3>' : '') +
     '<div class="item"><span>' + h.hora + ' · ' + h.activo + '<br><span class="gris">' + h.tipo + ' · ' + h.seg + ' s' +
     // La hora de entrada es la de la primera vela, aunque luego haya reintentos
     (h.dir === 0 ? '<br>Sin entrada' : '<br>Entrada: ' + new Date(h.inicio - ((h.intento || 1) - 1) * h.seg * 1000).toLocaleTimeString('es-CO') +
     '<br>Intentos: ' + (h.intento || 1) + ' de ' + INTENTOS) + '</span></span>' +
-    '<span style="text-align:right"><span class="pill ' + tono(h.dir) + '">' + nombreDir(h.dir) + '</span><br><span class="' + color(h.estado) + '">' + (h.estado === 'pendiente' ? conteo(h) : h.estado + enIntento(h)) + '</span></span></div>'
+    '<span style="text-align:right"><span class="pill ' + tono(h.dir) + '">' + nombreDir(h.dir) + '</span><br><span class="' + color(h.estado) + '">' + (h.estado === 'pendiente' ? conteo(h) : h.estado + enIntento(h)) + '</span></span><button data-borrar="' + llave(h) + '" aria-label="Borrar señal">✕</button></div>'
   ).join('') : '<span class="gris">Aún no hay señales.</span>';
+  // Solo se redibuja si cambió, para no perder toques en los botones
+  if (lista !== listaPintada) $('lista').innerHTML = listaPintada = lista;
 
   const a = historial.filter(h => h.estado === 'acierto').length;
   const f = historial.filter(h => h.estado === 'fallo').length;
@@ -294,8 +338,17 @@ function pintar(){
   $('datos').innerHTML =
     '<div>ID: ' + (usuario?.id ?? 'sin Telegram (modo local)') + '</div><div>Plan: Estándar</div>' +
     '<p class="rotulo">Tasa de acierto</p><div class="grande">' + (a + f ? Math.round(100 * a / (a + f)) + ' %' : '—') + '</div>' +
+    '<div class="anillos"><svg viewBox="0 0 120 120">' + [['acento',52],['cian',38],['rosa',24]].map(([c, r], i) => {
+      const p = a + f ? 100 * ganados(i + 1) / (a + f) : 0;
+      const aro = '<circle cx="60" cy="60" r="' + r + '" pathLength="100" style="stroke:var(--' + c + ')"';
+      return aro + ' opacity=".18"/>' + (p ? aro + ' stroke-dasharray="' + p + ' 100" transform="rotate(-90 60 60)"/>' : '');
+    }).join('') + '</svg><div>' + [['1.er','acento'],['2.º','cian'],['3.er','rosa']].map(([n, c], i) =>
+      '<span style="color:var(--' + c + ')">' + n + ' intento</span><b>' + (a + f ? Math.round(100 * ganados(i + 1) / (a + f)) + ' % (' + ganados(i + 1) + ')' : '—') + '</b>').join('') + '</div></div>' +
     '<div class="stats"><div><b>' + historial.length + '</b>Total</div><div class="ok"><b>' + a + '</b>Aciertos</div><div class="no"><b>' + f + '</b>Fallos</div></div>' +
-    '<p class="gris">' + ['primer', 'segundo', 'tercer'].map((nom, i) => 'Acierto al ' + nom + ' intento: ' + (a + f ? Math.round(100 * ganados(i + 1) / (a + f)) + ' % (' + ganados(i + 1) + ')' : '—')).join('<br>') + '</p>';
+    '<p class="rotulo">Últimas señales (más alta = más intentos)</p><div class="barras">' +
+    historial.filter(h => ['acierto','fallo','empate'].includes(h.estado)).slice(0, 12).reverse()
+      .map(h => '<i class="' + color(h.estado) + '" style="height:' + (h.intento || 1) * 33 + '%" title="' + h.estado + '"></i>').join('') + '</div>' +
+    '<p class="gris">Verde: acierto · Rojo: fallo · Gris: empate</p>';
 }
 
 function elegir(contenedor, boton){
