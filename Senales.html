@@ -377,44 +377,18 @@ function bolsas(){
 }
 let bolsasPintadas = '';
 
-// ---------- Aviso de horario (todos los pares) ----------
-// Se guía por las noticias de alto impacto y por el día y la hora de Nueva York.
-// Pega aquí la dirección de tu Worker, por ejemplo 'https://noticias.tu-usuario.workers.dev'
-const URL_NOTICIAS = 'https://noticias.ronaldochoacastro.workers.dev/';
-const MARGEN = 30 * 60 * 1000;
-let noticias = [], noticiasLeidas = 0;
-async function leerNoticias(){
-  if (!URL_NOTICIAS) return;
-  try {
-    const r = await fetch(URL_NOTICIAS);
-    if (!r.ok) throw new Error(r.status);
-    noticias = (await r.json()).filter(n => n.impact === 'High');
-    noticiasLeidas = Date.now();
-  } catch (e) {}
-}
+// ---------- Bolsas abiertas ahora ----------
+// Usa los horarios de BOLSAS. Solo conoce fines de semana, 1 de enero y 25 de diciembre.
 function letrero(){
-  const ahora = new Date();
-  const ny = new Date(ahora.toLocaleString('en-US', {timeZone:'America/New_York'}));
-  const dia = ny.getDay(), hora = ny.getHours();
-  const tradicional = ['EURUSDT','PAXGUSDT'].includes($('activo').value);
-  const feriado = (ny.getMonth() === 0 && ny.getDate() === 1) || (ny.getMonth() === 11 && ny.getDate() === 25);
-  const finde = dia === 0 || dia === 6;
-  // EURUSDT mira euro y dólar; el oro y las criptomonedas, el dólar
-  const monedas = $('activo').value === 'EURUSDT' ? ['EUR','USD'] : ['USD'];
-  const hayNoticias = Date.now() - noticiasLeidas < 6 * 3600000;
-  const noticia = hayNoticias && noticias.find(n => monedas.includes(n.country) && Math.abs(Date.parse(n.date) - ahora) <= MARGEN);
-  let aviso = '';
-  if (noticia) {
-    const min = Math.round((Date.parse(noticia.date) - ahora) / 60000);
-    aviso = 'Noticia de alto impacto del ' + (noticia.country === 'EUR' ? 'euro' : 'dólar') + (min > 0 ? ' en ' + min + ' min.' : min < 0 ? ' hace ' + -min + ' min.' : ' ahora.');
-  }
-  const motivo = aviso ? aviso : feriado ?'Es feriado: suele haber muy poco volumen.'
-    : finde ? (tradicional ? 'Fin de semana: el mercado tradicional del euro y el oro está cerrado.' : 'Fin de semana: suele haber menos volumen.')
-    : hora < 8 || hora >= 12 ? 'Hora de poco volumen.' : '';
-  const html = '<div class="grande ' + (motivo ? 'no' : 'ok') + '" style="font-size:26px">' + (motivo ? '⛔ Mal momento' : '✅ Buen momento') + '</div>' +
-    '<p>' + (motivo || 'Hora de alto volumen.') + '</p>' +
-    (hayNoticias ? '' : '<p class="gris">⚠️ Sin datos de noticias: el aviso solo mira el horario.</p>') +
-    '<p class="gris">' + $('activo').value + ' · Mejor horario: lunes a viernes de ' + [8, 12].map(n => horaZona(ahora.getTime() + (n - hora) * 3600000 - ny.getMinutes() * 60000, {hour:'numeric', minute:'2-digit'})).join(' a ') + ' (' + ZONAS[zona] + ').</p>';
+  const abiertas = BOLSAS.filter(([, tz, tramos]) => {
+    const t = new Date(new Date().toLocaleString('en-US', {timeZone: tz}));
+    const min = t.getHours() * 60 + t.getMinutes();
+    const feriado = (t.getMonth() === 0 && t.getDate() === 1) || (t.getMonth() === 11 && t.getDate() === 25);
+    return t.getDay() % 6 !== 0 && !feriado && tramos.some(([a, b]) => min >= a && min < b);
+  }).map(b => b[0]);
+  const html = abiertas.length
+    ? '<div class="grande ok" style="font-size:26px">✅ Bolsas abiertas</div><p><b>' + abiertas.join(' · ') + '</b></p>'
+    : '<div class="grande no" style="font-size:26px">⛔ No hay bolsas abiertas</div><p>Nueva York, Londres, Tokio y Sídney están cerradas.</p>';
   if ($('letrero').innerHTML !== html) $('letrero').innerHTML = html;
 }
 
@@ -605,8 +579,6 @@ setInterval(() => {
   pintar();
 }, 1000);
 setInterval(actualizarPrecio, 2000);
-leerNoticias();
-setInterval(leerNoticias, 30 * 60 * 1000);
 
 window.Telegram?.WebApp?.ready();
 try {
